@@ -1,0 +1,27 @@
+Ringkasan Fitur yang Dibuat Kemarin (1 September 2026)
+======================================================
+
+1. Penambahan Kolom Tahun Akademik (Role Pembimbing)
+   - Deskripsi: Menambahkan informasi kolom "Tahun Akademik" pada tabel "Hari Libur" di antarmuka role Pembimbing dengan tetap mempertahankan logika lama.
+   - Alur / Cara Kerja: 
+     1. Saat halaman "Hari Libur" diakses, sistem (Model/Controller) akan melakukan query untuk mengambil data libur.
+     2. Query tersebut melakukan JOIN atau sub-query ke tabel `hari_libur_industri_mitra` untuk mendapatkan data `tahun_akademik` secara spesifik.
+     3. Data tersebut kemudian diteruskan ke View dan dirender pada elemen tabel HTML sebagai kolom baru.
+
+2. Filter dan Input Tahun Akademik (Role Pembimbing)
+   - Deskripsi: Mengimplementasikan filter data berdasarkan "Tahun Akademik" dan menambahkan form input tahun akademik pada saat pembuatan data hari libur baru.
+   - Alur / Cara Kerja (Input):
+     1. Pada halaman form "Tambah Hari Libur", disediakan input/dropdown khusus untuk memilih atau mengisi "Tahun Akademik".
+     2. Ketika form disubmit, Controller memvalidasi input tersebut.
+     3. Jika valid, data tahun akademik akan disimpan (INSERT) ke dalam database secara bersamaan dengan data libur lainnya tanpa mengganggu struktur data sebelumnya.
+   - Alur / Cara Kerja (Filter):
+     1. Pada antarmuka tabel "Hari Libur Industri Mitra", terdapat menu dropdown/filter Tahun Akademik.
+     2. Saat user memilih tahun tertentu, halaman akan mengirimkan request/parameter filter.
+     3. Sistem memodifikasi query database (misal menambahkan kondisi `WHERE tahun_akademik = '...'`) sehingga hanya data yang sesuai dengan tahun yang dipilih yang dimuat ke dalam tabel.
+
+3. Penyesuaian Logika Siswa Controller
+   - Deskripsi: Mengelola, memperbaiki, dan menyempurnakan alur pada Siswa Controller.
+   - Alur / Cara Kerja:
+     1. Controller mendengarkan permintaan (request) dari aktivitas user (khususnya untuk proses terkait role siswa/pembimbing).
+     2. Terjadi penyesuaian logika pengelolaan data, validasi, ataupun optimasi query agar proses render halaman lebih efisien dan tepat sasaran.
+     3. Data akhir (result) kemudian diserahkan ke sistem View untuk ditampilkan sesuai otorisasi.

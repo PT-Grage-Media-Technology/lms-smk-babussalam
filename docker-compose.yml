@@ -1,0 +1,55 @@
+services:
+  web:
+    build: .
+    container_name: diponegoro-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: diponegoro_db
+      APP_DB_MODE: dev
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:5.7
+    container_name: diponegoro-db
+    restart: unless-stopped
+    command: --sql-mode=""
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: diponegoro_db
+      MYSQL_USER: diponegoro_db
+      MYSQL_PASSWORD: diponegoro@123smk
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: diponegoro-pma
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: root
+      UPLOAD_LIMIT: 2G
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

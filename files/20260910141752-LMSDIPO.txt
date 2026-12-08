@@ -1,0 +1,55 @@
+20. Amri Service - https://amri.demogmt.my.id/ (http://202.59.207.106:8013)
+cd ../../var/www/html/amri-olshop
+port 8013
+
+--- pm2 ---
+
+sudo ufw allow 8013/tcp
+
+sudo ufw reload
+
+-----
+
+sudo nano start-apache.sh
+
+php artisan serve --host 0.0.0.0 --port 8013
+
+pm2 start start-apache.sh --name 013-amri-service
+--- pm2 ---
+
+sudo nano /etc/apache2/sites-available/amri.demogmt.my.id.conf
+
+<VirtualHost *:80>
+    ServerName amri.demogmt.my.id
+
+    # Memastikan Host tidak berubah saat diteruskan
+    ProxyPreserveHost On
+
+    # Proxy Pass ke aplikasi yang berjalan di port 8013
+    ProxyPass / http://localhost:8013/
+    ProxyPassReverse / http://localhost:8013/
+
+    # Log file untuk error dan akses
+    ErrorLog ${APACHE_LOG_DIR}/amri_error.log
+    CustomLog ${APACHE_LOG_DIR}/amri_access.log combined
+    RewriteEngine on
+    RewriteCond %{SERVER_NAME} =amri.demogmt.my.id
+    RewriteRule ^ https://%{SERVER_NAME}%{REQUEST_URI} [END,NE,R=permanent]
+</VirtualHost>
+
+sudo a2ensite amri.demogmt.my.id.conf
+
+sudo systemctl reload apache2
+
+--- kalo error ---
+apachectl configtest
+------------------
+
+sudo certbot --apache -d amri.demogmt.my.id
+
+===== DB LOCAL ======
+mysql -u root -p
+
+CREATE USER 'amri-service'@'localhost' IDENTIFIED WITH mysql_native_password BY '@AmriS3rvice';
+GRANT ALL PRIVILEGES ON amri-service.* TO 'amri-service'@'localhost';
+FLUSH PRIVILEGES; (diketik sendiri)

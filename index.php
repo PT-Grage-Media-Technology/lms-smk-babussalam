@@ -1,0 +1,1297 @@
+<?php
+date_default_timezone_set('Asia/Jakarta');
+if (is_dir('/tmp')) {
+  ini_set('session.save_path', '/tmp');
+}
+ini_set('session.cookie_lifetime', 31536000); // 1 tahun
+ini_set('session.gc_maxlifetime', 31536000);  // 1 tahun
+session_start();
+echo '<!DOCTYPE html>';
+error_reporting(0);
+include_once "config/koneksi.php";
+include_once "config/library.php";
+include_once "config/fungsi_indotgl.php";
+include_once "config/fungsi_seo.php";
+include_once "Classes/PHPExcel.php";
+
+if (isset($_SESSION['id'])) {
+  $id_mutu = mysql_fetch_array(mysql_query("SELECT * FROM rb_jenis_ptk WHERE jenis_ptk LIKE '%jamin%' "));
+  $id_bk = mysql_fetch_array(mysql_query("SELECT * FROM rb_jenis_ptk WHERE LOWER(jenis_ptk) LIKE LOWER('%BK%') "));
+  if ($_SESSION['level'] == 'superuser') {
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_users where id_user='$_SESSION[id]'"));
+    $nama = $iden['nama_lengkap'];
+    $level = 'Administrator';
+    $foto = 'dist/img/user2-160x160.jpg';
+  } elseif ($_SESSION['level'] == 'kepala') {
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_users where id_user='$_SESSION[id]'"));
+    $gu = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru where nip='$iden[username]'"));
+    $nama = $iden['nama_lengkap'];
+    $level = 'Kepala Sekolah';
+    $foto = (trim($gu['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $gu['foto'];
+  } elseif ($_SESSION['level'] == 'guru') {
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]'"));
+    $nama = $iden['nama_guru'];
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $iden['foto'];
+
+    // Default level
+    $level = 'Guru / Pengajar';
+
+    // Cek apakah guru juga memiliki jabatan kurikulum
+    $kurikulum = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=6"));
+    if ($kurikulum) {
+      $_SESSION['is_kurikulum'] = true;
+      $level = 'Guru / Waka Kurikulum';
+    }
+
+    // Cek kesiswaan
+    $kesiswaan = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=7"));
+    if ($kesiswaan) {
+      $_SESSION['is_kesiswaan'] = true;
+      $level = 'Waka Kesiswaan';
+    }
+
+    // Cek penjamin mutu (pastikan $id_mutu tersedia sebelumnya)
+    $penjamin_mutu = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=$id_mutu[id_jenis_ptk]"));
+    if ($penjamin_mutu) {
+      $_SESSION['is_penjamin_mutu'] = true;
+      $level = 'Penjamin Mutu';
+    }
+
+    // Cek guru BK
+    $nip_bk = $_SESSION['id'] . '12';
+    $is_bk = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=3"));
+
+    // Cek guru BK yang Login sebagai Mapel
+    $bk = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$nip_bk' AND id_jenis_ptk=3"));
+
+    if ($is_bk) {
+      $_SESSION['is_bk'] = true;
+      $level = 'Guru BK';
+      $_SESSION['bk'] = [
+        'nip' => $bk['nip']
+      ];
+    } elseif ($bk) {
+      $_SESSION['bk'] = [
+        'nip' => $bk['nip']
+      ];
+    }
+
+
+    // ✅ Tambahan: Cek apakah guru adalah wali kelas
+    $cek_wali = mysql_query("SELECT * FROM rb_kelas WHERE nip='$_SESSION[id]'");
+    if (mysql_num_rows($cek_wali) > 0) {
+      $data_wali = mysql_fetch_array($cek_wali);
+      $_SESSION['walikelas'] = true;
+      $_SESSION['kode_kelas_wali'] = $data_wali['kode_kelas']; // ✅ simpan kode kelas wali ke session
+      $level = 'Wali Kelas';
+    } else {
+      unset($_SESSION['walikelas']);
+      unset($_SESSION['kode_kelas_wali']); // ✅ pastikan juga unset jika bukan wali
+    }
+  } elseif ($_SESSION['is_kurikulum'] == true) {
+    // Jika guru juga kurikulum, kita bisa beri label tambahan
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=6"));
+    $nama = $iden['nama_guru'];
+    $level = 'Guru / Waka Kurikulum'; // Gabungkan role guru dan kurikulum
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $iden['foto'];
+  } elseif ($_SESSION['is_kesiswaan'] == true) {
+    // Jika guru juga kesiswaan, kita bisa beri label tambahan
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=6"));
+    $nama = $iden['nama_guru'];
+    $level = 'Waka kesiswaan'; // Gabungkan role guru dan kurikulum
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $iden['foto'];
+  } elseif ($_SESSION['is_penjamin_mutu'] == true) {
+
+    // Jika guru juga kesiswaan, kita bisa beri label tambahan
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=$id_mutu[id_jenis_ptk]"));
+    $nama = $iden['nama_guru'];
+    $level = 'Penjamin Mutu'; // Gabungkan role guru dan kurikulum
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $iden['foto'];
+
+    // guru bk
+  } elseif ($_SESSION['is_bk'] == true) {
+
+    // Jika guru juga kesiswaan, kita bisa beri label tambahan
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_guru WHERE nip='$_SESSION[id]' AND id_jenis_ptk=3"));
+    $nama = $iden['nama_guru'];
+    $level = 'Guru BK'; // Gabungkan role guru dan kurikulum
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_pegawai/' . $iden['foto'];
+  } elseif ($_SESSION['level'] == 'siswa') {
+    $iden = mysql_fetch_array(mysql_query("SELECT * FROM rb_siswa where nisn='$_SESSION[id]' AND status_siswa='Aktif'"));
+    $nama = $iden['nama'];
+    $level = 'Siswa / Murid';
+    $foto = (trim($iden['foto']) == '') ? 'foto_siswa/no-image.jpg' : 'foto_siswa/' . $iden['foto'];
+  }
+
+  // Ambil data kurikulum aktif
+  $kurikulum = mysql_fetch_array(mysql_query("SELECT * FROM rb_kurikulum WHERE status_kurikulum='Ya'"));
+?>
+
+
+<!DOCTYPE html>
+  <html>
+
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Sistem Informasi Akademik Sekolah</title>
+    <meta name="author" content="lokomedia.web.id">
+    <!-- Tell the browser to be responsive to screen width -->
+    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+    <!-- Bootstrap 3.3.5 -->
+    <link rel="stylesheet" href="bootstrap/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.4.0/css/font-awesome.min.css">
+    <!-- Ionicons -->
+    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
+    <!-- DataTables -->
+    <link rel="stylesheet" href="plugins/datatables/dataTables.bootstrap.css">
+    <!-- Theme style -->
+    <link rel="stylesheet" href="dist/css/AdminLTE.min.css">
+    <!-- AdminLTE Skins. Choose a skin from the css/skins
+         folder instead of downloading all of them to reduce the load. -->
+    <link rel="stylesheet" href="dist/css/skins/_all-skins.min.css">
+    <!-- iCheck -->
+    <link rel="stylesheet" href="plugins/iCheck/flat/blue.css">
+    <!-- Morris chart -->
+    <link rel="stylesheet" href="plugins/morris/morris.css">
+    <!-- jvectormap -->
+    <link rel="stylesheet" href="plugins/jvectormap/jquery-jvectormap-1.2.2.css">
+    <!-- Date Picker -->
+    <link rel="stylesheet" href="plugins/datepicker/datepicker3.css">
+    <!-- Daterange picker -->
+    <link rel="stylesheet" href="plugins/daterangepicker/daterangepicker-bs3.css">
+    <!-- bootstrap wysihtml5 - text editor -->
+    <link rel="stylesheet" href="plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.min.css">
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <style type="text/css">
+      .files {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+        filter: alpha(opacity=0);
+        -ms-filter: "progid:DXImageTransform.Microsoft.Alpha(Opacity=0)";
+        opacity: 0;
+        background-color: transparent;
+        color: transparent;
+      }
+    </style>
+    <script type="text/javascript" src="plugins/jQuery/jquery-1.12.3.min.js"></script>
+    <script language="javascript" type="text/javascript">
+      var maxAmount = 160;
+
+      function textCounter(textField, showCountField) {
+        if (textField.value.length > maxAmount) {
+          textField.value = textField.value.substring(0, maxAmount);
+        } else {
+          showCountField.value = maxAmount - textField.value.length;
+        }
+      }
+    </script>
+  </head>
+
+  <body class="hold-transition skin-blue sidebar-mini">
+
+
+
+    <div class="wrapper">
+      <header class="main-header">
+        <?php include "main-header.php"; ?>
+      </header>
+
+      <aside class="main-sidebar">
+        <?php
+        if ($_SESSION['level'] == 'siswa') {
+          include "menu-siswa.php";
+        } elseif ($_SESSION['level'] == 'guru') {
+          // Jika guru juga merangkap kurikulum, tampilkan menu kurikulum
+          if (isset($_SESSION['is_kurikulum']) && $_SESSION['is_kurikulum'] == true) {
+            include "menu-kurikulum.php"; // Menu untuk Waka Kurikulum
+
+          } elseif (isset($_SESSION['is_kesiswaan']) && $_SESSION['is_kesiswaan'] == true) {
+            include "menu-kesiswaan.php";
+          } elseif (isset($_SESSION['is_penjamin_mutu']) && $_SESSION['is_penjamin_mutu'] == true) {
+            include "menu-mutu.php";
+          } elseif (isset($_SESSION['is_bk']) && $_SESSION['is_bk'] == true) {
+            include "menu-bk.php";
+            // include "menu-kurikulum.php"; // Include file menu-kurikulum     // Include file menu-mutu
+            // renderMenuKurikulum();
+          } else {
+            include "menu-guru.php"; // Menu reguler untuk Guru
+          }
+        } elseif ($_SESSION['level'] == 'kepala') {
+          include "menu-kepsek.php";
+        } elseif ($_SESSION['level'] == 'superuser') {
+          include "menu-admin.php"; // Menu untuk Admin atau Superuser
+        } else {
+          // Jika tidak ada level yang cocok, default ke menu admin
+          include "menu-admin.php";
+        }
+        ?>
+      </aside>
+
+
+      <div class="content-wrapper">
+        <section class="content-header">
+          <h1> Dashboard <small>Control panel</small> </h1>
+        </section>
+
+        <section class="content">
+          <?php
+          if ($_GET[view] == 'home' or $_GET[view] == '') {
+            if ($_SESSION[level] == 'siswa') {
+              include "application/home_siswa.php";
+            } elseif ($_SESSION[level] == 'guru') {
+              $_GET['id'] = $_SESSION['id'];
+              $_GET['act'] = 'detailguru';
+              include "application/master_guru.php";
+            } else {
+              echo "<div class='row'>";
+              include "application/home_admin_row1.php";
+              echo "</div>
+                        <div class='row'>";
+              include "application/home_admin_row2.php";
+              echo "</div>";
+            }
+          } elseif ($_GET[view] == 'master_kelompok_pkl') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/pkl/kelompok_pkl.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_mapel_pkl') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/pkl/master_mata_pelajaran_pkl.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'hari_libur_nasional') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/pkl/hari_libur_nasional.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'agenda_kegiatan_guru') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/agenda_kegiatan_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absen_manual_kegiatan_guru') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/absen_manual_kegiatan_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absensi_kegiatan_siswa') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_kegiatan_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbmenu') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_menu.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbhalaman') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_halaman.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbsma') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_pendaftaran.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbsmk') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_pendaftaran.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbsmp') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_pendaftaran.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'psbaktivasi') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/psb_aktivasi.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'jadwalgurupiket') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/jadwal_guru_piket.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'journalkbm') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/journal_semua.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'journalguru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/journal_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kompetensiguru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/kompetensidasar_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'siswa') {
+            echo "<div class='row'>";
+            include "application/master_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'guru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/master_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'masterpoinkinerja') {
+            echo "<div class='row'>";
+            include "application/master_poinkegiatan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'inputpoinkinerja') {
+            echo "<div class='row'>";
+            include "application/guru_inputkinerja.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekapkinerjaguru') {
+            echo "<div class='row'>";
+            include "application/rekap_kinerja_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'wakilkepala') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_wakilkepala.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'admin') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_admin.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kelas') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_kelas.php";
+            echo "</div>";
+          } elseif ($_GET['view'] == 'tahunakademik') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_tahun_akademik.php";
+            echo "</div>";
+          } elseif ($_GET['view'] == 'angkatan') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master-angkatan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'gedung') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_gedung.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'ruangan') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_ruangan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'nilai') {
+
+            // Periksa apakah user memiliki level 'admin' atau 'kurikulum'
+            if ($_SESSION['level'] == 'admin') {
+              // Fungsi untuk validasi session admin
+              // cek_session_admin();
+
+              // Render halaman untuk admin atau kurikulum
+              echo "<div class='row'>";
+              include "application/master_nilai.php";
+              echo "</div>";
+            } elseif ($_SESSION['is_kurikulum'] === true) {
+              $_SESSION['is_kurikulum'];
+              // Jika bukan admin atau kurikulum, arahkan ke halaman lain atau tampilkan pesan
+              echo "<div class='row'>";
+              include "application/master_nilai.php";
+              echo "</div>";
+            } else {
+              echo "<script> window.location.href = 'index.php'; // Redirect ke halaman login</script>";
+            }
+          } elseif ($_GET[view] == 'golongan') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_golongan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'ptk') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_ptk.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'matapelajaran') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_matapelajaran.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'jadwalpelajaran') {
+            if ($_SESSION['level'] === 'superuser' || $_SESSION['level'] === 'kepala' || $_SESSION['is_kurikulum'] == 'true' || $_SESSION['is_penjamin_mutu'] == 'true') {
+              echo "<div class='row'>";
+              include "application/master_jadwalpelajaran.php";
+              echo "</div>";
+            } else {
+            }
+            // } elseif ($_GET[view] == 'jadwalpelajaran') {
+            //   cek_session_guru();
+            //   echo "<div class='row'>";
+            //   include "application/master_jadwalpelajaran.php";
+            //   echo "</div>";
+          } elseif ($_GET[view] == 'jurusan') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_jurusan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kurikulum') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_kurikulum.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'predikat') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_predikat.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'statuspegawai') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_statuspegawai.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'identitas') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_identitas.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'datarating') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_rating.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kelompokmapel') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_kelompokmapel.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kompetensidasar') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_kompetensidasar.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'penilaiandiri') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_penilaiandiri.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'pertanyaanrefleksi') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_pertanyaanrefleksi.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'persentasebobotrapot') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/persentasebobotrapot.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'penilaianteman') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/master_penilaianteman.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'jadwalguru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/home_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'aktivitaspembelajaran') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/aktivitas_pembelajaran.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekap_absen_pertemuan') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/rekap_absen_guru_pertemuan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'download_foto_kegiatan') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/download_foto_kegiatan.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absensiswa') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'exportsrl') {
+            // cek_session_guru();
+            echo "<div class='row'>";
+            if (file_exists("application/export_srl.php")) {
+              include "application/export_srl.php";
+            }
+          } elseif ($_GET[view] == 'rekapsrl') {
+            // cek_session_guru();
+            echo "<div class='row'>";
+            if (file_exists("application/rekap_srl.php")) {
+              include "application/rekap_srl.php";
+            } else {
+              echo "File rekap_srl.php tidak ditemukan.";
+            }
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekapguru') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_siswa_detail.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'refleksiguru') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/refleksi_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'industrimitra') {
+            $_SESSION['is_kurikulum'];
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/industri_mitra.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekapabsenkelas') {
+            // if($_SESSION['is_kesiswaan'] == true){
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/rekap_absen_kelas.php";
+            echo "</div>";
+            // }
+          } elseif ($_GET[view] == 'rekapabsensiswa') {
+            // if($_SESSION['is_kesiswaan'] == true){
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_siswa_rekap.php";
+            echo "</div>";
+            // }
+          } elseif ($_GET[view] == 'rekapabsensiswa_hari_mengajar') {
+            // if($_SESSION['is_kesiswaan'] == true){
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_rekap_sesuai_tupel.php";
+
+            echo "</div>";
+            // }
+          } elseif ($_GET[view] == 'rekap_absen_siswa_pertemuan') {
+            // if($_SESSION['is_kesiswaan'] == true){
+            // cek_session_guru();
+            echo "<div class='row'>";
+            include "application/rekap_absen_siswa_pertemuan.php";
+            echo "</div>";
+            // }
+          } elseif ($_GET[view] == 'export_to_excel') {
+            echo "<div class='row'>";
+            include "application/export_to_excel.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absenguru') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/absensi_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'bahantugas') {
+            echo "<div class='row'>";
+            include "application/bahan_tugas.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'soal') {
+            echo "<div class='row'>";
+            include "application/quiz_ujian_soal.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'forum') {
+            echo "<div class='row'>";
+            include "application/forum_diskusi.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rating') {
+            echo "<div class='row'>";
+            include "application/rating.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'penilaiandirisiswa') {
+            echo "<div class='row'>";
+            include "application/penilaiandiri_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'penilaiantemansiswa') {
+            echo "<div class='row'>";
+            include "application/penilaianteman_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'sumatifharian') {
+            echo "<div class='row'>";
+            include "application/raport/raport_sumatif_harian.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raport') {
+            echo "<div class='row'>";
+            include "application/raport.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raportuts') {
+            echo "<div class='row'>";
+            include "application/raport_uts.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raportsas') {
+            echo "<div class='row'>";
+            include "application/raport_sas.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raportcetak') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport_cetak.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raport_arsip') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport_arsip.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raportcetakuts') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport_cetak_uts.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'capaianhasilbelajar') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport/raport_capaian_hasil_belajar.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'extrakulikuler') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport/raport_extrakulikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'prestasi') {
+            // cek_session_admin();
+            echo "<div class='row'>";
+            include "application/raport/raport_prestasi.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'archive_siswa_admin') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/arsip/archive_siswa_admin.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'archive_siswa') {
+            echo "<div class='row'>";
+            include "application/arsip/archive_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'archive_siswa_detail') {
+            echo "<div class='row'>";
+            include "application/arsip/archive_siswa_detail.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'arsip_walikelas') {
+            echo "<div class='row'>";
+            include "application/master_arsip_walikelas.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raport_ekskul_pembina') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/raport/raport_eskul_pembina.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'proses_kenaikan') {
+            echo "<div class='row'>";
+            include "application/arsip/proses_kenaikan_kelas.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'bukuinduk') {
+            cek_walikelas();
+            echo "<div class='row'>";
+            include "application/buku_induk.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'dokumentasi') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/dokumentasi.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absensiguru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/guru_piket.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'dokumentasiguru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/dokumentasi_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'dokumentasisiswa') {
+            cek_session_siswa();
+            echo "<div class='row'>";
+            include "application/dokumentasi_siswa.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'sms') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/sms/sms.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'broadcast') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/sms/broadcast.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'autoreply') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/sms/autoreply.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'smstoweb') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/sms/sms_to_web.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'outboxautoreply') {
+            cek_session_admin();
+            echo "<div class='row'>";
+            include "application/sms/outbox_autoreply.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_pembina_ekstrakulikuler') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/pembina_ekstrakulikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_ekstrakulikuler') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/master_ekstrakulikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'jadwal_ekstrakulikuler') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/jadwal_ekstrakulikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_anggota_ekstrakulikuler') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/anggota_ekskul.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'raport_ekskul_pembina') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/raport/raport_eskul_pembina.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'jadwal_ekskul_pembina') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/jadwal_ekskul_pembina.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'agenda_ekskul') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/agenda_ekskul.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absen_ekskul') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absen_ekskul.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekap_absen_ekskul_pembina') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/rekap_absen_ekskul_pembina.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rekap_absen_ekskul_siswa') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/rekap_absen_ekskul_siswa.php";
+            echo "</div>";
+          }
+          ?>
+        </section>
+      </div><!-- /.content-wrapper -->
+      <footer class="main-footer">
+        <?php include "footer.php"; ?>
+      </footer>
+    </div><!-- ./wrapper -->
+    <!-- jQuery 2.1.4 -->
+    <script src="plugins/jQuery/jQuery-2.1.4.min.js"></script>
+    <!-- jQuery UI 1.11.4 -->
+    <script src="https://code.jquery.com/ui/1.11.4/jquery-ui.min.js"></script>
+    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
+    <script>
+      $.widget.bridge('uibutton', $.ui.button);
+    </script>
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <script src="https://code.highcharts.com/modules/data.js"></script>
+    <script src="https://code.highcharts.com/modules/exporting.js"></script>
+    <!-- Bootstrap 3.3.5 -->
+    <script src="bootstrap/js/bootstrap.min.js"></script>
+    <!-- DataTables -->
+    <script src="plugins/datatables/jquery.dataTables.min.js"></script>
+    <script src="plugins/datatables/dataTables.bootstrap.min.js"></script>
+    <!-- Morris.js charts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/raphael/2.1.0/raphael-min.js"></script>
+    <script src="plugins/morris/morris.min.js"></script>
+    <!-- Sparkline -->
+    <script src="plugins/sparkline/jquery.sparkline.min.js"></script>
+    <!-- jvectormap -->
+    <script src="plugins/jvectormap/jquery-jvectormap-1.2.2.min.js"></script>
+    <script src="plugins/jvectormap/jquery-jvectormap-world-mill-en.js"></script>
+    <!-- jQuery Knob Chart -->
+    <script src="plugins/knob/jquery.knob.js"></script>
+    <!-- daterangepicker -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.10.2/moment.min.js"></script>
+    <script src="plugins/daterangepicker/daterangepicker.js"></script>
+    <!-- datepicker -->
+    <script src="plugins/datepicker/bootstrap-datepicker.js"></script>
+    <!-- Bootstrap WYSIHTML5 -->
+    <script src="plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js"></script>
+    <!-- Slimscroll -->
+    <script src="plugins/slimScroll/jquery.slimscroll.min.js"></script>
+    <!-- FastClick -->
+    <script src="plugins/fastclick/fastclick.min.js"></script>
+    <!-- AdminLTE App -->
+    <script src="dist/js/app.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+      $(function() {
+        $("#example1").DataTable();
+        $('#example2').DataTable({
+          "paging": true,
+          "lengthChange": false,
+          "searching": false,
+          "ordering": true,
+          "info": true,
+          "autoWidth": false
+        });
+
+        $('#example3').DataTable({
+          "paging": true,
+          "lengthChange": false,
+          "searching": false,
+          "ordering": false,
+          "info": false,
+          "autoWidth": false,
+          "pageLength": 200
+        });
+      });
+      $('.datepicker').datepicker();
+    </script>
+
+
+    <div class="modal fade" id="nilaiessai" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="myModalLabel">Berikan Siswa Nilai Essai</h4>
+          </div>
+          <form method='POST'
+            action='index.php?view=soal&act=semuajawabansiswa&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&id=<?php echo $_GET[id]; ?>&kd=<?php echo $_GET[kd]; ?>&noinduk=<?php echo $_GET[noinduk]; ?>'
+            class="form-horizontal">
+            <div class="modal-body">
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Nilai Essai</label>
+                <div class="col-sm-10">
+                  <input type="number" name='a' class="form-control">
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+              <button type="submit" name='nilaiessai' class="btn btn-primary">Submit</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="essai" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="myModalLabel">Tambahkan Soal Essai</h4>
+          </div>
+          <form method='POST'
+            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&kode_kelas=<?php echo $_GET[kode_kelas]; ?>&kd=<?php echo $_GET[kd]; ?>'
+            class="form-horizontal">
+            <div class="modal-body">
+
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Soal</label>
+                <div class="col-sm-10">
+                  <textarea rows='6' name='a' class="form-control" placeholder="Tuliskan Soal Essai..."></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+              <button type="submit" name='essai' class="btn btn-primary">Tambahkan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="objektif" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="myModalLabel">Tambahkan Soal Objektif</h4>
+          </div>
+          <form method='POST'
+            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&kode_kelas=<?php echo $_GET[kode_kelas]; ?>&kd=<?php echo $_GET[kd]; ?>'
+            class="form-horizontal">
+            <div class="modal-body">
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Soal</label>
+                <div class="col-sm-10">
+                  <textarea rows='3' name='a' class="form-control" placeholder="Tuliskan Soal Objektif..."></textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Jawab A</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='b' class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Jawab B</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='c' class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Jawab C</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='d' class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Jawab D</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='e' class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Jawab E</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='f' class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputEmail3" class="col-sm-2 control-label">Kunci</label>
+                <div class="col-sm-10">
+                  <input style='width:50%' type="text" name='g' class="form-control"
+                    placeholder="Kunci Jawaban harus menggunakan huruf kecil">
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+              <button type="submit" name='objektif' class="btn btn-primary">Tambahkan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+
+
+
+
+
+
+    <!-- ===== GLOBAL SWEETALERT2 HANDLER ===== -->
+    <script>
+    (function() {
+      // Global override untuk alert bawaan browser -> SweetAlert2
+      window.alert = function(message) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            title: 'Pemberitahuan',
+            text: message,
+            icon: 'info',
+            confirmButtonColor: '#3085d6',
+            confirmButtonText: 'OK'
+          });
+        }
+      };
+
+      // Tunggu sampai halaman + semua script lain selesai load
+      document.addEventListener('DOMContentLoaded', function() {
+
+        // -------------------------------------------------------
+        // 1. LOADING saat FORM SUBMIT (semua form POST)
+        // -------------------------------------------------------
+        document.addEventListener('submit', function(e) {
+          var form = e.target;
+          // Hindari form yang pakai AJAX sendiri atau sudah punya handler khusus
+          if (form.dataset.noSweet) return;
+
+          Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: function() {
+              Swal.showLoading();
+            }
+          });
+        });
+
+        // -------------------------------------------------------
+        // 2. KONFIRMASI HAPUS (tombol dengan class btn-delete)
+        // -------------------------------------------------------
+        document.addEventListener('click', function(e) {
+          var btn = e.target.closest('.btn-delete');
+          if (!btn) return;
+
+          e.preventDefault();
+          var url = btn.getAttribute('data-url') || btn.getAttribute('href');
+
+          Swal.fire({
+            title: 'Hapus Data?',
+            text: 'Data yang dihapus tidak dapat dikembalikan!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fa fa-trash"></i> Ya, Hapus!',
+            cancelButtonText: 'Batal'
+          }).then(function(result) {
+            if (result.isConfirmed) {
+              Swal.fire({
+                title: 'Menghapus...',
+                text: 'Mohon tunggu sebentar',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function() {
+                  Swal.showLoading();
+                }
+              });
+              window.location.href = url;
+            }
+          });
+        });
+
+        // -------------------------------------------------------
+        // 3. KONFIRMASI & LOADING saat klik LINK AKSI (hapus/delete)
+        // -------------------------------------------------------
+        document.addEventListener('click', function(e) {
+          var link = e.target.closest('a');
+          if (!link || link.classList.contains('btn-delete')) return;
+          var hrefAttr = link.getAttribute('href') || '';
+          var onclickAttr = link.getAttribute('onclick') || '';
+          if (hrefAttr === '#' || hrefAttr === 'javascript:;' || !hrefAttr) return;
+
+          var isDelete = hrefAttr.indexOf('hapus') !== -1 || 
+                         hrefAttr.indexOf('deletekomentar') !== -1 || 
+                         hrefAttr.indexOf('deletetopic') !== -1 || 
+                         hrefAttr.indexOf('delete') !== -1 ||
+                         onclickAttr.indexOf('confirm(') !== -1 ||
+                         onclickAttr.indexOf('confirmDeleteKomentar(') !== -1;
+
+          if (isDelete) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+
+            var url = link.href;
+            var isKomentar = hrefAttr.indexOf('deletekomentar') !== -1 || onclickAttr.indexOf('Komentar') !== -1;
+
+            Swal.fire({
+              title: isKomentar ? 'Hapus Komentar?' : 'Hapus Data?',
+              text: isKomentar ? 'Komentar yang dihapus tidak dapat dikembalikan!' : 'Data yang dihapus tidak dapat dikembalikan!',
+              icon: 'warning',
+              showCancelButton: true,
+              confirmButtonColor: '#d33',
+              cancelButtonColor: '#6c757d',
+              confirmButtonText: '<i class="fa fa-trash"></i> Ya, Hapus!',
+              cancelButtonText: 'Batal'
+            }).then(function(result) {
+              if (result.isConfirmed) {
+                Swal.fire({
+                  title: 'Menghapus...',
+                  text: 'Mohon tunggu sebentar',
+                  allowOutsideClick: false,
+                  allowEscapeKey: false,
+                  showConfirmButton: false,
+                  didOpen: function() { Swal.showLoading(); }
+                });
+                window.location.href = url;
+              }
+            });
+          }
+        }, true);
+
+        // -------------------------------------------------------
+        // 4. KONFIRMASI LOGOUT
+        // -------------------------------------------------------
+        var logoutLink = document.querySelector('a[href="logout.php"]');
+        if (logoutLink) {
+          logoutLink.removeAttribute('onclick'); // hapus confirm() lama
+          logoutLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            Swal.fire({
+              title: 'Keluar dari Sistem?',
+              text: 'Apakah Anda yakin ingin logout?',
+              icon: 'question',
+              showCancelButton: true,
+              confirmButtonColor: '#3085d6',
+              cancelButtonColor: '#6c757d',
+              confirmButtonText: 'Ya, Keluar',
+              cancelButtonText: 'Batal'
+            }).then(function(result) {
+              if (result.isConfirmed) {
+                Swal.fire({
+                  title: 'Logging out...',
+                  allowOutsideClick: false,
+                  allowEscapeKey: false,
+                  showConfirmButton: false,
+                  didOpen: function() { Swal.showLoading(); }
+                });
+                window.location.href = 'logout.php';
+              }
+            });
+          });
+        }
+
+        // -------------------------------------------------------
+        // 5. TOAST REMINDER SIMPAN - Halaman Input Nilai / Raport
+        // -------------------------------------------------------
+        // Daftar nama tombol submit yang menandai halaman input
+        var submitNames = [
+          'simpan-pengetahuan',
+          'simpan-keterampilan',
+          'simpan-sikap',
+          'simpan-catatan-walikelas',
+          'simpan'
+        ];
+
+        // Cek apakah halaman ini punya form input nilai
+        var adaFormInput = false;
+        submitNames.forEach(function(nm) {
+          if (document.querySelector('[name="' + nm + '"]')) {
+            adaFormInput = true;
+          }
+        });
+
+        // Cek URL: hanya aktif di halaman raport/nilai/bahan tugas/journal
+        var urlAktif = /view=(raport|bahantugas|journalguru|soal|sumatifharian)/.test(window.location.search);
+
+        if (adaFormInput && urlAktif) {
+
+          // === TOAST muncul otomatis saat masuk halaman ===
+          var ToastReminder = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 6000,
+            timerProgressBar: true,
+            didOpen: function(toast) {
+              toast.addEventListener('mouseenter', Swal.stopTimer);
+              toast.addEventListener('mouseleave', Swal.resumeTimer);
+            }
+          });
+
+          ToastReminder.fire({
+            icon: 'info',
+            title: 'Jangan lupa simpan perubahan!',
+            html: '<small>Klik tombol <b>Simpan</b> sebelum pindah halaman.</small>'
+          });
+
+          // === Intercept navigasi jika belum simpan ===
+          var sudahSimpanGlobal = false;
+          var formIsDirty = false;
+
+          // Tandai form dirty jika ada input yang diubah oleh user
+          document.addEventListener('input', function(e) {
+            var tag = e.target.tagName.toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+              formIsDirty = true;
+            }
+          });
+          document.addEventListener('change', function(e) {
+            var tag = e.target.tagName.toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+              formIsDirty = true;
+            }
+          });
+
+          // Tandai sudah simpan jika tombol submit diklik
+          document.addEventListener('click', function(e) {
+            var elTarget = e.target;
+            submitNames.forEach(function(nm) {
+              if (elTarget.closest('[name="' + nm + '"]')) {
+                sudahSimpanGlobal = true;
+              }
+            });
+            // Juga tandai jika submit biasa
+            if (elTarget.closest('[type="submit"]')) {
+              sudahSimpanGlobal = true;
+            }
+          });
+
+          // Intercept klik link navigasi
+          document.addEventListener('click', function(e) {
+            if (!formIsDirty || sudahSimpanGlobal) return;
+
+            var link = e.target.closest('a[href]');
+            if (!link) return;
+
+            var href = link.getAttribute('href');
+            // Skip link yang tidak navigasi
+            if (!href || href === '#' || href === '' || href.indexOf('#') === 0 || href.indexOf('javascript') === 0) return;
+            // Skip link export/cetak/download/edit/delete/hapus
+            if (/export|cetak|print|download|edit|delete|hapus/.test(href)) return;
+            // Skip tombol hapus (sudah ada handler sendiri)
+            if (link.classList.contains('btn-delete')) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            Swal.fire({
+              icon: 'warning',
+              title: 'Data Belum Disimpan!',
+              html: '<b>Simpan dulu perubahan sebelum pindah halaman.</b><br><span style="color:#888;font-size:13px">Data yang belum disimpan akan hilang.</span>',
+              showCancelButton: true,
+              confirmButtonColor: '#d33',
+              cancelButtonColor: '#3085d6',
+              confirmButtonText: '<i class="fa fa-sign-out"></i> Keluar Tanpa Simpan',
+              cancelButtonText: '<i class="fa fa-save"></i> Kembali & Simpan',
+              reverseButtons: true
+            }).then(function(result) {
+              if (result.isConfirmed) {
+                sudahSimpanGlobal = true;
+                window.location.href = href;
+              }
+            });
+          }, true); // capture phase
+
+        } // end if adaFormInput
+
+      }); // end DOMContentLoaded
+    })();
+    </script>
+    <?php 
+    // Automatic Geolocation popup on login disabled - converted to manual button click on Agenda Kegiatan Guru page.
+    ?>
+    <!-- ===== END GEOLOCATION AGENDA CHECK ===== -->
+
+  </body>
+
+  </html>
+
+<?php
+} else {
+  include "login.php";
+}
+?>
