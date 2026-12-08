@@ -185,7 +185,7 @@ if ($_GET[act] == '') {
         <button type='button' class='btn btn-success' data-toggle='modal' data-target='#importModal'>
             Import Excel
         </button>
-        <a href='https://lms.smki-diponegoro.com/export_sas.php?kodejdwl=$_GET[jdwl]&kode_kelas=$_GET[kode_kelas]&kelas=$d[nama_kelas]' class='btn btn-success'>Export Data</a>
+        <a href='export_sas.php?kodejdwl=$_GET[jdwl]&kode_kelas=$_GET[kode_kelas]&kelas=$d[nama_kelas]' class='btn btn-success'>Export Data</a>
 
             <div class='table-responsive'>
               <table class='table table-bordered table-striped'>
@@ -317,7 +317,7 @@ if ($_GET[act] == '') {
           </div>
         </div>
         <div class="modal-footer">
-        <a href='https://lms.smki-diponegoro.com/format_export_sas.php?kodejdwl=<?= $_GET['jdwl'] ?>&kode_kelas=<?= $_GET['kode_kelas'] ?>&kelas=<?= $d['nama_kelas'] ?>' class='btn btn-success'>Unduh Format</a>
+        <a href='format_export_sas.php?kodejdwl=<?= $_GET['jdwl'] ?>&kode_kelas=<?= $_GET['kode_kelas'] ?>&kelas=<?= $d['nama_kelas'] ?>' class='btn btn-success'>Unduh Format</a>
 
           <button type="submit" class="btn btn-primary">Import</button>
           <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>

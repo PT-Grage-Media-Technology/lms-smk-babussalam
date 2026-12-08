@@ -128,9 +128,9 @@ function render_transkrip_for($iden, $nisn, $kepsek)
     <div style='max-width:210mm;margin:0 auto;background:white;padding:15px;'>
         <div style='text-align:center;border-bottom:2px solid black;padding-bottom:10px;margin-bottom:15px;'>
             <div style='display:flex;align-items:center;justify-content:center;gap:18px;'>
-                <img src='../../files/logo.png' style='width:75px;height:auto;'>
+                <img src='../../images/logo/{$iden['logo']}' style='width:75px;height:auto;'>
                 <div>
-                    <h2 style='margin:2px 0;font-size:17px;font-weight:bold;'>YAYASAN WAKAF ISLAM DIPONEGORO</h2>
+                    <h2 style='margin:2px 0;font-size:17px;font-weight:bold;'>YAYASAN BABUS SALAM PANGURAGAN</h2>
                     <h3 style='margin:2px 0;font-size:15px;font-weight:bold;'>" . strtoupper($iden['nama_sekolah']) . "</h3>
                     <p style='margin:1px 0;font-size:11px;'>{$iden['alamat_sekolah']} Telp. {$iden['no_telpon']} {$iden['kecamatan']} – {$iden['kabupaten_kota']} {$iden['kode_pos']}</p>
                     <p style='margin:1px 0;font-size:11px;'>Email: {$iden['email']} | Website: {$iden['website']}</p>

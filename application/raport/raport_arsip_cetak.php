@@ -44,9 +44,9 @@ $siswa = mysql_fetch_array(mysql_query("SELECT * FROM rb_siswa siswa LEFT JOIN r
         <!-- HEADER -->
         <div style="text-align:center; border-bottom:2.5px solid black; padding-bottom:10px; margin-bottom:15px;">
             <div style="display:flex; align-items:center; justify-content:center; gap:18px;">
-                <img src="../../files/diporemov.png" alt="Logo Sekolah" style="width:75px; height:auto;">
+                <img src="../../images/logo/<?php echo $iden['logo']; ?>" alt="Logo Sekolah" style="width:75px; height:auto;">
                 <div>
-                    <h2 style="font-size:17px; font-weight:bold; margin:1px 0;">YAYASAN WAKAF ISLAM DIPONEGORO</h2>
+                    <h2 style="font-size:17px; font-weight:bold; margin:1px 0;">YAYASAN BABUS SALAM PANGURAGAN</h2>
                     <h3 style="font-size:15px; font-weight:bold; margin:1px 0;">
                         <?php echo strtoupper($iden['nama_sekolah']); ?>
                     </h3>

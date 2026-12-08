@@ -18,43 +18,6 @@
 
     <?php
 
-    $query = mysql_query("SELECT * FROM rb_kelompok_pkl WHERE nip_guru_pembimbing='$_SESSION[id]'");
-
-    $isPembimbing = mysql_num_rows($query) > 0 ? true : false;
-
-    if ($isPembimbing) {
-      echo "<li>
-      <a href='https://pkl.smki-diponegoro.com/pembimbing/login'>
-      <i class='fa fa-user'></i> <span>Halaman Pembimbing PKL</span>
-      </a>
-      </li>";
-    }
-
-    $guruMapelIsBk = $_SESSION['bk'];
-    $idGuru = $_SESSION['id'];
-
-    if ($guruMapelIsBk) {
-      echo "<li>
-            <a href='https://bk.smki-diponegoro.com/bk/login?nip=" . $idGuru . "'>
-                <i class='fa fa-user'></i> <span>Halaman (BK)</span>
-            </a>
-          </li>";
-    }
-
-
-    // Cek Kesiswaan
-    $guruMapelIsKesiswaan = $_SESSION['is_kesiswaan'];
-    $idGuru = $_SESSION['id'];
-
-    if ($guruMapelIsKesiswaan) {
-      echo "<li>
-            <a href='https://bk.smki-diponegoro.com/kesiswaan/login?nip=" . $idGuru . "'>
-                <i class='fa fa-user'></i> <span>Halaman (BK)</span>
-            </a>
-          </li>";
-    }
-
-
     ?>
     <?php
 
@@ -119,7 +82,6 @@
       echo "<li class='treeview " . ($_GET['view'] == 'archive_siswa' || $_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'raportcetakuts' || $_GET['view'] == 'extrakulikuler' || $_GET['view'] == 'prestasi' || $_GET['view'] == 'raport' || $_GET['view'] == 'raportcetak' ? 'active' : '') . "'>
       <a href='#'><i class='fa fa-user'></i> <span>Menu Wali Kelas</span><i class='fa fa-angle-left pull-right'></i></a>
       <ul class='treeview-menu'>
-          <li><a href='https://bk.smki-diponegoro.com/wali-kelas/login'><i class='fa fa-circle-o'></i>Halaman (BK)</a></li>
           <li><a href='index.php?view=rekapabsensiswa&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-th-large'></i> <span>Rekap Absensi Siswa</span></a></li>
           <li><a href='index.php?view=prestasi&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Prestasi</a></li>
           <li><a href='index.php?view=raport&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Nilai Raport</a></li>

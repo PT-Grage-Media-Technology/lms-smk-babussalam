@@ -16,17 +16,6 @@
       <?php echo $level; ?>
     </li>
     <li class="<?= (empty($_GET['view']) || $_GET['view'] == 'home') ? 'active' : '' ?>"><a href="index.php"><i class="fa fa-dashboard"></i> <span>Dashboard</span></a></li>
-    <?php
-    $nisn = $_SESSION['id'];
-    $isPkl = mysql_query("SELECT * FROM rb_anggota_kelompok_pkl akl WHERE akl.nisn = '$nisn'");
-    $hasPkl = (mysql_num_rows($isPkl) > 0);
-
-    if ($hasPkl) {
-      echo "<li><a href='https://pkl.smki-diponegoro.com/siswa/login' target='_blank'><i class='fa fa-briefcase'></i> <span>Halaman PKL</span></a></li>";
-    }
-    ?>
-
-    <li><a href='https://bk.smki-diponegoro.com/siswa/login' target='_blank'><i class='fa fa-user'></i> <span>Halaman BK</span></a></li>
 
     <li class="<?= ($_GET['view'] == 'bahantugas') ? 'active' : '' ?>"><a href="index.php?view=bahantugas&act=listbahantugassiswa"><i class="fa fa-file-text"></i><span>Bahan dan Tugas</span></a></li>
     <li class="<?= ($_GET['view'] == 'soal') ? 'active' : '' ?>"><a href="index.php?view=soal&act=detailsiswa"><i class="fa fa-list-alt" aria-hidden="true"></i><span>Quiz & Ujian</span></a></li>
@@ -139,26 +128,6 @@
     </div>
     <hr style="margin: 10px 0;">
 
-    <a href="https://bk.smki-diponegoro.com/siswa/login" target="_blank" class="sheet-link">
-      <div class="sheet-icon bg-teal"><i class="fa fa-user-md"></i></div>
-      <div class="sheet-text">
-        <strong>Halaman BK</strong>
-        <small>Layanan bimbingan konseling siswa</small>
-      </div>
-      <i class="fa fa-external-link sheet-arrow"></i>
-    </a>
-
-    <?php if ($hasPkl): ?>
-    <a href="https://pkl.smki-diponegoro.com/siswa/login" target="_blank" class="sheet-link">
-      <div class="sheet-icon bg-maroon"><i class="fa fa-briefcase"></i></div>
-      <div class="sheet-text">
-        <strong>Halaman PKL</strong>
-        <small>Portal Praktik Kerja Lapangan</small>
-      </div>
-      <i class="fa fa-external-link sheet-arrow"></i>
-    </a>
-    <?php endif; ?>
-
     <a href="index.php?view=dokumentasisiswa" class="sheet-link <?= ($_GET['view'] == 'dokumentasisiswa') ? 'active' : '' ?>">
       <div class="sheet-icon bg-yellow"><i class="fa fa-book"></i></div>
       <div class="sheet-text">
@@ -183,7 +152,6 @@
 /* Global Light Background for Siswa Role (Desktop & Mobile) */
 html,
 body,
-.wrapper,
 .content-wrapper,
 .content {
   background-color: #ecf0f5 !important;

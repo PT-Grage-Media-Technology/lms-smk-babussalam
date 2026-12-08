@@ -117,7 +117,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
 
     <footer>
         <p style="font-size: 20px; font-weight: bold; margin-bottom: 5px;">
-            YAYASAN WAKAF ISLAM DIPONEGORO <br>
+            YAYASAN BABUS SALAM PANGURAGAN <br>
             <?= strtoupper($identitas['nama_sekolah']); ?>
         </p>
 

@@ -1,6 +1,7 @@
 <?php
 // prod
-error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
+require_once __DIR__ . '/mysql_polyfill.php';
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
 date_default_timezone_set('Asia/Jakarta');
 // $server = "127.0.0.1";
 // $username = "root";

@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('Asia/Jakarta');
-if (is_dir('/tmp')) {
-    ini_set('session.save_path', '/tmp');
-}
-ini_set('session.cookie_lifetime', 31536000); // 1 tahun
-ini_set('session.gc_maxlifetime', 31536000);  // 1 tahun
 if (session_status() === PHP_SESSION_NONE) {
+    if (is_dir('/tmp')) {
+        ini_set('session.save_path', '/tmp');
+    }
+    ini_set('session.cookie_lifetime', 31536000); // 1 tahun
+    ini_set('session.gc_maxlifetime', 31536000);  // 1 tahun
     session_start();
 }
 include_once "config/koneksi.php";

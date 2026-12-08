@@ -107,7 +107,7 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                           <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
                           <div style='margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;'>
                             <div class='input-group input-group-sm' style='width: 320px;'>
-                              <input type='text' id='search_place_iden' class='form-control' placeholder='Cari tempat (cth: SMK Diponegoro, Surabaya)...'>
+                              <input type='text' id='search_place_iden' class='form-control' placeholder='Cari tempat (cth: SMK Babussalam, Panguragan)...'>
                               <span class='input-group-btn'>
                                 <button type='button' class='btn btn-info btn-flat' id='btn_search_iden'>
                                   <i class='fa fa-search'></i> Cari
@@ -156,9 +156,10 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
 
             var map = L.map('map-iden-picker').setView([defaultLat, defaultLng], 16);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              maxZoom: 19,
-              attribution: '© OpenStreetMap'
+            L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+              maxZoom: 20,
+              subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+              attribution: '© Google Maps'
             }).addTo(map);
 
             var marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);

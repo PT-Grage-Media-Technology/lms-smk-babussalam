@@ -23,7 +23,6 @@
     <!-- <li><a href="index.php?view=jadwalguru"><i class="fa fa-clipboard"></i><span>Aktivitas Mengajar</span></a></li> -->
 
     <!-- <li><a href="index.php?view=rekapguru"><i class="fa fa-list" aria-hidden="true"></i> <span>Rekap Absensi Guru</span></a></li> -->
-     <li><a href="https://bk.smki-diponegoro.com/bk/login"><i class="fa fa-clipboard"></i> <span>Halaman Bimbingan Konseling (BK)</span></a></li>
     <li><a href="index.php?view=rekapabsensiswa"><i class="fa fa-clipboard"></i> <span>Rekap Absensi Siswa</span></a></li>
     <!-- <li><a href="index.php?view=refleksiguru"><i class="fa fa-thumbs-up" aria-hidden="true"></i><span>Hasil Refleksi</span></a></li> -->
     <!-- <li><a href="index.php?view=jadwalpelajaran"><i class="fa fa-clipboard"></i> <span>Data Jadwal Pelajaran</span></a></li> -->
