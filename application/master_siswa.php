@@ -1620,9 +1620,49 @@ if ($_GET[act] == '') {
 } elseif ($_GET[act] == 'editsiswa') {
   // cek_session_siswa();
   if (isset($_POST[update1])) {
-    $current_siswa = mysql_fetch_array(mysql_query("SELECT nisn, nama, status_siswa, nipd, kode_kelas, angkatan, kode_jurusan FROM rb_siswa WHERE (id_siswa='$_GET[id]' OR nisn='$_GET[id]')"));
+    $get_id_esc = mysql_real_escape_string($_GET['id']);
+    $current_siswa = mysql_fetch_array(mysql_query("SELECT id_siswa, nisn, nama, status_siswa, nipd, kode_kelas, angkatan, kode_jurusan FROM rb_siswa WHERE id_siswa='$get_id_esc' LIMIT 1"));
+    if (!$current_siswa) {
+      $current_siswa = mysql_fetch_array(mysql_query("SELECT id_siswa, nisn, nama, status_siswa, nipd, kode_kelas, angkatan, kode_jurusan FROM rb_siswa WHERE nisn='$get_id_esc' LIMIT 1"));
+    }
+    if (!$current_siswa) {
+      show_sweetalert_error('Gagal!', 'Data siswa tidak ditemukan.');
+    }
+
+    $id_siswa_int = (int)$current_siswa['id_siswa'];
+    $nisn_lama = trim((string)$current_siswa['nisn']);
+    $nisn_berubah = false;
+    $nisn_lama_duplikat = false;
+    $nisn_baru_raw = $nisn_lama;
+
     if ($_SESSION['level'] == 'superuser') {
-      $nisn_val = mysql_real_escape_string($_POST['ab']);
+      $nisn_baru_raw = trim((string)$_POST['ab']);
+      $nisn_berubah = ($nisn_baru_raw !== $nisn_lama);
+
+      if ($nisn_berubah) {
+        // Pengaman 1: NISN baru tidak boleh kosong
+        if ($nisn_baru_raw === '') {
+          show_sweetalert_error('Gagal Mengubah NISN!', 'NISN baru tidak boleh kosong.');
+        }
+
+        // Pengaman 2: Pastikan NISN baru belum dipakai oleh siswa lain
+        $nisn_baru_cek = mysql_real_escape_string($nisn_baru_raw);
+        $cek_dup_baru = mysql_fetch_array(mysql_query("SELECT id_siswa, nama FROM rb_siswa WHERE nisn='$nisn_baru_cek' AND id_siswa != $id_siswa_int LIMIT 1"));
+        if ($cek_dup_baru) {
+          show_sweetalert_error('Gagal Mengubah NISN!', "NISN $nisn_baru_raw sudah digunakan oleh siswa lain ({$cek_dup_baru['nama']}). Perubahan dibatalkan agar data tidak bentrok.");
+        }
+
+        // Pengaman 3: Cek apakah NISN lama dipakai lebih dari 1 baris siswa (kasus duplikat)
+        if ($nisn_lama !== '') {
+          $nisn_lama_cek = mysql_real_escape_string($nisn_lama);
+          $cek_dup_lama = mysql_fetch_array(mysql_query("SELECT COUNT(*) AS jml FROM rb_siswa WHERE nisn='$nisn_lama_cek'"));
+          if ($cek_dup_lama && (int)$cek_dup_lama['jml'] > 1) {
+            $nisn_lama_duplikat = true;
+          }
+        }
+      }
+
+      $nisn_val = mysql_real_escape_string($nisn_baru_raw);
       $nama_val = mysql_real_escape_string($_POST['ad']);
     } else {
       $nisn_val = mysql_real_escape_string($current_siswa['nisn']);
@@ -1650,6 +1690,8 @@ if ($_GET[act] == '') {
     $filename = basename($_FILES['ao']['name']);
     $filenamee = date("YmdHis") . '-' . basename($_FILES['ao']['name']);
     $uploadfile = $dir_gambar . $filenamee;
+    $update_ok = false;
+
     if ($filename != '') {
       if (is_video_or_audio_file($filename, $_FILES['ao']['tmp_name'])) {
         show_sweetalert_error('Upload Gagal!', 'File video dan audio tidak diperbolehkan! Hanya foto/gambar yang diizinkan.');
@@ -1687,10 +1729,11 @@ if ($_GET[act] == '') {
                                skhun = '$_POST[bl]',
                                penerima_kps = '$_POST[bm]',
                                no_kps = '$_POST[bn]',
-                               status_siswa = '$status_siswa_val' where (id_siswa='$_GET[id]' OR nisn='$_GET[id]')");
+                               status_siswa = '$status_siswa_val' WHERE id_siswa='$id_siswa_int'");
         if (!$result) {
             die('Invalid query111: ' . mysql_error());
         }
+        $update_ok = true;
       }
     } else {
       $result = mysql_query("UPDATE rb_siswa SET 
@@ -1724,12 +1767,44 @@ if ($_GET[act] == '') {
                                skhun = '$_POST[bl]',
                                penerima_kps = '$_POST[bm]',
                                no_kps = '$_POST[bn]',
-                               status_siswa = '$status_siswa_val' where (id_siswa='$_GET[id]' OR nisn='$_GET[id]')");
+                               status_siswa = '$status_siswa_val' WHERE id_siswa='$id_siswa_int'");
       if (!$result) {
           die('Invalid query11: ' . mysql_error());
       }
+      $update_ok = true;
     }
-    echo "<script>document.location='index.php?view=siswa&act=editsiswa&id=" . $_GET['id'] . "';</script>";
+
+    // Redirect aman (jika URL awal pakai NISN lama, arahkan ke id_siswa agar tidak kosong)
+    $redirect_id = ($nisn_berubah && (string)$_GET['id'] === (string)$nisn_lama) ? $id_siswa_int : $_GET['id'];
+    $redirect_url = "index.php?view=siswa&act=editsiswa&id=" . urlencode($redirect_id);
+
+    // Sinkronkan NISN ke seluruh tabel relasi bila NISN berubah dan tidak duplikat
+    if ($update_ok && $nisn_berubah) {
+      if ($nisn_lama_duplikat) {
+        show_sweetalert_warning(
+          'NISN Diubah (Tanpa Sinkronisasi Relasi)',
+          "NISN siswa berhasil diubah dari $nisn_lama menjadi $nisn_baru_raw di data siswa. Namun karena NISN lama ($nisn_lama) juga dipakai oleh siswa lain, data pada tabel relasi tidak dipindahkan otomatis agar data siswa lain tidak ikut berpindah.",
+          $redirect_url
+        );
+      } else {
+        $cascade_res = cascade_update_nisn($nisn_lama, $nisn_baru_raw);
+        if (!empty($cascade_res['errors'])) {
+          show_sweetalert_warning(
+            'NISN Diubah dengan Catatan',
+            "NISN berhasil diubah dari $nisn_lama menjadi $nisn_baru_raw ({$cascade_res['total_rows']} data di {$cascade_res['updated_tables']} tabel ikut disinkronkan). Kendala: " . implode('; ', $cascade_res['errors']),
+            $redirect_url
+          );
+        } else {
+          show_sweetalert_success(
+            'Berhasil!',
+            "NISN berhasil diubah dari $nisn_lama menjadi $nisn_baru_raw. Sebanyak {$cascade_res['total_rows']} data pada {$cascade_res['updated_tables']} tabel terkait ikut ter-update otomatis.",
+            $redirect_url
+          );
+        }
+      }
+    }
+
+    echo "<script>document.location='" . htmlspecialchars($redirect_url, ENT_QUOTES) . "';</script>";
   }
 
   if (isset($_POST[update2])) {
@@ -1823,7 +1898,7 @@ if ($_GET[act] == '') {
 
                     <div id='myTabContent' class='tab-content'>
                     <div role='tabpanel' class='tab-pane fade active in' id='siswa' aria-labelledby='siswa-tab'>
-                        <form action='' method='POST' enctype='multipart/form-data' class='form-horizontal'>
+                        <form action='' method='POST' enctype='multipart/form-data' class='form-horizontal' onsubmit=\"var el=this.querySelector('input[name=ab]'); if(el && !el.readOnly && el.defaultValue.trim() !== el.value.trim()){ return confirm('Anda mengubah NISN dari ' + el.defaultValue.trim() + ' menjadi ' + el.value.trim() + '. Semua data nilai, absensi, raport, dan tabel terkait milik siswa ini akan ikut diperbarui (tidak ada data yang dihapus). Lanjutkan?'); } return true;\">
                         <div class='col-md-7'>
                           <table class='table table-condensed table-bordered'>
                           <tbody>
@@ -1833,10 +1908,11 @@ if ($_GET[act] == '') {
   } else {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/$s[foto]'>";
   }
+  $nisn_help = ($_SESSION['level'] == 'superuser') ? "<small class='text-muted' style='display:block;margin-top:3px;'><i class='fa fa-info-circle'></i> Mengubah NISN akan otomatis memperbarui NISN di seluruh tabel terkait (nilai, absensi, raport, dll).</small>" : "";
   echo "</th></tr>
                             <input type='hidden' value='$s[nipd]' name='id'>
                             <tr><th width='120px' scope='row'>NIPD $lock_icon_siswa</th> <td><input type='text' class='form-control' value='$s[nipd]' name='aa' $close_siswa></td></tr>
-                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' class='form-control' value='$s[nisn]' name='ab' $readonly_non_admin></td></tr>
+                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' class='form-control' value='$s[nisn]' name='ab' $readonly_non_admin>$nisn_help</td></tr>
                             <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' value='$s[password]' name='ac'></td></tr>
                             <tr><th scope='row'>Nama Siswa $lock_icon</th> <td><input type='text' class='form-control' value='$s[nama]' name='ad' $readonly_non_admin></td></tr>
                             <tr><th scope='row'>Kelas $lock_icon_siswa</th> <td><select class='form-control' name='ae' $disabled_siswa_select> 

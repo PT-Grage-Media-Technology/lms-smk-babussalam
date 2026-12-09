@@ -107,6 +107,187 @@ if (!function_exists('show_sweetalert_warning')) {
         exit;
     }
 }
-?>
 
+if (!function_exists('cascade_update_nisn')) {
+    /**
+     * Memperbarui NISN siswa di seluruh tabel relasi (hanya UPDATE, tidak ada DELETE).
+     *
+     * @param string $nisn_lama
+     * @param string $nisn_baru
+     * @return array ['updated_tables' => int, 'total_rows' => int, 'errors' => array]
+     */
+    function cascade_update_nisn($nisn_lama, $nisn_baru) {
+        $result = array(
+            'updated_tables' => 0,
+            'total_rows'     => 0,
+            'errors'         => array()
+        );
+
+        $nisn_lama = trim((string)$nisn_lama);
+        $nisn_baru = trim((string)$nisn_baru);
+
+        if ($nisn_lama === '' || $nisn_baru === '' || $nisn_lama === $nisn_baru) {
+            return $result;
+        }
+
+        // Pastikan proses tidak terpotong di tengah jalan pada tabel besar
+        @ignore_user_abort(true);
+        @set_time_limit(180);
+
+        $old_esc = mysql_real_escape_string($nisn_lama);
+        $new_esc = mysql_real_escape_string($nisn_baru);
+
+        // Daftar tabel yang tersedia di database aktif agar aman di semua environment
+        $existing_tables = array();
+        $q_tables = mysql_query("SHOW TABLES");
+        if ($q_tables) {
+            while ($row = mysql_fetch_row($q_tables)) {
+                $existing_tables[$row[0]] = true;
+            }
+        }
+
+        // 1. Tabel standar dengan kolom tunggal `nisn` (tipe varchar) — 31 tabel
+        $standard_tables = array(
+            // Absensi
+            'rb_absensi_siswa',
+            'rb_absensi_kegiatan_siswa',
+            'rb_absen_ekstrakulikuler',
+            // Nilai, Raport & Riwayat Kelas
+            'rb_nilai_pengetahuan',
+            'rb_nilai_keterampilan',
+            'rb_nilai_sikap',
+            'rb_nilai_sikap_semester',
+            'rb_nilai_uts',
+            'rb_nilai_sas',
+            'rb_nilai_srl',
+            'rb_nilai_quiz',
+            'rb_nilai_extrakulikuler',
+            'rb_nilai_prestasi',
+            'rb_nilai_pertanyaan_essai',
+            'rb_arsip_rapot',
+            'rb_arsip_nilai_pengetahuan',
+            'rb_arsip_nilai_eskul',
+            'rb_riwayat_kelas_siswa',
+            // E-Learning & Quiz
+            'rb_elearning_jawab',
+            'rb_jawaban_objektif',
+            'rb_jawaban_essai',
+            // Ekstrakurikuler & PKL
+            'rb_anggota_ekstrakulikuler',
+            'rb_anggota_kelompok_pkl',
+            'kehadiran_pkl',
+            'raport_pkl',
+            'detail_raport_pkl',
+            // BK, Poin, Tagihan & Lainnya
+            'konsul_wakel_bk',
+            'perhitungan_poin',
+            'tindakan_batas_poin',
+            'tagihan_siswa',
+            'siswas'
+        );
+
+        foreach ($standard_tables as $table) {
+            if (!isset($existing_tables[$table])) {
+                continue;
+            }
+            $ok = mysql_query("UPDATE `$table` SET `nisn` = '$new_esc' WHERE `nisn` = '$old_esc'");
+            if ($ok) {
+                $aff = mysql_affected_rows();
+                if ($aff > 0) {
+                    $result['updated_tables']++;
+                    $result['total_rows'] += $aff;
+                }
+            } else {
+                $result['errors'][] = "$table: " . mysql_error();
+            }
+        }
+
+        // 2. Tabel `rb_pertanyaan_penilaian_jawab` (2 kolom: `nisn` dan `nisn_teman`)
+        if (isset($existing_tables['rb_pertanyaan_penilaian_jawab'])) {
+            $aff_ppj = 0;
+            $ok1 = mysql_query("UPDATE `rb_pertanyaan_penilaian_jawab` SET `nisn` = '$new_esc' WHERE `nisn` = '$old_esc'");
+            if ($ok1) {
+                $aff_ppj += max(0, mysql_affected_rows());
+            } else {
+                $result['errors'][] = "rb_pertanyaan_penilaian_jawab(nisn): " . mysql_error();
+            }
+            $ok2 = mysql_query("UPDATE `rb_pertanyaan_penilaian_jawab` SET `nisn_teman` = '$new_esc' WHERE `nisn_teman` = '$old_esc'");
+            if ($ok2) {
+                $aff_ppj += max(0, mysql_affected_rows());
+            } else {
+                $result['errors'][] = "rb_pertanyaan_penilaian_jawab(nisn_teman): " . mysql_error();
+            }
+            if ($aff_ppj > 0) {
+                $result['updated_tables']++;
+                $result['total_rows'] += $aff_ppj;
+            }
+        }
+
+        // 3. Tabel `rb_forum_komentar` (kolom `nisn_nip`)
+        if (isset($existing_tables['rb_forum_komentar'])) {
+            $ok = mysql_query("UPDATE `rb_forum_komentar` SET `nisn_nip` = '$new_esc' WHERE `nisn_nip` = '$old_esc'");
+            if ($ok) {
+                $aff = mysql_affected_rows();
+                if ($aff > 0) {
+                    $result['updated_tables']++;
+                    $result['total_rows'] += $aff;
+                }
+            } else {
+                $result['errors'][] = "rb_forum_komentar: " . mysql_error();
+            }
+        }
+
+        // 4. Tabel `konsul_bk_kesiswaan` (kolom `nisn` bertipe bigint(20) — tanpa angka 0 di depan)
+        if (isset($existing_tables['konsul_bk_kesiswaan']) && ctype_digit($nisn_lama) && ctype_digit($nisn_baru)) {
+            $old_num = ltrim($nisn_lama, '0');
+            $new_num = ltrim($nisn_baru, '0');
+            if ($old_num === '') $old_num = '0';
+            if ($new_num === '') $new_num = '0';
+
+            if ($old_num !== $new_num) {
+                $ok = mysql_query("UPDATE `konsul_bk_kesiswaan` SET `nisn` = $new_num WHERE `nisn` = $old_num");
+                if ($ok) {
+                    $aff = mysql_affected_rows();
+                    if ($aff > 0) {
+                        $result['updated_tables']++;
+                        $result['total_rows'] += $aff;
+                    }
+                } else {
+                    $result['errors'][] = "konsul_bk_kesiswaan: " . mysql_error();
+                }
+            }
+        }
+
+        // 5. Tabel log `rb_users_aktivitas` (khusus status='siswa')
+        if (isset($existing_tables['rb_users_aktivitas'])) {
+            $ok = mysql_query("UPDATE `rb_users_aktivitas` SET `identitas` = '$new_esc' WHERE `identitas` = '$old_esc' AND `status` = 'siswa'");
+            if ($ok) {
+                $aff = mysql_affected_rows();
+                if ($aff > 0) {
+                    $result['updated_tables']++;
+                    $result['total_rows'] += $aff;
+                }
+            } else {
+                $result['errors'][] = "rb_users_aktivitas: " . mysql_error();
+            }
+        }
+
+        // 6. Tabel log `log_aktivitas` (khusus jenis_pengguna='siswa')
+        if (isset($existing_tables['log_aktivitas'])) {
+            $ok = mysql_query("UPDATE `log_aktivitas` SET `id_pengguna` = '$new_esc' WHERE `id_pengguna` = '$old_esc' AND `jenis_pengguna` = 'siswa'");
+            if ($ok) {
+                $aff = mysql_affected_rows();
+                if ($aff > 0) {
+                    $result['updated_tables']++;
+                    $result['total_rows'] += $aff;
+                }
+            } else {
+                $result['errors'][] = "log_aktivitas: " . mysql_error();
+            }
+        }
+
+        return $result;
+    }
+}
+?>
 
