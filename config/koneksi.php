@@ -15,9 +15,9 @@ date_default_timezone_set('Asia/Jakarta');
 
 // PRODUCTION VPS
 $server2   = "127.0.0.1";
-$username2 = "diponegoro_db";
-$password2 = "diponegoro@123smk";
-$database2 = "diponegoro_db";
+$username2 = "lms-babussalam";
+$password2 = "babussalam@123smk";
+$database2 = "lms-babussalam";
 
 // DEV VPS
 $server3   = "127.0.0.1";
@@ -33,7 +33,7 @@ $databasedocker = getenv('DB_NAME') ?: (file_exists('/.dockerenv') ? "diponegoro
 
 // ================= PILIH MODE =================
 // opsi: "prod-vps", "dev", "docker"
-$mode = "docker";
+$mode = "prod-vps";
 
 if ($mode == "prod-vps") {
     $conn  = mysql_connect($server2, $username2, $password2);
