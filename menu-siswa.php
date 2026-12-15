@@ -230,9 +230,16 @@
     transform: none !important;
   }
 
-  .content-wrapper,
+  .content-wrapper {
+    padding-bottom: 65px !important;
+  }
+
   .content {
-    padding-bottom: 110px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .main-footer {
+    display: none !important;
   }
 
   /* Cegah AdminLTE pergeseran canvas saat sidebar-open */

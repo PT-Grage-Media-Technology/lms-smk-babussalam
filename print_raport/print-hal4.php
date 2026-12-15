@@ -53,12 +53,15 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
                           AND b.is_agama_khusus='Ya' ORDER BY b.urutan ASC");
     $no = 1;
     while ($m = mysql_fetch_array($mapel)) {
-      $rapot = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sas WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]'"));
+      $q_rapot = mysql_query("SELECT * FROM rb_nilai_pengetahuan WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]' ORDER BY id_nilai_pengetahuan DESC LIMIT 1");
+      $rapot = ($q_rapot && mysql_num_rows($q_rapot) > 0) ? mysql_fetch_array($q_rapot) : null;
+      $nilai_akhir = ($rapot && isset($rapot['nilai_akhir']) && $rapot['nilai_akhir'] !== '') ? (float)$rapot['nilai_akhir'] : 0;
+      $desk_hi = ($rapot && isset($rapot['deskripsi_tertinggi'])) ? $rapot['deskripsi_tertinggi'] : '';
       echo "<tr>
               <td align='center'>$no</td>
               <td>$m[namamatapelajaran]</td>
-              <td align='center'>" . number_format($rapot['nilai']) . "</td>
-              <td>$rapot[deskripsi]</td>
+              <td align='center'>" . number_format($nilai_akhir) . "</td>
+              <td>$desk_hi</td>
             </tr>";
       $no++;
     }
@@ -96,7 +99,11 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
                           AND b.id_kelompok_mata_pelajaran='$k[id_kelompok_mata_pelajaran]' ORDER BY b.urutan ASC");
     $no = 1;
     while ($m = mysql_fetch_array($mapel)) {
-      $rapot = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sas WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]'"));
+      $q_rapot = mysql_query("SELECT * FROM rb_nilai_pengetahuan WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]' ORDER BY id_nilai_pengetahuan DESC LIMIT 1");
+      $rapot = ($q_rapot && mysql_num_rows($q_rapot) > 0) ? mysql_fetch_array($q_rapot) : null;
+      $nilai_akhir = ($rapot && isset($rapot['nilai_akhir']) && $rapot['nilai_akhir'] !== '') ? (float)$rapot['nilai_akhir'] : 0;
+      $desk_hi = ($rapot && isset($rapot['deskripsi_tertinggi'])) ? $rapot['deskripsi_tertinggi'] : '';
+      $desk_lo = ($rapot && isset($rapot['deskripsi_terendah'])) ? $rapot['deskripsi_terendah'] : '';
 
       echo "<tr>
               <td rowspan='2' align='center'>$no</td>
@@ -111,14 +118,14 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
       //     exit;
       // }
   
-      // Jika nilai raport mencukupi, lanjutkan menampilkan data
+      // Nilai akhir & capaian kompetensi dari rb_nilai_pengetahuan (hasil simpan Wali Kelas / Guru / Admin)
       echo "<td rowspan='2' align='center'>
-              " . number_format($rapot['nilai']) . "
+              " . number_format($nilai_akhir) . "
             </td>
-            <td align='justify'>$rapot[deskripsi]</td>
+            <td align='justify'>$desk_hi</td>
           </tr>
           <tr>
-            <td align='justify'>$rapot[deskripsi_terendah]</td>
+            <td align='justify'>$desk_lo</td>
           </tr>";
 
       $no++;

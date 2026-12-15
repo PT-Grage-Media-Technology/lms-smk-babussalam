@@ -285,6 +285,11 @@ if ($checkIdxAbsenG && mysql_num_rows($checkIdxAbsenG) == 0) {
     mysql_query("ALTER TABLE rb_absensi_guru ADD INDEX idx_nip_tgl (nip, tanggal);", $conn);
 }
 
+$checkIdxUts = mysql_query("SHOW INDEX FROM rb_nilai_uts WHERE Key_name = 'idx_jdwl_nisn'", $conn);
+if ($checkIdxUts && mysql_num_rows($checkIdxUts) == 0) {
+    mysql_query("ALTER TABLE rb_nilai_uts ADD INDEX idx_jdwl_nisn (kodejdwl, nisn);", $conn);
+}
+
 $checkIdxAgPiket = mysql_query("SHOW INDEX FROM rb_agenda_guru_piket WHERE Key_name = 'idx_nip_tgl'", $conn);
 if ($checkIdxAgPiket && mysql_num_rows($checkIdxAgPiket) == 0) {
     mysql_query("ALTER TABLE rb_agenda_guru_piket ADD INDEX idx_nip_tgl (nip, tanggal);", $conn);

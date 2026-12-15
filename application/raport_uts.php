@@ -118,41 +118,101 @@ cek_session_guru();
 
 }elseif($_GET[act]=='listsiswa'){
 cek_session_guru();
-    if (isset($_POST['simpan'])){
-        $jumls = mysql_num_rows(mysql_query("SELECT * FROM rb_siswa where kode_kelas='$_GET[kode_kelas]' AND status_siswa='Aktif' "));
-        for ($ia=1; $ia<=$jumls; $ia++){
-         $a = isset($_POST['a' . $ia]) && $_POST['a' . $ia] !== '' ? $_POST['a' . $ia] : 0;
-          $b  = $_POST['b'.$ia];
-          $nisn = $_POST['nisn'.$ia];
-          if ($a != '' OR $b != ''){
-            $cek = mysql_num_rows(mysql_query("SELECT * FROM rb_nilai_uts where kodejdwl='$_POST[jdwl]' AND nisn='$nisn'"));
-            if ($cek >= '1'){
-              mysql_query("UPDATE rb_nilai_uts SET angka_pengetahuan='$a', deskripsi='$b' where kodejdwl='$_POST[jdwl]' AND nisn='$nisn'");
-            }else{
-              // var_dump($POST['simpan']);
-              // echo "INSERT INTO rb_nilai_uts VALUES(NULL,'$_POST[jdwl]','$nisn','$a','$b','','','".date('Y-m-d H:i:s')."')";
-              $result = mysql_query("INSERT INTO rb_nilai_uts VALUES (NULL,'$_POST[jdwl]','$nisn','$a','$b','".date('Y-m-d H:i:s')."')");
-              if (!$result) {
-                  echo "<script>alert('Data gagal tersimpan, silakan coba lagi.');</script>";
-                  die('MySQL Error: ' . mysql_error());
-              }
-              // exit;
+    $jdwl_get = isset($_GET['jdwl']) ? mysql_real_escape_string($_GET['jdwl']) : '';
+    $kd_get = isset($_GET['kd']) ? mysql_real_escape_string($_GET['kd']) : '';
+    $kode_kelas_raw = isset($_GET['kode_kelas']) && $_GET['kode_kelas'] !== '' ? $_GET['kode_kelas'] : (isset($_GET['id']) ? $_GET['id'] : '');
+    $kode_kelas_get = mysql_real_escape_string($kode_kelas_raw);
+    $tahun_get = isset($_GET['tahun']) ? $_GET['tahun'] : '';
 
+    if (isset($_POST['simpan'])){
+        $jdwl_post = isset($_POST['jdwl']) && $_POST['jdwl'] !== '' ? mysql_real_escape_string($_POST['jdwl']) : $jdwl_get;
+        $q_cnt = mysql_fetch_row(mysql_query("SELECT COUNT(*) FROM rb_siswa WHERE kode_kelas='$kode_kelas_get' AND status_siswa='Aktif'"));
+        $jumls = $q_cnt ? (int)$q_cnt[0] : 0;
+
+        // 1 Query: Ambil semua nilai STS yang sudah ada untuk jadwal ini
+        $existing_uts = array();
+        $q_exist = mysql_query("SELECT id_nilai_uts, nisn, angka_pengetahuan, deskripsi FROM rb_nilai_uts WHERE kodejdwl='$jdwl_post'");
+        if ($q_exist) {
+            while ($ex = mysql_fetch_assoc($q_exist)) {
+                $existing_uts[$ex['nisn']][] = $ex;
             }
-          }
         }
-        echo "<script>document.location='index.php?view=raportuts&act=listsiswa&jdwl=$_GET[jdwl]&kd=$_GET[kd]&kode_kelas=$_GET[kode_kelas]&tahun=$_GET[tahun]';</script>";
+
+        $now = date('Y-m-d H:i:s');
+        $to_insert = array();
+        $update_ids = array();
+        $case_angka = array();
+        $case_desk  = array();
+
+        for ($ia = 1; $ia <= $jumls; $ia++){
+            if (!isset($_POST['nisn' . $ia])) continue;
+            $nisn_raw = trim((string)$_POST['nisn' . $ia]);
+            if ($nisn_raw === '') continue;
+
+            $a_raw = (isset($_POST['a' . $ia]) && $_POST['a' . $ia] !== '') ? $_POST['a' . $ia] : 0;
+            $a_num = is_numeric($a_raw) ? (float)$a_raw : 0;
+            $b_raw = isset($_POST['b' . $ia]) ? (string)$_POST['b' . $ia] : '';
+
+            if ($a_raw !== '' || $b_raw !== ''){
+                $nisn_esc = mysql_real_escape_string($nisn_raw);
+                $b_esc    = mysql_real_escape_string($b_raw);
+
+                if (isset($existing_uts[$nisn_raw])) {
+                    // Hanya update jika nilai atau deskripsi benar-benar berubah
+                    foreach ($existing_uts[$nisn_raw] as $ex_row) {
+                        if ((float)$ex_row['angka_pengetahuan'] != $a_num || (string)$ex_row['deskripsi'] !== $b_raw) {
+                            $id_uts = (int)$ex_row['id_nilai_uts'];
+                            $update_ids[] = $id_uts;
+                            $case_angka[] = "WHEN $id_uts THEN '$a_num'";
+                            $case_desk[]  = "WHEN $id_uts THEN '$b_esc'";
+                        }
+                    }
+                } else {
+                    $to_insert[] = "(NULL,'$jdwl_post','$nisn_esc','$a_num','$b_esc','$now')";
+                }
+            }
+        }
+
+        // Batch UPDATE (1 query menggunakan Primary Key)
+        if (!empty($update_ids)) {
+            $sql_upd = "UPDATE rb_nilai_uts SET "
+                     . "angka_pengetahuan = CASE id_nilai_uts " . implode(' ', $case_angka) . " END, "
+                     . "deskripsi = CASE id_nilai_uts " . implode(' ', $case_desk) . " END "
+                     . "WHERE id_nilai_uts IN (" . implode(',', $update_ids) . ")";
+            $res_upd = mysql_query($sql_upd);
+            if (!$res_upd) {
+                echo "<script>alert('Data gagal diperbarui, silakan coba lagi.');</script>";
+                die('MySQL Error: ' . mysql_error());
+            }
+        }
+
+        // Batch INSERT (1 query multi-row)
+        if (!empty($to_insert)) {
+            $sql_ins = "INSERT INTO rb_nilai_uts (id_nilai_uts, kodejdwl, nisn, angka_pengetahuan, deskripsi, waktu_input_uts) VALUES " . implode(',', $to_insert);
+            $result = mysql_query($sql_ins);
+            if (!$result) {
+                echo "<script>alert('Data gagal tersimpan, silakan coba lagi.');</script>";
+                die('MySQL Error: ' . mysql_error());
+            }
+        }
+
+        $redirect_url = "index.php?view=raportuts&act=listsiswa&jdwl=" . urlencode($_GET['jdwl'])
+                      . "&kd=" . urlencode($_GET['kd'])
+                      . "&kode_kelas=" . urlencode($kode_kelas_raw)
+                      . "&tahun=" . urlencode($tahun_get);
+        echo "<script>document.location='" . addslashes($redirect_url) . "';</script>";
+        exit;
     }
 
-    $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[kode_kelas]'"));
-    $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));
+    $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$kode_kelas_get'"));
+    $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$kd_get'"));
     echo "<div class='col-md-12'>
       <div class='box box-info'>
         <div class='box-header with-border'>
           <h3 class='box-title'>Input Nilai STS Siswa</b></h3>
           <form style='margin-right:5px; margin-top:0px' class='pull-right' action='' method='POST'>
-            <input type='hidden' name='id' value='$_GET[kode_kelas]'>
-            <input type='hidden' name='jdwl' value='$_GET[jdwl]'>
+            <input type='hidden' name='id' value='" . htmlspecialchars($kode_kelas_raw, ENT_QUOTES) . "'>
+            <input type='hidden' name='jdwl' value='" . htmlspecialchars($_GET['jdwl'], ENT_QUOTES) . "'>
         </div>
         <div class='box-body'>
 
@@ -171,7 +231,7 @@ cek_session_guru();
             <button type='button' class='btn btn-success' data-toggle='modal' data-target='#importModal'>
             Import Excel
         </button>
-        <a href='sts/export_sts.php?kodejdwl=$_GET[jdwl]&kode_kelas=$_GET[kode_kelas]&kelas=$d[nama_kelas]' class='btn btn-success'>Export Data</a>
+        <a href='sts/export_sts.php?kodejdwl=$_GET[jdwl]&kode_kelas=$kode_kelas_raw&kelas=$d[nama_kelas]' class='btn btn-success'>Export Data</a>
             <div class='table-responsive'>
               <table class='table table-bordered table-striped'>
                 <tr>
@@ -184,20 +244,36 @@ cek_session_guru();
             
                 <tbody>";
                 $no = 1;
-                $tampil = mysql_query("SELECT * FROM rb_siswa where kode_kelas='$_GET[kode_kelas]' AND status_siswa='Aktif' ORDER BY id_siswa");
-                $cekQuiz = mysql_fetch_array(mysql_query(
-                  "SELECT * FROM rb_quiz_ujian WHERE kodejdwl='$_GET[jdwl]' AND id_kategori_quiz_ujian=3"
-                ));
-                while($r=mysql_fetch_array($tampil)){
-                  $n = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_uts where nisn='$r[nisn]' AND kodejdwl='$_GET[jdwl]'"));
-                  $cekpredikat = mysql_num_rows(mysql_query("SELECT * FROM rb_predikat where kode_kelas='$_GET[kode_kelas]'"));
-                  if ($cekpredikat >= 1){
-                    $grade1 = mysql_fetch_array(mysql_query("SELECT * FROM `rb_predikat` where ($n[angka_pengetahuan] >=nilai_a) AND ($n[angka_pengetahuan] <= nilai_b) AND kode_kelas='$_GET[kode_kelas]'"));
-                    $grade2 = mysql_fetch_array(mysql_query("SELECT * FROM `rb_predikat` where ($n[angka_keterampilan] >=nilai_a) AND ($n[angka_keterampilan] <= nilai_b) AND kode_kelas='$_GET[kode_kelas]'"));
-                  }else{
-                    $grade1 = mysql_fetch_array(mysql_query("SELECT * FROM `rb_predikat` where ($n[angka_pengetahuan] >=nilai_a) AND ($n[angka_pengetahuan] <= nilai_b) AND kode_kelas='0'"));
-                    $grade2 = mysql_fetch_array(mysql_query("SELECT * FROM `rb_predikat` where ($n[angka_keterampilan] >=nilai_a) AND ($n[angka_keterampilan] <= nilai_b) AND kode_kelas='0'"));
+                $tampil = mysql_query("SELECT * FROM rb_siswa where kode_kelas='$kode_kelas_get' AND status_siswa='Aktif' ORDER BY id_siswa");
+
+                // Preload semua nilai STS untuk jadwal ini (1 query, bukan per siswa)
+                $nilai_uts_map = array();
+                $q_uts_all = mysql_query("SELECT nisn, angka_pengetahuan, deskripsi FROM rb_nilai_uts WHERE kodejdwl='$jdwl_get'");
+                if ($q_uts_all) {
+                  while ($u_row = mysql_fetch_assoc($q_uts_all)) {
+                    $nilai_uts_map[$u_row['nisn']] = $u_row;
                   }
+                }
+
+                // Preload nilai quiz STS jika ada (1 query, bukan per siswa)
+                $cekQuiz = mysql_fetch_array(mysql_query(
+                  "SELECT * FROM rb_quiz_ujian WHERE kodejdwl='$jdwl_get' AND id_kategori_quiz_ujian=3 LIMIT 1"
+                ));
+                $nilai_quiz_map = array();
+                if ($cekQuiz && !empty($cekQuiz['id_quiz_ujian'])) {
+                  $id_quiz_esc = mysql_real_escape_string($cekQuiz['id_quiz_ujian']);
+                  $q_quiz_all = mysql_query("SELECT nisn, nilai FROM rb_nilai_quiz WHERE kodejdwl='$jdwl_get' AND kategori_quiz=3 AND id_quiz='$id_quiz_esc'");
+                  if ($q_quiz_all) {
+                    while ($qz_row = mysql_fetch_assoc($q_quiz_all)) {
+                      $nilai_quiz_map[$qz_row['nisn']] = $qz_row;
+                    }
+                  }
+                }
+
+                while($r=mysql_fetch_array($tampil)){
+                  $n = isset($nilai_uts_map[$r['nisn']]) ? $nilai_uts_map[$r['nisn']] : array('angka_pengetahuan' => '', 'deskripsi' => '');
+                  $nilaiQuiz = isset($nilai_quiz_map[$r['nisn']]) ? $nilai_quiz_map[$r['nisn']] : null;
+
                     echo "<tr>
                           <td>$no</td>
                           <td>$r[nisn]</td>
@@ -206,30 +282,22 @@ cek_session_guru();
                           <td align=center colspan='2'>
                           ";
 
-                          // $cekSTS = mysql_query("SELECT * FROM rb_nilai_sts")
-                     
-                          $nilaiQuiz = mysql_fetch_array(mysql_query(
-                            "SELECT * FROM rb_nilai_quiz where kodejdwl = '$_GET[jdwl]' AND nisn = '$r[nisn]' AND kategori_quiz = 3 AND id_quiz=$cekQuiz[id_quiz_ujian]"
-                          ));  
-                          
-                          if($cekQuiz && $nilaiQuiz ){
-                          echo"<input type='number' name='a".$no."' value='$nilaiQuiz[nilai]' style='width:90px; text-align:center; padding:0px' placeholder='-' colspan='2'>";
-
+                          if($cekQuiz && $nilaiQuiz){
+                            $val_angka = htmlspecialchars($nilaiQuiz['nilai'], ENT_QUOTES);
+                            echo "<input type='number' name='a".$no."' value='$val_angka' style='width:90px; text-align:center; padding:0px' placeholder='-'>";
                           }else{
-
-                            echo"<input type='number' name='a".$no."' value='$n[angka_pengetahuan]' style='width:90px; text-align:center; padding:0px' placeholder='-' colspan='2'>";
+                            $val_angka = htmlspecialchars($n['angka_pengetahuan'], ENT_QUOTES);
+                            echo "<input type='number' name='a".$no."' value='$val_angka' style='width:90px; text-align:center; padding:0px' placeholder='-'>";
                           }
-                          echo"</td>";
+                          echo "</td>";
 
                           if($cekQuiz && $nilaiQuiz){
-                            echo"<td align=center colspan='3'><textarea type='text' name='b".$no."' value='' style='width:350px; text-align:center; padding:20px' placeholder='-' colspan='2'></textarea></td>";
-
+                            echo "<td align=center colspan='3'><textarea type='text' name='b".$no."' style='width:350px; text-align:center; padding:20px' placeholder='-'></textarea></td>";
                           }else{
-                             echo"<td align=center colspan='3'><textarea type='text' name='b".$no."' value='$n[deskripsi]' style='width:350px; text-align:center; padding:20px' placeholder='-' colspan='2'>$n[deskripsi]</textarea></td>";
-
-                           }
-                        echo"</tr>";
-                        // var_dump($cekQuiz);
+                            $val_desk = htmlspecialchars($n['deskripsi'], ENT_QUOTES);
+                            echo "<td align=center colspan='3'><textarea type='text' name='b".$no."' style='width:350px; text-align:center; padding:20px' placeholder='-'>$val_desk</textarea></td>";
+                          }
+                        echo "</tr>";
                   $no++;
                   }
 

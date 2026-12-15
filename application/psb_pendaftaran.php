@@ -71,6 +71,22 @@ if ($_GET[act] == '') {
 } elseif ($_GET[act] == 'editsiswa') {
   cek_session_siswa();
   if (isset($_POST[update1])) {
+    $nipd_psb_raw = trim((string)(isset($_POST['aa']) ? $_POST['aa'] : ''));
+    $nisn_psb_raw = trim((string)(isset($_POST['ab']) ? $_POST['ab'] : ''));
+    $nik_psb_raw  = trim((string)(isset($_POST['ba']) ? $_POST['ba'] : ''));
+    if ($nipd_psb_raw !== '' && !preg_match('/^[0-9.]+$/', $nipd_psb_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NIPD hanya boleh berisi angka dan titik (.), tidak boleh mengandung huruf, spasi, atau karakter lainnya.');
+    }
+    if ($nisn_psb_raw !== '' && !ctype_digit($nisn_psb_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NISN hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+    }
+    if ($nik_psb_raw !== '' && !ctype_digit($nik_psb_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NIK hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+    }
+    $nipd_psb_val = mysql_real_escape_string($nipd_psb_raw);
+    $nisn_psb_val = mysql_real_escape_string($nisn_psb_raw);
+    $nik_psb_val  = mysql_real_escape_string($nik_psb_raw);
+
     $rtrw = explode('/', $_POST[ai]);
     $rt = $rtrw[0];
     $rw = $rtrw[1];
@@ -84,8 +100,8 @@ if ($_GET[act] == '') {
       }
       if (move_uploaded_file($_FILES['ao']['tmp_name'], $uploadfile)) {
         mysql_query("UPDATE rb_siswa SET 
-                               nipd        = '$_POST[aa]',
-                               nisn   = '$_POST[ab]',
+                               nipd        = '$nipd_psb_val',
+                               nisn   = '$nisn_psb_val',
                                password         = '$_POST[ac]',
                                nama       = '$_POST[ad]',
                                kode_kelas    = '$_POST[ae]',
@@ -101,7 +117,7 @@ if ($_GET[act] == '') {
                                status_awal   = '$_POST[an]',
                                foto = '$filenamee',
 
-                               nik = '$_POST[ba]',
+                               nik = '$nik_psb_val',
                                tempat_lahir = '$_POST[bb]',
                                tanggal_lahir = '$_POST[bc]',
                                id_jenis_kelamin = '$_POST[bd]',
@@ -119,8 +135,8 @@ if ($_GET[act] == '') {
       }
     } else {
       mysql_query("UPDATE rb_siswa SET 
-                               nipd        = '$_POST[aa]',
-                               nisn   = '$_POST[ab]',
+                               nipd        = '$nipd_psb_val',
+                               nisn   = '$nisn_psb_val',
                                password         = '$_POST[ac]',
                                nama       = '$_POST[ad]',
                                kode_kelas    = '$_POST[ae]',
@@ -135,7 +151,7 @@ if ($_GET[act] == '') {
                                kode_pos      = '$_POST[am]',
                                status_awal   = '$_POST[an]',
 
-                               nik = '$_POST[ba]',
+                               nik = '$nik_psb_val',
                                tempat_lahir = '$_POST[bb]',
                                tanggal_lahir = '$_POST[bc]',
                                id_jenis_kelamin = '$_POST[bd]',
@@ -227,8 +243,8 @@ if ($_GET[act] == '') {
   }
   echo "</th></tr>
                             <input type='hidden' value='$s[nisn]' name='id'>
-                            <tr><th width='120px' scope='row'>NIPD</th> <td><input type='text' class='form-control' value='$s[nipd]' name='aa' $close></td></tr>
-                            <tr><th scope='row'>NISN</th> <td><input type='text' class='form-control' value='$s[nisn]' name='ab' $close></td></tr>
+                            <tr><th width='120px' scope='row'>NIPD</th> <td><input type='text' inputmode='decimal' pattern='[0-9.]*' class='form-control' value='" . htmlspecialchars($s['nipd'], ENT_QUOTES) . "' name='aa' oninput=\"this.value = this.value.replace(/[^0-9.]/g, '')\" $close></td></tr>
+                            <tr><th scope='row'>NISN</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nisn'], ENT_QUOTES) . "' name='ab' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\" $close></td></tr>
                             <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' value='$s[password]' name='ac'></td></tr>
                             <tr><th scope='row'>Nama Siswa</th> <td><input type='text' class='form-control' value='$s[nama]' name='ad'></td></tr>
                             <tr><th scope='row'>Kelas</th> <td><select class='form-control' name='ae' $close> 
@@ -287,7 +303,7 @@ if ($_GET[act] == '') {
                         <div class='col-md-5'>
                           <table class='table table-condensed table-bordered'>
                           <tbody>
-                            <tr><th width='120px' scope='row'>NIK</th> <td><input type='text' class='form-control' value='$s[nik]' name='ba'></td></tr>
+                            <tr><th width='120px' scope='row'>NIK</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nik'], ENT_QUOTES) . "' name='ba' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"></td></tr>
                             <tr><th scope='row'>Tempat Lahir</th> <td><input type='text' class='form-control' value='$s[tempat_lahir]' name='bb'></td></tr>
                             <tr><th scope='row'>Tanggal Lahir</th> <td><input type='text' class='form-control' value='$s[tanggal_lahir]' name='bc'></td></tr>
                             <tr><th scope='row'>Jenis Kelamin</th> <td><select class='form-control' name='bd'> 

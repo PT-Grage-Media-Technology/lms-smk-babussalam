@@ -1424,6 +1424,29 @@ if ($_GET[act] == '') {
 } elseif ($_GET[act] == 'tambahsiswa') {
   cek_session_admin();
   if (isset($_POST[tambah])) {
+    $nipd_add_raw = trim((string)(isset($_POST['aa']) ? $_POST['aa'] : ''));
+    $nisn_add_raw = trim((string)(isset($_POST['ab']) ? $_POST['ab'] : ''));
+    $nik_add_raw  = trim((string)(isset($_POST['ba']) ? $_POST['ba'] : ''));
+
+    if ($nipd_add_raw !== '' && !preg_match('/^[0-9.]+$/', $nipd_add_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NIPD hanya boleh berisi angka dan titik (.), tidak boleh mengandung huruf, spasi, atau karakter lainnya.');
+    }
+    if ($nisn_add_raw !== '' && !ctype_digit($nisn_add_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NISN hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+    }
+    if ($nik_add_raw !== '' && !ctype_digit($nik_add_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NIK hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+    }
+    if ($nisn_add_raw !== '') {
+      $nisn_add_cek = mysql_real_escape_string($nisn_add_raw);
+      $cek_dup_add = mysql_fetch_array(mysql_query("SELECT id_siswa, nama FROM rb_siswa WHERE nisn='$nisn_add_cek' LIMIT 1"));
+      if ($cek_dup_add) {
+        show_sweetalert_error('Gagal Menambah Siswa!', "NISN $nisn_add_raw sudah digunakan oleh siswa lain ({$cek_dup_add['nama']}).");
+      }
+    }
+    $nipd_add_val = mysql_real_escape_string($nipd_add_raw);
+    $nisn_add_val = mysql_real_escape_string($nisn_add_raw);
+    $nik_add_val  = mysql_real_escape_string($nik_add_raw);
    
     $rtrw = explode('/', $_POST[ai]);
     $rt = $rtrw[0];
@@ -1437,8 +1460,8 @@ if ($_GET[act] == '') {
         show_sweetalert_error('Upload Gagal!', 'File video dan audio tidak diperbolehkan! Hanya foto/gambar yang diizinkan.');
       }
       if (move_uploaded_file($_FILES['ao']['tmp_name'], $uploadfile)) {
-        $query = mysql_query("INSERT INTO rb_siswa VALUES(NULL,'$_POST[aa]','$_POST[ac]','$_POST[ad]','$_POST[bd]','$_POST[ab]',
-                               '$_POST[bb]','$_POST[bc]','$_POST[ba]','$_POST[be]','$_POST[bf]','$_POST[ah]','$rt','$rw',
+        $query = mysql_query("INSERT INTO rb_siswa VALUES(NULL,'$nipd_add_val','$_POST[ac]','$_POST[ad]','$_POST[bd]','$nisn_add_val',
+                               '$_POST[bb]','$_POST[bc]','$nik_add_val','$_POST[be]','$_POST[bf]','$_POST[ah]','$rt','$rw',
                                '$_POST[aj]','$_POST[ak]','$_POST[al]','$_POST[am]','$_POST[bg]','$_POST[bh]','$_POST[bi]',
                                '$_POST[bj]','$_POST[bk]','$_POST[bl]','$_POST[bm]','$_POST[bn]','$filenamee','$_POST[ca]',
                                '$_POST[cb]','$_POST[cc]','$_POST[cd]','$_POST[ce]','$_POST[cf]','$_POST[cg]','$_POST[ch]',
@@ -1453,8 +1476,8 @@ if ($_GET[act] == '') {
       }
     } else {
 
-      $query = mysql_query("INSERT INTO rb_siswa VALUES(NULL,'$_POST[aa]','$_POST[ac]','$_POST[ad]','$_POST[bd]','$_POST[ab]',
-                               '$_POST[bb]','$_POST[bc]','$_POST[ba]','$_POST[be]','$_POST[bf]','$_POST[ah]','$rt','$rw',
+      $query = mysql_query("INSERT INTO rb_siswa VALUES(NULL,'$nipd_add_val','$_POST[ac]','$_POST[ad]','$_POST[bd]','$nisn_add_val',
+                               '$_POST[bb]','$_POST[bc]','$nik_add_val','$_POST[be]','$_POST[bf]','$_POST[ah]','$rt','$rw',
                                '$_POST[aj]','$_POST[ak]','$_POST[al]','$_POST[am]','$_POST[bg]','$_POST[bh]','$_POST[bi]',
                                '$_POST[bj]','$_POST[bk]','$_POST[bl]','$_POST[bm]','$_POST[bn]','','$_POST[ca]',
                                '$_POST[cb]','$_POST[cc]','$_POST[cd]','$_POST[ce]','$_POST[cf]','$_POST[cg]','$_POST[ch]',
@@ -1465,7 +1488,7 @@ if ($_GET[act] == '') {
     if (!$query) {
     die('MySQL Error: ' . mysql_error());
 }
-    echo "<script>document.location='index.php?view=siswa&act=detailsiswa&id=" . $_POST[ab] . "';</script>";
+    echo "<script>document.location='index.php?view=siswa&act=detailsiswa&id=" . urlencode($nisn_add_raw) . "';</script>";
   }
 
   echo "<div class='col-md-12'>
@@ -1483,12 +1506,12 @@ if ($_GET[act] == '') {
 
                     <div id='myTabContent' class='tab-content'>
                       <div role='tabpanel' class='tab-pane fade active in' id='siswa' aria-labelledby='siswa-tab'>
-                          <form action='' method='POST' enctype='multipart/form-data' class='form-horizontal'>
+                          <form id='formTambahSiswa' data-no-sweet='true' action='' method='POST' enctype='multipart/form-data' class='form-horizontal'>
                           <div class='col-md-6'>
                             <table class='table table-condensed table-bordered'>
                             <tbody>
-                              <tr><th width='130px' scope='row'>NIPD</th> <td><input type='text' class='form-control' name='aa'></td></tr>
-                              <tr><th scope='row'>NISN</th> <td><input type='text' class='form-control' name='ab'></td></tr>
+                              <tr><th width='130px' scope='row'>NIPD</th> <td><input type='text' inputmode='decimal' pattern='[0-9.]*' class='form-control' name='aa' oninput=\"this.value = this.value.replace(/[^0-9.]/g, '')\"></td></tr>
+                              <tr><th scope='row'>NISN</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' name='ab' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"></td></tr>
                               <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' name='ac'></td></tr>
                               <tr><th scope='row'>Nama Siswa</th> <td><input type='text' class='form-control' name='ad'></td></tr>
                               <tr><th scope='row'>Kelas</th> <td><select class='form-control' name='ae'> 
@@ -1539,7 +1562,7 @@ if ($_GET[act] == '') {
                           <div class='col-md-6'>
                             <table class='table table-condensed table-bordered'>
                             <tbody>
-                              <tr><th width='130px' scope='row'>NIK</th> <td><input type='text' class='form-control' name='ba'></td></tr>
+                              <tr><th width='130px' scope='row'>NIK</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' name='ba' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"></td></tr>
                               <tr><th scope='row'>Tempat Lahir</th> <td><input type='text' class='form-control' name='bb'></td></tr>
                               <tr><th scope='row'>Tanggal Lahir</th> <td><input type='date' class='form-control' name='bc'></td></tr>
                               <tr><th scope='row'>Jenis Kelamin</th> <td><select class='form-control' name='bd'> 
@@ -1610,6 +1633,59 @@ if ($_GET[act] == '') {
                             <a href='index.php?view=siswa'><button type='button' class='btn btn-default pull-right'>Cancel</button></a>
                           </div>
                           </form>
+                          <script>
+                          (function() {
+                            var form = document.getElementById('formTambahSiswa');
+                            if (!form) return;
+                            form.addEventListener('submit', function(e) {
+                              var elNipd = form.querySelector('input[name=\"aa\"]');
+                              var elNisn = form.querySelector('input[name=\"ab\"]');
+                              var elNik  = form.querySelector('input[name=\"ba\"]');
+                              var nipdVal = elNipd ? elNipd.value.trim() : '';
+                              var nisnVal = elNisn ? elNisn.value.trim() : '';
+                              var nikVal  = elNik ? elNik.value.trim() : '';
+
+                              if (nipdVal !== '' && /[^0-9.]/.test(nipdVal)) {
+                                e.preventDefault();
+                                if (typeof Swal !== 'undefined') {
+                                  Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NIPD hanya boleh berisi angka dan titik (.), tidak boleh mengandung karakter lain.', confirmButtonColor: '#d33' });
+                                } else {
+                                  alert('NIPD hanya boleh berisi angka dan titik (.).');
+                                }
+                                return;
+                              }
+
+                              if (nisnVal !== '' && /[^0-9]/.test(nisnVal)) {
+                                e.preventDefault();
+                                if (typeof Swal !== 'undefined') {
+                                  Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NISN hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.', confirmButtonColor: '#d33' });
+                                } else {
+                                  alert('NISN hanya boleh berisi angka (0-9).');
+                                }
+                                return;
+                              }
+                              if (nikVal !== '' && /[^0-9]/.test(nikVal)) {
+                                e.preventDefault();
+                                if (typeof Swal !== 'undefined') {
+                                  Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NIK hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.', confirmButtonColor: '#d33' });
+                                } else {
+                                  alert('NIK hanya boleh berisi angka (0-9).');
+                                }
+                                return;
+                              }
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                  title: 'Memproses...',
+                                  text: 'Mohon tunggu sebentar',
+                                  allowOutsideClick: false,
+                                  allowEscapeKey: false,
+                                  showConfirmButton: false,
+                                  didOpen: function() { Swal.showLoading(); }
+                                });
+                              }
+                            });
+                          })();
+                          </script>
                       </div>
                     </div>
                   </div>
@@ -1645,6 +1721,11 @@ if ($_GET[act] == '') {
           show_sweetalert_error('Gagal Mengubah NISN!', 'NISN baru tidak boleh kosong.');
         }
 
+        // Pengaman 1b: NISN harus angka saja (number only)
+        if (!ctype_digit($nisn_baru_raw)) {
+          show_sweetalert_error('Gagal Mengubah NISN!', 'NISN hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+        }
+
         // Pengaman 2: Pastikan NISN baru belum dipakai oleh siswa lain
         $nisn_baru_cek = mysql_real_escape_string($nisn_baru_raw);
         $cek_dup_baru = mysql_fetch_array(mysql_query("SELECT id_siswa, nama FROM rb_siswa WHERE nisn='$nisn_baru_cek' AND id_siswa != $id_siswa_int LIMIT 1"));
@@ -1668,6 +1749,12 @@ if ($_GET[act] == '') {
       $nisn_val = mysql_real_escape_string($current_siswa['nisn']);
       $nama_val = mysql_real_escape_string($current_siswa['nama']);
     }
+
+    $nik_raw = trim((string)(isset($_POST['ba']) ? $_POST['ba'] : ''));
+    if ($nik_raw !== '' && !ctype_digit($nik_raw)) {
+      show_sweetalert_error('Validasi Gagal!', 'NIK hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.');
+    }
+    $nik_val = mysql_real_escape_string($nik_raw);
     
     if ($_SESSION['level'] == 'siswa') {
       $status_siswa_val = mysql_real_escape_string($current_siswa['status_siswa']);
@@ -1677,7 +1764,11 @@ if ($_GET[act] == '') {
       $jurusan_val = mysql_real_escape_string($current_siswa['kode_jurusan']);
     } else {
       $status_siswa_val = mysql_real_escape_string($_POST['bo']);
-      $nipd_val = mysql_real_escape_string($_POST['aa']);
+      $nipd_raw = trim((string)(isset($_POST['aa']) ? $_POST['aa'] : ''));
+      if ($nipd_raw !== '' && !preg_match('/^[0-9.]+$/', $nipd_raw)) {
+        show_sweetalert_error('Validasi Gagal!', 'NIPD hanya boleh berisi angka dan titik (.), tidak boleh mengandung huruf, spasi, atau karakter lainnya.');
+      }
+      $nipd_val = mysql_real_escape_string($nipd_raw);
       $kelas_val = mysql_real_escape_string($_POST['ae']);
       $angkatan_val = mysql_real_escape_string($_POST['af']);
       $jurusan_val = mysql_real_escape_string($_POST['ag']);
@@ -1715,7 +1806,7 @@ if ($_GET[act] == '') {
                                status_awal   = '$_POST[an]',
                                foto = '$filenamee',
 
-                               nik = '$_POST[ba]',
+                               nik = '$nik_val',
                                tempat_lahir = '$_POST[bb]',
                                tanggal_lahir = '$_POST[bc]',
                                id_jenis_kelamin = '$_POST[bd]',
@@ -1753,7 +1844,7 @@ if ($_GET[act] == '') {
                                kode_pos      = '$_POST[am]',
                                status_awal   = '$_POST[an]',
 
-                               nik = '$_POST[ba]',
+                               nik = '$nik_val',
                                tempat_lahir = '$_POST[bb]',
                                tanggal_lahir = '$_POST[bc]',
                                id_jenis_kelamin = '$_POST[bd]',
@@ -1804,7 +1895,7 @@ if ($_GET[act] == '') {
       }
     }
 
-    echo "<script>document.location='" . htmlspecialchars($redirect_url, ENT_QUOTES) . "';</script>";
+    echo "<script>document.location='" . addslashes($redirect_url) . "';</script>";
   }
 
   if (isset($_POST[update2])) {
@@ -1898,7 +1989,7 @@ if ($_GET[act] == '') {
 
                     <div id='myTabContent' class='tab-content'>
                     <div role='tabpanel' class='tab-pane fade active in' id='siswa' aria-labelledby='siswa-tab'>
-                        <form action='' method='POST' enctype='multipart/form-data' class='form-horizontal' onsubmit=\"var el=this.querySelector('input[name=ab]'); if(el && !el.readOnly && el.defaultValue.trim() !== el.value.trim()){ return confirm('Anda mengubah NISN dari ' + el.defaultValue.trim() + ' menjadi ' + el.value.trim() + '. Semua data nilai, absensi, raport, dan tabel terkait milik siswa ini akan ikut diperbarui (tidak ada data yang dihapus). Lanjutkan?'); } return true;\">
+                        <form id='formEditSiswa' data-no-sweet='true' action='' method='POST' enctype='multipart/form-data' class='form-horizontal'>
                         <div class='col-md-7'>
                           <table class='table table-condensed table-bordered'>
                           <tbody>
@@ -1911,8 +2002,8 @@ if ($_GET[act] == '') {
   $nisn_help = ($_SESSION['level'] == 'superuser') ? "<small class='text-muted' style='display:block;margin-top:3px;'><i class='fa fa-info-circle'></i> Mengubah NISN akan otomatis memperbarui NISN di seluruh tabel terkait (nilai, absensi, raport, dll).</small>" : "";
   echo "</th></tr>
                             <input type='hidden' value='$s[nipd]' name='id'>
-                            <tr><th width='120px' scope='row'>NIPD $lock_icon_siswa</th> <td><input type='text' class='form-control' value='$s[nipd]' name='aa' $close_siswa></td></tr>
-                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' class='form-control' value='$s[nisn]' name='ab' $readonly_non_admin>$nisn_help</td></tr>
+                            <tr><th width='120px' scope='row'>NIPD $lock_icon_siswa</th> <td><input type='text' inputmode='decimal' pattern='[0-9.]*' class='form-control' value='" . htmlspecialchars($s['nipd'], ENT_QUOTES) . "' name='aa' oninput=\"this.value = this.value.replace(/[^0-9.]/g, '')\" $close_siswa></td></tr>
+                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nisn'], ENT_QUOTES) . "' name='ab' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\" $readonly_non_admin>$nisn_help</td></tr>
                             <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' value='$s[password]' name='ac'></td></tr>
                             <tr><th scope='row'>Nama Siswa $lock_icon</th> <td><input type='text' class='form-control' value='$s[nama]' name='ad' $readonly_non_admin></td></tr>
                             <tr><th scope='row'>Kelas $lock_icon_siswa</th> <td><select class='form-control' name='ae' $disabled_siswa_select> 
@@ -2000,7 +2091,7 @@ if ($_GET[act] == '') {
                         <div class='col-md-5'>
                           <table class='table table-condensed table-bordered'>
                           <tbody>
-                            <tr><th width='120px' scope='row'>NIK</th> <td><input type='text' class='form-control' value='$s[nik]' name='ba'></td></tr>
+                            <tr><th width='120px' scope='row'>NIK</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nik'], ENT_QUOTES) . "' name='ba' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"></td></tr>
                             <tr><th scope='row'>Tempat Lahir</th> <td><input type='text' class='form-control' value='$s[tempat_lahir]' name='bb'></td></tr>
                             <tr><th scope='row'>Tanggal Lahir</th> <td><input type='text' class='form-control' value='$s[tanggal_lahir]' name='bc'></td></tr>
                             <tr><th scope='row'>Jenis Kelamin</th> <td><select class='form-control' name='bd'> 
@@ -2052,6 +2143,113 @@ if ($_GET[act] == '') {
                         </div> 
 
                         </form>
+                        <script>
+                        (function() {
+                          var form = document.getElementById('formEditSiswa');
+                          if (!form) return;
+
+                          function escHtml(str) {
+                            return String(str)
+                              .replace(/&/g, '&amp;')
+                              .replace(/</g, '&lt;')
+                              .replace(/>/g, '&gt;')
+                              .replace(/\"/g, '&quot;')
+                              .replace(/'/g, '&#39;');
+                          }
+
+                          form.addEventListener('submit', function(e) {
+                            var elNipd = form.querySelector('input[name=\"aa\"]');
+                            var el = form.querySelector('input[name=\"ab\"]');
+                            var elNik = form.querySelector('input[name=\"ba\"]');
+                            var nipdVal = elNipd ? elNipd.value.trim() : '';
+                            var oldVal = el ? el.defaultValue.trim() : '';
+                            var newVal = el ? el.value.trim() : '';
+                            var nikVal = elNik ? elNik.value.trim() : '';
+
+                            if (elNipd && !elNipd.readOnly && nipdVal !== '' && /[^0-9.]/.test(nipdVal)) {
+                              e.preventDefault();
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NIPD hanya boleh berisi angka dan titik (.), tidak boleh mengandung karakter lain.', confirmButtonColor: '#d33' });
+                              } else {
+                                alert('NIPD hanya boleh berisi angka dan titik (.).');
+                              }
+                              return;
+                            }
+
+                            if (el && !el.readOnly && newVal !== '' && /[^0-9]/.test(newVal)) {
+                              e.preventDefault();
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NISN hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.', confirmButtonColor: '#d33' });
+                              } else {
+                                alert('NISN hanya boleh berisi angka (0-9).');
+                              }
+                              return;
+                            }
+
+                            if (elNik && !elNik.readOnly && nikVal !== '' && /[^0-9]/.test(nikVal)) {
+                              e.preventDefault();
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({ icon: 'error', title: 'Validasi Gagal!', text: 'NIK hanya boleh berisi angka (0-9), tidak boleh mengandung huruf, spasi, atau karakter khusus.', confirmButtonColor: '#d33' });
+                              } else {
+                                alert('NIK hanya boleh berisi angka (0-9).');
+                              }
+                              return;
+                            }
+
+                            if (el && !el.readOnly && oldVal !== newVal) {
+                              e.preventDefault();
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                  title: 'Konfirmasi Perubahan NISN',
+                                  html: 'Anda mengubah NISN dari <b>' + escHtml(oldVal) + '</b> menjadi <b>' + escHtml(newVal) + '</b>.<br><br><span style=\"font-size:13px;color:#555;\">Semua data nilai, absensi, raport, dan tabel terkait milik siswa ini akan ikut diperbarui (<b>tidak ada data yang dihapus</b>). Lanjutkan?</span>',
+                                  icon: 'warning',
+                                  showCancelButton: true,
+                                  confirmButtonColor: '#3085d6',
+                                  cancelButtonColor: '#d33',
+                                  confirmButtonText: '<i class=\"fa fa-check\"></i> Ya, Lanjutkan',
+                                  cancelButtonText: 'Batal',
+                                  reverseButtons: true
+                                }).then(function(result) {
+                                  if (result.isConfirmed) {
+                                    Swal.fire({
+                                      title: 'Memperbarui NISN...',
+                                      text: 'Sedang menyinkronkan data ke seluruh tabel terkait, mohon tunggu sebentar',
+                                      allowOutsideClick: false,
+                                      allowEscapeKey: false,
+                                      showConfirmButton: false,
+                                      didOpen: function() { Swal.showLoading(); }
+                                    });
+                                    var hidden = document.createElement('input');
+                                    hidden.type = 'hidden';
+                                    hidden.name = 'update1';
+                                    hidden.value = '1';
+                                    form.appendChild(hidden);
+                                    form.submit();
+                                  }
+                                });
+                              } else {
+                                if (confirm('Anda mengubah NISN dari ' + oldVal + ' menjadi ' + newVal + '. Lanjutkan?')) {
+                                  var hiddenFallback = document.createElement('input');
+                                  hiddenFallback.type = 'hidden';
+                                  hiddenFallback.name = 'update1';
+                                  hiddenFallback.value = '1';
+                                  form.appendChild(hiddenFallback);
+                                  form.submit();
+                                }
+                              }
+                            } else if (typeof Swal !== 'undefined') {
+                              Swal.fire({
+                                title: 'Memproses...',
+                                text: 'Mohon tunggu sebentar',
+                                allowOutsideClick: false,
+                                allowEscapeKey: false,
+                                showConfirmButton: false,
+                                didOpen: function() { Swal.showLoading(); }
+                              });
+                            }
+                          });
+                        })();
+                        </script>
                     </div>
 
 

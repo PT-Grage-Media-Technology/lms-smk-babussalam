@@ -289,5 +289,109 @@ if (!function_exists('cascade_update_nisn')) {
         return $result;
     }
 }
+
+if (!function_exists('hitung_dan_sync_nilai_srl')) {
+    /**
+     * Menghitung dan menyinkronkan nilai UH (rb_nilai_srl) secara konsisten
+     * sesuai rumus Rekap SRL agar hasil di halaman Wali Kelas, Admin, Guru Mapel,
+     * dan Rekap SRL selalu sama.
+     *
+     * @param string|int $kodejdwl
+     * @param string $kode_kelas
+     * @return array Map [nisn => ['nilai' => int, 'nilai_tertinggi' => int, 'nilai_terendah' => int]]
+     */
+    function hitung_dan_sync_nilai_srl($kodejdwl, $kode_kelas) {
+        $srl_map = array();
+        $jdwl_esc  = mysql_real_escape_string(trim((string)$kodejdwl));
+        $kelas_esc = mysql_real_escape_string(trim((string)$kode_kelas));
+        if ($jdwl_esc === '' || $kelas_esc === '') {
+            return $srl_map;
+        }
+
+        // Ambil semua tanggal jurnal induk (id_parent_journal IS NULL) seperti di rekap_srl.php
+        $tanggalArray = array();
+        $q_headers = mysql_query("SELECT tanggal FROM rb_journal_list WHERE kodejdwl='$jdwl_esc' AND id_parent_journal IS NULL ORDER BY tanggal ASC");
+        if ($q_headers) {
+            while ($h = mysql_fetch_assoc($q_headers)) {
+                $tanggalArray[] = $h['tanggal'];
+            }
+        }
+        $header_count = count($tanggalArray);
+        if ($header_count === 0) {
+            // Jika belum ada jurnal induk, fallback ke data existing di rb_nilai_srl
+            $q_old = mysql_query("SELECT nisn, nilai, nilai_tertinggi, nilai_terendah FROM rb_nilai_srl WHERE kodejdwl='$jdwl_esc'");
+            if ($q_old) {
+                while ($row = mysql_fetch_assoc($q_old)) {
+                    $srl_map[trim($row['nisn'])] = array(
+                        'nilai'           => (int)$row['nilai'],
+                        'nilai_tertinggi' => (int)$row['nilai_tertinggi'],
+                        'nilai_terendah'  => (int)$row['nilai_terendah']
+                    );
+                }
+            }
+            return $srl_map;
+        }
+
+        // Ambil nilai absensi/harian untuk semua tanggal jurnal induk dalam 1 query
+        $tgl_in = "'" . implode("','", array_map('mysql_real_escape_string', $tanggalArray)) . "'";
+        $absensiData = array();
+        $q_abs = mysql_query("SELECT nisn, tanggal, total FROM rb_absensi_siswa WHERE kodejdwl='$jdwl_esc' AND tanggal IN ($tgl_in)");
+        if ($q_abs) {
+            while ($ab = mysql_fetch_assoc($q_abs)) {
+                $absensiData[trim($ab['nisn'])][$ab['tanggal']] = is_numeric($ab['total']) ? (float)$ab['total'] : 0;
+            }
+        }
+
+        // Ambil data existing rb_nilai_srl untuk jadwal ini dalam 1 query
+        $existing_srl = array();
+        $q_ex = mysql_query("SELECT id_nilai_srl, nisn, nilai, nilai_tertinggi, nilai_terendah FROM rb_nilai_srl WHERE kodejdwl='$jdwl_esc'");
+        if ($q_ex) {
+            while ($ex = mysql_fetch_assoc($q_ex)) {
+                $existing_srl[trim($ex['nisn'])] = $ex;
+            }
+        }
+
+        // Hitung untuk semua siswa aktif di kelas tersebut dan sinkronkan jika ada perubahan
+        $q_siswa = mysql_query("SELECT nisn FROM rb_siswa WHERE kode_kelas='$kelas_esc' AND status_siswa='Aktif'");
+        if ($q_siswa) {
+            while ($sw = mysql_fetch_assoc($q_siswa)) {
+                $nisn = trim($sw['nisn']);
+                if ($nisn === '') continue;
+
+                $totalAbsensi = 0;
+                $nilaiArray = array();
+                for ($i = 0; $i < $header_count; $i++) {
+                    $tgl = $tanggalArray[$i];
+                    $val = isset($absensiData[$nisn][$tgl]) ? $absensiData[$nisn][$tgl] : 0;
+                    $totalAbsensi += $val;
+                    $nilaiArray[] = $val;
+                }
+
+                $nilaiTertinggi = (int)round(max($nilaiArray));
+                $nilaiTerendah  = (int)round(min($nilaiArray));
+                $rataRata       = (int)round($totalAbsensi / $header_count);
+
+                $srl_map[$nisn] = array(
+                    'nilai'           => $rataRata,
+                    'nilai_tertinggi' => $nilaiTertinggi,
+                    'nilai_terendah'  => $nilaiTerendah
+                );
+
+                $nisn_esc = mysql_real_escape_string($nisn);
+                if (isset($existing_srl[$nisn])) {
+                    $ex = $existing_srl[$nisn];
+                    if ((int)$ex['nilai'] !== $rataRata || (int)$ex['nilai_tertinggi'] !== $nilaiTertinggi || (int)$ex['nilai_terendah'] !== $nilaiTerendah) {
+                        mysql_query("UPDATE rb_nilai_srl SET nilai='$rataRata', nilai_tertinggi='$nilaiTertinggi', nilai_terendah='$nilaiTerendah', waktu_input=NOW() WHERE kodejdwl='$jdwl_esc' AND nisn='$nisn_esc'");
+                    }
+                } else {
+                    mysql_query("INSERT INTO rb_nilai_srl (kodejdwl, nisn, nilai, nilai_tertinggi, nilai_terendah, waktu_input) VALUES ('$jdwl_esc', '$nisn_esc', '$rataRata', '$nilaiTertinggi', '$nilaiTerendah', NOW())");
+                }
+            }
+        }
+
+        return $srl_map;
+    }
+}
 ?>
+
 

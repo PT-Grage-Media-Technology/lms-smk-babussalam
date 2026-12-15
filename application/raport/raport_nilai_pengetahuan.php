@@ -153,6 +153,9 @@ echo "<div class='col-md-12'>
                               $bobotHarian = mysql_fetch_array(mysql_query("SELECT * FROM rb_bobot_raport WHERE id=1"));
                               $bobotSTS    = mysql_fetch_array(mysql_query("SELECT * FROM rb_bobot_raport WHERE id=2"));
                               $bobotSAS    = mysql_fetch_array(mysql_query("SELECT * FROM rb_bobot_raport WHERE id=3"));
+
+                              // --- Sinkronkan & ambil nilai UH (SRL) secara konsisten ---
+                              $srlMap = function_exists('hitung_dan_sync_nilai_srl') ? hitung_dan_sync_nilai_srl($_GET['jdwl'], $_GET['id']) : array();
                               
                               // --- Buka form sekali saja ---
                               echo "<form action='index.php?view=raport&act=listsiswa&jdwl=" . $_GET['jdwl'] . "&kd=" . $_GET['kd'] . "&id=" . $_GET['id'] . "&tahun=" . $_GET['tahun'] . "' method='POST'>
@@ -162,21 +165,21 @@ echo "<div class='col-md-12'>
                                   $nisn = trim($r['nisn']);
                               
                                   // --- Ambil nilai ---
-                                  $nilaiUH  = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_srl WHERE kodejdwl='" . $_GET['jdwl'] . "' AND nisn='" . $nisn . "'"));
+                                  $nilaiUH  = isset($srlMap[$nisn]) ? $srlMap[$nisn] : mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_srl WHERE kodejdwl='" . $_GET['jdwl'] . "' AND nisn='" . $nisn . "'"));
                                   $nilaiSTS = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_uts WHERE kodejdwl='" . $_GET['jdwl'] . "' AND nisn='" . $nisn . "'"));
                                   $nilaiSAS = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sas WHERE kodejdwl='" . $_GET['jdwl'] . "' AND nisn='" . $nisn . "'"));
+
+                                  $valUH  = (isset($nilaiUH['nilai']) && $nilaiUH['nilai'] !== '') ? (float)$nilaiUH['nilai'] : 0;
+                                  $valSTS = (isset($nilaiSTS['angka_pengetahuan']) && $nilaiSTS['angka_pengetahuan'] !== '') ? (float)$nilaiSTS['angka_pengetahuan'] : 0;
+                                  $valSAS = (isset($nilaiSAS['nilai']) && $nilaiSAS['nilai'] !== '') ? (float)$nilaiSAS['nilai'] : 0;
+                                  $valMax = (isset($nilaiUH['nilai_tertinggi']) && $nilaiUH['nilai_tertinggi'] !== '') ? (int)$nilaiUH['nilai_tertinggi'] : 0;
+                                  $valMin = (isset($nilaiUH['nilai_terendah']) && $nilaiUH['nilai_terendah'] !== '') ? (int)$nilaiUH['nilai_terendah'] : 0;
                               
-                                  // --- Hitung nilai akhir ---
-                                  $nilaiAkhir = 0;
-                                  if (!empty($nilaiUH['nilai'])) {
-                                      $nilaiAkhir += ($bobotHarian['bobot'] / 100) * $nilaiUH['nilai'];
-                                  }
-                                  if (!empty($nilaiSTS['angka_pengetahuan'])) {
-                                      $nilaiAkhir += ($bobotSTS['bobot'] / 100) * $nilaiSTS['angka_pengetahuan'];
-                                  }
-                                  if (!empty($nilaiSAS['nilai'])) {
-                                      $nilaiAkhir += ($bobotSAS['bobot'] / 100) * $nilaiSAS['nilai'];
-                                  }
+                                  // --- Hitung nilai akhir (konsisten) ---
+                                  $nilaiAkhir = (($bobotHarian['bobot'] / 100) * $valUH)
+                                              + (($bobotSTS['bobot'] / 100) * $valSTS)
+                                              + (($bobotSAS['bobot'] / 100) * $valSAS);
+                                  $nilaiAkhirBulat = round($nilaiAkhir);
                               
                                   // --- Ambil nilai rapor sebelumnya ---
                                   $nilaiResult = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_pengetahuan 
@@ -198,28 +201,28 @@ echo "<div class='col-md-12'>
                                           <input type='hidden' name='status' value='$name'>
                               
                                           <td align=center>
-                                            <input type='number' value='" . (isset($nilaiUH['nilai']) ? $nilaiUH['nilai'] : 0) . "' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='nilai_uh$no' value='" . (isset($nilaiUH['nilai']) ? $nilaiUH['nilai'] : 0) . "'>
+                                            <input type='number' value='$valUH' style='width:35px; text-align:center;' disabled>
+                                            <input type='hidden' name='nilai_uh$no' value='$valUH'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='number' value='" . (isset($nilaiSTS['angka_pengetahuan']) ? $nilaiSTS['angka_pengetahuan'] : 0) . "' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='sts$no' value='" . (isset($nilaiSTS['angka_pengetahuan']) ? $nilaiSTS['angka_pengetahuan'] : 0) . "'>
+                                            <input type='number' value='$valSTS' style='width:35px; text-align:center;' disabled>
+                                            <input type='hidden' name='sts$no' value='$valSTS'>
                                           </td>
                                           
                                           <td align=center>
-                                            <input type='number' value='" . (isset($nilaiSAS['nilai']) ? $nilaiSAS['nilai'] : 0) . "' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='sas$no' value='" . (isset($nilaiSAS['nilai']) ? $nilaiSAS['nilai'] : 0) . "'>
+                                            <input type='number' value='$valSAS' style='width:35px; text-align:center;' disabled>
+                                            <input type='hidden' name='sas$no' value='$valSAS'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='number' value='" . round($nilaiAkhir, 2) . "' style='width:35px; text-align:center; border:1px solid #e3e3e3;' disabled>
-                                            <input type='hidden' name='nilai_akhir$no' value='" . round($nilaiAkhir, 2) . "'>
+                                            <input type='number' value='$nilaiAkhirBulat' style='width:35px; text-align:center; border:1px solid #e3e3e3;' disabled>
+                                            <input type='hidden' name='nilai_akhir$no' value='$nilaiAkhirBulat'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='number' value='" . (isset($nilaiUH['nilai_tertinggi']) ? $nilaiUH['nilai_tertinggi'] : 0) . "' style='width:35px; text-align:center; background:#e3e3e3; border:1px solid #e3e3e3;' disabled>
-                                            <input type='hidden' name='nilai_tertinggi$no' value='" . (isset($nilaiUH['nilai_tertinggi']) ? $nilaiUH['nilai_tertinggi'] : 0) . "'>
+                                            <input type='number' value='$valMax' style='width:35px; text-align:center; background:#e3e3e3; border:1px solid #e3e3e3;' disabled>
+                                            <input type='hidden' name='nilai_tertinggi$no' value='$valMax'>
                                           </td>
                               
                                           <td align=center>
@@ -227,8 +230,8 @@ echo "<div class='col-md-12'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='number' value='" . (isset($nilaiUH['nilai_terendah']) ? $nilaiUH['nilai_terendah'] : 0) . "' style='width:35px; text-align:center; background:#e3e3e3; border:1px solid #e3e3e3;' disabled>
-                                            <input type='hidden' name='nilai_terendah$no' value='" . (isset($nilaiUH['nilai_terendah']) ? $nilaiUH['nilai_terendah'] : 0) . "'>
+                                            <input type='number' value='$valMin' style='width:35px; text-align:center; background:#e3e3e3; border:1px solid #e3e3e3;' disabled>
+                                            <input type='hidden' name='nilai_terendah$no' value='$valMin'>
                                           </td>
                               
                                           <td align=center>

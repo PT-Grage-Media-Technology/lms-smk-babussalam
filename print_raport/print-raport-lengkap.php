@@ -15,7 +15,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
 <html>
 
 <head>
-  <title>Raport Lengkap Siswa</title>
+  <title>Rapor Lengkap Siswa</title>
   <link rel="stylesheet" href="../bootstrap/css/printer.css">
   <style>
     body {
@@ -135,7 +135,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
 
 
   <!-- Halaman 1 -->
-  <h1 align=center>RAPORT <br>SEKOLAH MENENGAH KEJURUAN <br> (SMK)</h1><br>
+  <h1 align=center>RAPOR <br>SEKOLAH MENENGAH KEJURUAN <br> (SMK)</h1><br>
 
   <table style='font-size:23px' width='100%'>
     <tr>
@@ -444,18 +444,21 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
     $no = 1;
     if ($mapel) {
       while ($m = mysql_fetch_array($mapel)) {
-        $q_rapot = mysql_query("SELECT * FROM rb_nilai_sas WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]'");
-        $rapot = $q_rapot ? mysql_fetch_array($q_rapot) : array('nilai' => 0, 'deskripsi' => '', 'deskripsi_terendah' => '');
+        $q_rapot = mysql_query("SELECT * FROM rb_nilai_pengetahuan WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]' ORDER BY id_nilai_pengetahuan DESC LIMIT 1");
+        $rapot = ($q_rapot && mysql_num_rows($q_rapot) > 0) ? mysql_fetch_array($q_rapot) : null;
+        $nilai_akhir = ($rapot && isset($rapot['nilai_akhir']) && $rapot['nilai_akhir'] !== '') ? (float)$rapot['nilai_akhir'] : 0;
+        $desk_hi = ($rapot && isset($rapot['deskripsi_tertinggi'])) ? $rapot['deskripsi_tertinggi'] : '';
+        $desk_lo = ($rapot && isset($rapot['deskripsi_terendah'])) ? $rapot['deskripsi_terendah'] : '';
         // Baris 1: Nama mapel + nilai + deskripsi tertinggi
         echo "<tr>
                 <td rowspan='2' align='center' style='padding:4px; vertical-align:middle;'>$no</td>
                 <td rowspan='2' style='padding:4px; vertical-align:middle;'>$m[namamatapelajaran]</td>
-                <td rowspan='2' align='center' style='padding:4px; vertical-align:middle;'>" . number_format(isset($rapot['nilai']) ? $rapot['nilai'] : 0) . "</td>
-                <td style='padding:4px;'>{$rapot['deskripsi']}</td>
+                <td rowspan='2' align='center' style='padding:4px; vertical-align:middle;'>" . number_format($nilai_akhir) . "</td>
+                <td style='padding:4px;'>$desk_hi</td>
               </tr>";
         // Baris 2: deskripsi terendah
         echo "<tr>
-                <td style='padding:4px;'>{$rapot['deskripsi_terendah']}</td>
+                <td style='padding:4px;'>$desk_lo</td>
               </tr>";
         $no++;
       }
@@ -551,23 +554,24 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
     $no = 1;
     if ($mapel) {
       while ($m = mysql_fetch_array($mapel)) {
-        $q_rapot = mysql_query("SELECT * FROM rb_nilai_sas WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]'");
-        $rapot = $q_rapot ? mysql_fetch_array($q_rapot) : array('nilai' => 0, 'deskripsi' => '');
+        $q_rapot = mysql_query("SELECT * FROM rb_nilai_pengetahuan WHERE kodejdwl='$m[kodejdwl]' AND nisn='$s[nisn]' ORDER BY id_nilai_pengetahuan DESC LIMIT 1");
+        $rapot = ($q_rapot && mysql_num_rows($q_rapot) > 0) ? mysql_fetch_array($q_rapot) : null;
 
         echo "<tr>
                 <td rowspan='2' align='center'>$no</td>
                 <td colspan='2' rowspan='2'>$m[namamatapelajaran]</td>";
 
-        // Jika nilai raport mencukupi, lanjutkan menampilkan data
-        $nilai = isset($rapot['nilai']) ? $rapot['nilai'] : 0;
-        $deskripsi = isset($rapot['deskripsi']) ? $rapot['deskripsi'] : '';
+        // Nilai akhir & capaian kompetensi dari rb_nilai_pengetahuan (hasil simpan Wali Kelas / Guru / Admin)
+        $nilai = ($rapot && isset($rapot['nilai_akhir']) && $rapot['nilai_akhir'] !== '') ? (float)$rapot['nilai_akhir'] : 0;
+        $deskripsi = ($rapot && isset($rapot['deskripsi_tertinggi'])) ? $rapot['deskripsi_tertinggi'] : '';
+        $deskripsi_terendah = ($rapot && isset($rapot['deskripsi_terendah'])) ? $rapot['deskripsi_terendah'] : '';
         echo "<td rowspan='2' align='center'>
                 " . number_format($nilai) . "
               </td>
               <td align='center'>$deskripsi</td>
             </tr>
             <tr>
-              <td align='center'>" . (isset($rapot['deskripsi_terendah']) ? $rapot['deskripsi_terendah'] : '') . "</td>
+              <td align='center'>$deskripsi_terendah</td>
             </tr>";
         $no++;
       }
