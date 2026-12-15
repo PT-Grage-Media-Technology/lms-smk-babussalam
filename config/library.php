@@ -392,6 +392,23 @@ if (!function_exists('hitung_dan_sync_nilai_srl')) {
         return $srl_map;
     }
 }
+
+if (!function_exists('clean_raport_text')) {
+    /**
+     * Membersihkan karakter Windows-1252 / latin1 (seperti en-dash 0x96, smart quotes)
+     * agar tidak hilang saat di-escape dengan htmlspecialchars() di halaman UTF-8.
+     */
+    function clean_raport_text($str) {
+        $str = (string)$str;
+        $map = array(
+            "\x91" => "'",  "\x92" => "'",
+            "\x93" => '"',  "\x94" => '"',
+            "\x96" => '-',  "\x97" => '-',
+            "\x85" => '...', "\xA0" => ' '
+        );
+        return trim(strtr($str, $map));
+    }
+}
 ?>
 
 

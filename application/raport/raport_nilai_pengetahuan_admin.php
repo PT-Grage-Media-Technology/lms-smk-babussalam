@@ -148,6 +148,7 @@ $bobotSAS = mysql_fetch_array(mysql_query("SELECT * FROM rb_bobot_raport WHERE i
 
 // --- Sinkronkan & ambil nilai UH (SRL) secara konsisten ---
 $srlMap = function_exists('hitung_dan_sync_nilai_srl') ? hitung_dan_sync_nilai_srl($_GET['jdwl'], $_GET['id']) : array();
+$ada_perubahan_belum_simpan = false;
 
 // --- Buka form sekali saja ---
 echo "<form action='index.php?view=raport&act=listsiswaadmin&jdwl=" . $_GET['jdwl'] . "&kd=" . $_GET['kd'] . "&id=" . $_GET['id'] . "&tahun=" . $_GET['tahun'] . "' method='POST'>
@@ -188,6 +189,27 @@ while ($r = mysql_fetch_array($tampil)) {
                                                   WHERE kodejdwl='" . $_GET['jdwl'] . "' 
                                                     AND nisn='" . $nisn . "'"));
 
+  $valDeskHiRaw = (!empty($nilaiResult['deskripsi_tertinggi'])) ? $nilaiResult['deskripsi_tertinggi'] : (isset($nilaiSAS['deskripsi']) ? $nilaiSAS['deskripsi'] : '');
+  $valDeskLoRaw = (!empty($nilaiResult['deskripsi_terendah'])) ? $nilaiResult['deskripsi_terendah'] : (isset($nilaiSAS['deskripsi_terendah']) ? $nilaiSAS['deskripsi_terendah'] : '');
+  $valDeskHi = function_exists('clean_raport_text') ? clean_raport_text($valDeskHiRaw) : trim((string)$valDeskHiRaw);
+  $valDeskLo = function_exists('clean_raport_text') ? clean_raport_text($valDeskLoRaw) : trim((string)$valDeskLoRaw);
+  $savedDeskHi = function_exists('clean_raport_text') ? clean_raport_text(isset($nilaiResult['deskripsi_tertinggi']) ? $nilaiResult['deskripsi_tertinggi'] : '') : trim((string)(isset($nilaiResult['deskripsi_tertinggi']) ? $nilaiResult['deskripsi_tertinggi'] : ''));
+  $savedDeskLo = function_exists('clean_raport_text') ? clean_raport_text(isset($nilaiResult['deskripsi_terendah']) ? $nilaiResult['deskripsi_terendah'] : '') : trim((string)(isset($nilaiResult['deskripsi_terendah']) ? $nilaiResult['deskripsi_terendah'] : ''));
+
+  if (
+    empty($nilaiResult) ||
+    (int)$nilaiResult['nilai_ulangan_harian'] !== (int)round($valUH) ||
+    (int)$nilaiResult['nilai_sts'] !== (int)round($valSTS) ||
+    (int)$nilaiResult['nilai_sas'] !== (int)round($valSAS) ||
+    (int)$nilaiResult['nilai_akhir'] !== (int)$nilaiAkhirBulat ||
+    (int)$nilaiResult['nilai_tertinggi'] !== (int)$valMax ||
+    (int)$nilaiResult['nilai_terendah'] !== (int)$valMin ||
+    $savedDeskHi !== $valDeskHi ||
+    $savedDeskLo !== $valDeskLo
+  ) {
+    $ada_perubahan_belum_simpan = true;
+  }
+
   // --- Tentukan tombol ---
   if (isset($_GET['edit_pengetahuan'])) {
     $e = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_pengetahuan WHERE id_nilai_pengetahuan='" . $_GET['edit_pengetahuan'] . "'"));
@@ -207,13 +229,13 @@ while ($r = mysql_fetch_array($tampil)) {
             <input type='hidden' name='status' value='$name'>
 
             <td align=center><input type='number' value='$valUH' style='width:35px; text-align:center; padding:0px' disabled>
-            <input type='hidden' name='nilai_uh" . $no . "' value='$valUH'></td>
+            <input type='hidden' name='nilai_uh" . $no . "' value='" . (int)round($valUH) . "'></td>
 
             <td align=center><input type='number' value='$valSTS' style='width:35px; text-align:center; padding:0px' disabled>
-            <input type='hidden' name='sts" . $no . "' value='$valSTS'></td>
+            <input type='hidden' name='sts" . $no . "' value='" . (int)round($valSTS) . "'></td>
             
             <td align=center><input type='number' value='$valSAS' style='width:35px; text-align:center; padding:0px' disabled>
-            <input type='hidden' name='sas" . $no . "' value='$valSAS'></td>
+            <input type='hidden' name='sas" . $no . "' value='" . (int)round($valSAS) . "'></td>
 
             <td align=center><input type='number' value='$nilaiAkhirBulat' style='width:35px; border:1px solid #e3e3e3; text-align:center;' disabled>
             <input type='hidden' name='nilai_akhir" . $no . "' value='$nilaiAkhirBulat'></td>
@@ -221,12 +243,12 @@ while ($r = mysql_fetch_array($tampil)) {
             <td align=center><input type='number' value='$valMax' style='width:35px; text-align:center; background:#e3e3e3; border:1px solid #e3e3e3;' disabled>
             <input type='hidden' name='nilai_tertinggi" . $no . "' value='$valMax'></td>
 
-            <td align=center><input type='text' name='deskripsi_tertinggi" . $no . "' value='" . (isset($nilaiSAS['deskripsi']) ? $nilaiSAS['deskripsi'] : '') . "' style='width:100%; padding:0px'></td>
+            <td align=center><input type='text' name='deskripsi_tertinggi" . $no . "' value='" . htmlspecialchars($valDeskHi, ENT_QUOTES, 'ISO-8859-1') . "' style='width:100%; padding:0px'></td>
 
             <td align=center><input type='number' value='$valMin' style='width:35px; background:#e3e3e3; text-align:center; border:1px solid #e3e3e3;' disabled>
             <input type='hidden' name='nilai_terendah" . $no . "' value='$valMin'></td>
 
-            <td align=center><input type='text' name='deskripsi_terendah" . $no . "' value='" . (isset($nilaiSAS['deskripsi_terendah']) ? $nilaiSAS['deskripsi_terendah'] : '') . "' style='width:100%; padding:0px'></td>
+            <td align=center><input type='text' name='deskripsi_terendah" . $no . "' value='" . htmlspecialchars($valDeskLo, ENT_QUOTES, 'ISO-8859-1') . "' style='width:100%; padding:0px'></td>
           </tr>";
 
   $no++;
@@ -234,12 +256,18 @@ while ($r = mysql_fetch_array($tampil)) {
 
 // --- Tutup form ---
 echo "  </tbody>
-        </table>
-        <td align=center><input type='submit' value='Simpan' name='simpan-pengetahuan' class='btn btn-xs btn-primary' style='width:65px'></td>
+        </table>";
+if ($ada_perubahan_belum_simpan && $no > 1) {
+  echo "<div class='alert alert-warning' style='margin:10px 0; padding:8px 12px;'><i class='fa fa-exclamation-triangle'></i> <b>Perhatian:</b> Terdapat nilai/deskripsi raport yang belum disimpan. Silakan klik tombol <b>Simpan</b> terlebih dahulu sebelum meninggalkan halaman ini.</div>";
+}
+echo "  <td align=center><input type='submit' value='Simpan' name='simpan-pengetahuan' class='btn btn-xs btn-primary' style='width:65px'></td>
       </form>
     </div>
   </div>
 </div>";
+if ($ada_perubahan_belum_simpan && $no > 1) {
+  echo "<script>window.__forceUnsavedChanges = true;</script>";
+}
 ?>
 
 

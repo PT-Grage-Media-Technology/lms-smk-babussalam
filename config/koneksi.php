@@ -295,6 +295,11 @@ if ($checkIdxAgPiket && mysql_num_rows($checkIdxAgPiket) == 0) {
     mysql_query("ALTER TABLE rb_agenda_guru_piket ADD INDEX idx_nip_tgl (nip, tanggal);", $conn);
 }
 
+$checkColCatatanWali = mysql_query("SHOW COLUMNS FROM rb_nilai_pengetahuan LIKE 'catatan_walikelas'", $conn);
+if ($checkColCatatanWali && mysql_num_rows($checkColCatatanWali) == 0) {
+    mysql_query("ALTER TABLE rb_nilai_pengetahuan ADD COLUMN catatan_walikelas TEXT NULL AFTER deskripsi_terendah;", $conn);
+}
+
 
 function anti_injection($data)
 {

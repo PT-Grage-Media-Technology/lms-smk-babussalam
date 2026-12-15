@@ -1208,39 +1208,100 @@ if (isset($_SESSION['id'])) {
             html: '<small>Klik tombol <b>Simpan</b> sebelum pindah halaman.</small>'
           });
 
-          // === Intercept navigasi jika belum simpan ===
+          // === Intercept navigasi WAJIB SIMPAN jika ada perubahan belum disimpan ===
           var sudahSimpanGlobal = false;
-          var formIsDirty = false;
+          var formIsDirty = !!window.__forceUnsavedChanges;
+          var historyGuardPushed = false;
+
+          function getPrimarySubmitBtn() {
+            for (var i = 0; i < submitNames.length; i++) {
+              var b = document.querySelector('[name="' + submitNames[i] + '"]');
+              if (b) return b;
+            }
+            return document.querySelector('form [type="submit"]');
+          }
+
+          function activateHistoryGuard() {
+            if (!historyGuardPushed && window.history && window.history.pushState) {
+              historyGuardPushed = true;
+              window.history.pushState({ unsavedGuard: true }, '', window.location.href);
+            }
+          }
+
+          function showWajibSimpanAlert() {
+            var btnSimpan = getPrimarySubmitBtn();
+            if (typeof Swal !== 'undefined') {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Wajib Simpan Terlebih Dahulu!',
+                html: '<b>Ada perubahan data yang belum disimpan.</b><br><span style="color:#666;font-size:13px">Anda tidak dapat meninggalkan halaman ini sebelum menekan tombol <b>Simpan</b>.</span>',
+                showCancelButton: true,
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="fa fa-save"></i> Simpan Sekarang',
+                cancelButtonText: 'Kembali ke Halaman',
+                reverseButtons: true
+              }).then(function(result) {
+                if (result.isConfirmed && btnSimpan) {
+                  btnSimpan.click();
+                } else if (btnSimpan) {
+                  btnSimpan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  btnSimpan.focus();
+                }
+              });
+            } else {
+              alert('Ada perubahan data yang belum disimpan! Silakan klik tombol Simpan terlebih dahulu sebelum meninggalkan halaman.');
+              if (btnSimpan) btnSimpan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+
+          if (formIsDirty) {
+            activateHistoryGuard();
+          }
 
           // Tandai form dirty jika ada input yang diubah oleh user
           document.addEventListener('input', function(e) {
             var tag = e.target.tagName.toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') {
               formIsDirty = true;
+              activateHistoryGuard();
             }
           });
           document.addEventListener('change', function(e) {
             var tag = e.target.tagName.toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') {
               formIsDirty = true;
+              activateHistoryGuard();
             }
           });
 
-          // Tandai sudah simpan jika tombol submit diklik
-          document.addEventListener('click', function(e) {
-            var elTarget = e.target;
-            submitNames.forEach(function(nm) {
-              if (elTarget.closest('[name="' + nm + '"]')) {
-                sudahSimpanGlobal = true;
-              }
-            });
-            // Juga tandai jika submit biasa
-            if (elTarget.closest('[type="submit"]')) {
+          // Tandai sudah simpan hanya saat form benar-benar terkirim (tidak dibatalkan validasi)
+          document.addEventListener('submit', function(e) {
+            if (!e.defaultPrevented) {
               sudahSimpanGlobal = true;
             }
           });
 
-          // Intercept klik link navigasi
+          // Cegah tombol Back browser saat masih ada perubahan belum disimpan
+          window.addEventListener('popstate', function() {
+            if (formIsDirty && !sudahSimpanGlobal) {
+              window.history.pushState({ unsavedGuard: true }, '', window.location.href);
+              showWajibSimpanAlert();
+            }
+          });
+
+          // Cegah tutup tab / refresh / ketik URL baru saat masih ada perubahan belum disimpan
+          window.addEventListener('beforeunload', function(e) {
+            if (formIsDirty && !sudahSimpanGlobal) {
+              e.preventDefault();
+              e.returnValue = '';
+              return '';
+            }
+          });
+
+          // Intercept klik link navigasi — PAKSA SIMPAN (tidak ada opsi keluar tanpa simpan)
           document.addEventListener('click', function(e) {
             if (!formIsDirty || sudahSimpanGlobal) return;
 
@@ -1248,32 +1309,18 @@ if (isset($_SESSION['id'])) {
             if (!link) return;
 
             var href = link.getAttribute('href');
-            // Skip link yang tidak navigasi
+            var target = (link.getAttribute('target') || '').toLowerCase();
+            // Skip link non-navigasi, tab baru, atau download/export file
             if (!href || href === '#' || href === '' || href.indexOf('#') === 0 || href.indexOf('javascript') === 0) return;
-            // Skip link export/cetak/download/edit/delete/hapus
-            if (/export|cetak|print|download|edit|delete|hapus/.test(href)) return;
-            // Skip tombol hapus (sudah ada handler sendiri)
+            if (target === '_blank') return;
+            if (/export|download/.test(href)) return;
             if (link.classList.contains('btn-delete')) return;
 
             e.preventDefault();
             e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
 
-            Swal.fire({
-              icon: 'warning',
-              title: 'Data Belum Disimpan!',
-              html: '<b>Simpan dulu perubahan sebelum pindah halaman.</b><br><span style="color:#888;font-size:13px">Data yang belum disimpan akan hilang.</span>',
-              showCancelButton: true,
-              confirmButtonColor: '#d33',
-              cancelButtonColor: '#3085d6',
-              confirmButtonText: '<i class="fa fa-sign-out"></i> Keluar Tanpa Simpan',
-              cancelButtonText: '<i class="fa fa-save"></i> Kembali & Simpan',
-              reverseButtons: true
-            }).then(function(result) {
-              if (result.isConfirmed) {
-                sudahSimpanGlobal = true;
-                window.location.href = href;
-              }
-            });
+            showWajibSimpanAlert();
           }, true); // capture phase
 
         } // end if adaFormInput

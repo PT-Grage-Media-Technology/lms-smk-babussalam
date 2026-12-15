@@ -81,7 +81,8 @@ $jumls = mysql_num_rows(
   }
 
   // Redirect setelah semua data diproses
-  echo "<script>document.location='index.php?view=raport&act=listsiswa&jdwl=$kode_jdwl&id=" . mysql_real_escape_string($_GET['id']) . "&tahun=" . mysql_real_escape_string($_GET['tahun']) . "';</script>";
+  $kd_redir = isset($_GET['kd']) ? "&kd=" . urlencode($_GET['kd']) : "";
+  echo "<script>document.location='index.php?view=raport&act=listsiswa&jdwl=$kode_jdwl$kd_redir&id=" . urlencode($_GET['id']) . "&tahun=" . urlencode($_GET['tahun']) . "';</script>";
   exit;
 }
 
@@ -106,8 +107,22 @@ if (isset($_GET['delete_pengetahuan'])) {
   echo "<script>document.location='index.php?view=raport&act=listsiswa&jdwl=$_GET[jdwl]&kd=$_GET[kd]&id=$_GET[id]&tahun=$_GET[tahun]#$_GET[nisn]';</script>";
 }
 
-$d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
-$m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));
+$d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='" . mysql_real_escape_string($_GET['id']) . "'"));
+$m = null;
+if (!empty($_GET['kd'])) {
+  $kd_esc = mysql_real_escape_string($_GET['kd']);
+  $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$kd_esc' LIMIT 1"));
+}
+if (empty($m) && !empty($_GET['jdwl'])) {
+  $jdwl_esc = mysql_real_escape_string($_GET['jdwl']);
+  $m = mysql_fetch_array(mysql_query("SELECT mp.* FROM rb_jadwal_pelajaran jp JOIN rb_mata_pelajaran mp ON jp.kode_pelajaran=mp.kode_pelajaran WHERE jp.kodejdwl='$jdwl_esc' LIMIT 1"));
+}
+$is_agama_khusus = (!empty($m['is_agama_khusus']) && strtolower(trim($m['is_agama_khusus'])) == 'ya');
+$kd_param = !empty($m['kode_pelajaran']) ? urlencode($m['kode_pelajaran']) : urlencode(isset($_GET['kd']) ? $_GET['kd'] : '');
+$btn_catatan_wali = $is_agama_khusus
+  ? "<a href='index.php?view=raport&act=catatanwalikelas&jdwl=" . urlencode($_GET['jdwl']) . "&kd=$kd_param&id=" . urlencode($_GET['id']) . "&tahun=" . urlencode($_GET['tahun']) . "' class='btn btn-warning pull-right'><i class='fa fa-pencil'></i> Tambahkan Catatan Walikelas</a>"
+  : "";
+
 echo "<div class='col-md-12'>
               <div class='box box-info'>
                 <div class='box-header with-border'>
@@ -116,7 +131,7 @@ echo "<div class='col-md-12'>
             
         <div class='panel-body' style='overflow-x: auto; display: block;'>
          <button class='btn btn-success' onclick='exportTableToExcel()'>Export ke Excel</button>
-         <a href='index.php?view=raport&act=catatanwalikelas&jdwl=$_GET[jdwl]&id=$_GET[id]&tahun=$_GET[tahun]' class='btn btn-warning pull-right'><i class='fa fa-pencil'></i> Tambahkan Catatan Walikelas</a>
+         $btn_catatan_wali
               <table id='nilaiRaport' class='table table-bordered table-striped'>
                                 <tr>
                                   <th style='border:1px solid #e3e3e3' width='30px' rowspan='2'>No</th>
@@ -156,6 +171,7 @@ echo "<div class='col-md-12'>
 
                               // --- Sinkronkan & ambil nilai UH (SRL) secara konsisten ---
                               $srlMap = function_exists('hitung_dan_sync_nilai_srl') ? hitung_dan_sync_nilai_srl($_GET['jdwl'], $_GET['id']) : array();
+                              $ada_perubahan_belum_simpan = false;
                               
                               // --- Buka form sekali saja ---
                               echo "<form action='index.php?view=raport&act=listsiswa&jdwl=" . $_GET['jdwl'] . "&kd=" . $_GET['kd'] . "&id=" . $_GET['id'] . "&tahun=" . $_GET['tahun'] . "' method='POST'>
@@ -185,6 +201,28 @@ echo "<div class='col-md-12'>
                                   $nilaiResult = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_pengetahuan 
                                                                                 WHERE kodejdwl='" . $_GET['jdwl'] . "' 
                                                                                   AND nisn='" . $nisn . "'"));
+
+                                  $valDeskHiRaw = (!empty($nilaiResult['deskripsi_tertinggi'])) ? $nilaiResult['deskripsi_tertinggi'] : (isset($nilaiSAS['deskripsi']) ? $nilaiSAS['deskripsi'] : '');
+                                  $valDeskLoRaw = (!empty($nilaiResult['deskripsi_terendah'])) ? $nilaiResult['deskripsi_terendah'] : (isset($nilaiSAS['deskripsi_terendah']) ? $nilaiSAS['deskripsi_terendah'] : '');
+                                  $valDeskHi = function_exists('clean_raport_text') ? clean_raport_text($valDeskHiRaw) : trim((string)$valDeskHiRaw);
+                                  $valDeskLo = function_exists('clean_raport_text') ? clean_raport_text($valDeskLoRaw) : trim((string)$valDeskLoRaw);
+                                  $savedDeskHi = function_exists('clean_raport_text') ? clean_raport_text(isset($nilaiResult['deskripsi_tertinggi']) ? $nilaiResult['deskripsi_tertinggi'] : '') : trim((string)(isset($nilaiResult['deskripsi_tertinggi']) ? $nilaiResult['deskripsi_tertinggi'] : ''));
+                                  $savedDeskLo = function_exists('clean_raport_text') ? clean_raport_text(isset($nilaiResult['deskripsi_terendah']) ? $nilaiResult['deskripsi_terendah'] : '') : trim((string)(isset($nilaiResult['deskripsi_terendah']) ? $nilaiResult['deskripsi_terendah'] : ''));
+
+                                  // Deteksi otomatis jika belum pernah disimpan atau ada perbedaan nilai/deskripsi dengan rb_nilai_pengetahuan
+                                  if (
+                                    empty($nilaiResult) ||
+                                    (int)$nilaiResult['nilai_ulangan_harian'] !== (int)round($valUH) ||
+                                    (int)$nilaiResult['nilai_sts'] !== (int)round($valSTS) ||
+                                    (int)$nilaiResult['nilai_sas'] !== (int)round($valSAS) ||
+                                    (int)$nilaiResult['nilai_akhir'] !== (int)$nilaiAkhirBulat ||
+                                    (int)$nilaiResult['nilai_tertinggi'] !== (int)$valMax ||
+                                    (int)$nilaiResult['nilai_terendah'] !== (int)$valMin ||
+                                    $savedDeskHi !== $valDeskHi ||
+                                    $savedDeskLo !== $valDeskLo
+                                  ) {
+                                    $ada_perubahan_belum_simpan = true;
+                                  }
                               
                                   // 
                                   $name = isset($_GET['edit_pengetahuan']) ? 'Update' : 'Simpan';
@@ -202,17 +240,17 @@ echo "<div class='col-md-12'>
                               
                                           <td align=center>
                                             <input type='number' value='$valUH' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='nilai_uh$no' value='$valUH'>
+                                            <input type='hidden' name='nilai_uh$no' value='" . (int)round($valUH) . "'>
                                           </td>
                               
                                           <td align=center>
                                             <input type='number' value='$valSTS' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='sts$no' value='$valSTS'>
+                                            <input type='hidden' name='sts$no' value='" . (int)round($valSTS) . "'>
                                           </td>
                                           
                                           <td align=center>
                                             <input type='number' value='$valSAS' style='width:35px; text-align:center;' disabled>
-                                            <input type='hidden' name='sas$no' value='$valSAS'>
+                                            <input type='hidden' name='sas$no' value='" . (int)round($valSAS) . "'>
                                           </td>
                               
                                           <td align=center>
@@ -226,7 +264,7 @@ echo "<div class='col-md-12'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='text' name='deskripsi_tertinggi$no' value='" . (isset($nilaiSAS['deskripsi']) ? $nilaiSAS['deskripsi'] : '') . "' style='width:100%; padding:0px'>
+                                            <input type='text' name='deskripsi_tertinggi$no' value='" . htmlspecialchars($valDeskHi, ENT_QUOTES, 'ISO-8859-1') . "' style='width:100%; padding:0px'>
                                           </td>
                               
                                           <td align=center>
@@ -235,7 +273,7 @@ echo "<div class='col-md-12'>
                                           </td>
                               
                                           <td align=center>
-                                            <input type='text' name='deskripsi_terendah$no' value='" . (isset($nilaiSAS['deskripsi_terendah']) ? $nilaiSAS['deskripsi_terendah'] : '') . "' style='width:100%; padding:0px'>
+                                            <input type='text' name='deskripsi_terendah$no' value='" . htmlspecialchars($valDeskLo, ENT_QUOTES, 'ISO-8859-1') . "' style='width:100%; padding:0px'>
                                           </td>
                                         </tr>";
                               
@@ -244,12 +282,18 @@ echo "<div class='col-md-12'>
                               
                               // --- Tutup form ---
                               echo "  </tbody>
-                                      </table>
-                                      <td align=center><input type='submit' value='Simpan' name='simpan-pengetahuan' class='btn btn-xs btn-primary' style='width:65px'></td>
+                                      </table>";
+                              if ($ada_perubahan_belum_simpan && $no > 1) {
+                                echo "<div class='alert alert-warning' style='margin:10px 0; padding:8px 12px;'><i class='fa fa-exclamation-triangle'></i> <b>Perhatian:</b> Terdapat nilai/deskripsi raport yang belum disimpan. Silakan klik tombol <b>Simpan</b> terlebih dahulu sebelum meninggalkan halaman ini.</div>";
+                              }
+                              echo "  <td align=center><input type='submit' value='Simpan' name='simpan-pengetahuan' class='btn btn-xs btn-primary' style='width:65px'></td>
                                     </form>
                                   </div>
                                 </div>
                               </div>";
+                              if ($ada_perubahan_belum_simpan && $no > 1) {
+                                echo "<script>window.__forceUnsavedChanges = true;</script>";
+                              }
                               ?>
                               
 
