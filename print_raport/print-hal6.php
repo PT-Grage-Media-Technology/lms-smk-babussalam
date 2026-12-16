@@ -45,11 +45,11 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
         <tr>   <td>Alamat</td>                <td> : $iden[alamat_sekolah] </td>         <td>Tahun Ajaran </td> <td>: $t[keterangan]</td></tr>
       </table><br>";
 
-  echo "<b>C. Ekstrakulikuler</b>
+  echo "<b>C. Ekstrakurikuler</b>
       <table id='tablemodul1' width=100% border=1>
           <tr>
             <th width='40px'>No</th>
-            <th width='30%'>Ekstrakulikuler</th>
+            <th width='30%'>Ekstrakurikuler</th>
             <th>Keterangan</th>
           </tr>";
 

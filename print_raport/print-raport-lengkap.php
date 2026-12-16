@@ -496,29 +496,27 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
             <tr><td style='padding:8px; min-height:40px;'>$teks_catatan</td></tr>
           </table>";
 
-    // Tanda tangan - 3 kolom sesuai template: Orang Tua | Wali Kelas | Kepala Sekolah
+    // Tanda tangan: Orang Tua (kiri) | Wali Kelas (kanan), Kepala Sekolah di tengah bawah
     $tgl_cetak = tgl_raport(date('Y-m-d', strtotime($identitas['tanggal_cetak_identitas_raport'])));
-    echo "<table width='100%' border='0' style='margin-top:16px;'>
-            <tr>
-              <td width='33%' style='text-align:left; vertical-align:top;'>
-                Mengetahui;<br>Orang Tua / Wali,
-                <br><br><br><br><br>
-                ......................................
-              </td>
-              <td width='33%' style='text-align:center; vertical-align:top;'>
-                Brebes, $tgl_cetak<br>
-                Wali Kelas,
-                <br><br><br><br><br>
-                <b>" . $s['walikelas'] . "</b>
-              </td>
-              <td width='33%' style='text-align:center; vertical-align:top;'>
-                Mengetahui;<br>
-                Kepala " . $iden['nama_sekolah'] . ",
-                <br><br><br><br><br>
-                <b>" . $kepsek['nama_lengkap'] . "</b>
-              </td>
-            </tr>
-          </table>";
+    echo "<div style='width:100%; display:flex; justify-content:space-between; margin-top:16px;'>
+            <div style='width:35%; text-align:left; vertical-align:top;'>
+              Mengetahui;<br>Orang Tua / Wali,
+              <br><br><br><br><br>
+              ......................................
+            </div>
+            <div style='width:35%; text-align:left; vertical-align:top;'>
+              Brebes, $tgl_cetak<br>
+              Wali Kelas,
+              <br><br><br><br><br>
+              <b>" . $s['walikelas'] . "</b>
+            </div>
+          </div>
+          <div style='width:100%; text-align:center; margin-top:24px;'>
+            Mengetahui;<br>
+            Kepala " . $iden['nama_sekolah'] . ",
+            <br><br><br><br><br>
+            <b>" . $kepsek['nama_lengkap'] . "</b>
+          </div>";
     // Selesai untuk Rapor Khusus - tidak perlu lanjut ke bagian Ekskul dll
   } else {
     echo "<table id='tablemodul1' width='100%' border='1'>
@@ -606,11 +604,11 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
       </table><br>";
 
   if ($jenis_raport != 'Khusus') {
-    echo "<b>C. Ekstrakulikuler</b>
+    echo "<b>C. Ekstrakurikuler</b>
         <table id='tablemodul1' width=100% border=1>
             <tr>
               <th width='40px'>No</th>
-              <th width='30%'>Ekstrakulikuler</th>
+              <th width='30%'>Ekstrakurikuler</th>
               <th>Keterangan</th>
             </tr>";
 
