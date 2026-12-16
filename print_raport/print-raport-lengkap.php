@@ -454,11 +454,11 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
                 <td rowspan='2' align='center' style='padding:4px; vertical-align:middle;'>$no</td>
                 <td rowspan='2' style='padding:4px; vertical-align:middle;'>$m[namamatapelajaran]</td>
                 <td rowspan='2' align='center' style='padding:4px; vertical-align:middle;'>" . number_format($nilai_akhir) . "</td>
-                <td style='padding:4px;'>$desk_hi</td>
+                <td style='padding:4px; text-align:justify;'>$desk_hi</td>
               </tr>";
         // Baris 2: deskripsi terendah
         echo "<tr>
-                <td style='padding:4px;'>$desk_lo</td>
+                <td style='padding:4px; text-align:justify;'>$desk_lo</td>
               </tr>";
         $no++;
       }
@@ -478,7 +478,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
           AND nisn = '$_GET[id]'
       ) AS distinct_absen
     "));
-    echo "<b>KETIDAK HADIRAN</b>
+    echo "<b>KETIDAKHADIRAN</b>
           <table width='60%' border='1' style='border-collapse:collapse; margin-bottom:10px;'>
             <tr><td style='padding:4px; width:70%;'>Sakit</td>  <td align='center' style='padding:4px;'>{$rekapAbsen_k['sakit']}</td> <td style='padding:4px;'>Hari</td></tr>
             <tr><td style='padding:4px;'>Izin</td>               <td align='center' style='padding:4px;'>{$rekapAbsen_k['izin']}</td>  <td style='padding:4px;'>Hari</td></tr>
@@ -568,10 +568,10 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
         echo "<td rowspan='2' align='center'>
                 " . number_format($nilai) . "
               </td>
-              <td align='center'>$deskripsi</td>
+              <td style='text-align:justify;'>$deskripsi</td>
             </tr>
             <tr>
-              <td align='center'>$deskripsi_terendah</td>
+              <td style='text-align:justify;'>$deskripsi_terendah</td>
             </tr>";
         $no++;
       }
@@ -606,11 +606,11 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
       </table><br>";
 
   if ($jenis_raport != 'Khusus') {
-    echo "<b>C. Ektrakulikuler</b>
+    echo "<b>C. Ekstrakulikuler</b>
         <table id='tablemodul1' width=100% border=1>
             <tr>
               <th width='40px'>No</th>
-              <th width='30%'>Ektrakulikuler</th>
+              <th width='30%'>Ekstrakulikuler</th>
               <th>Keterangan</th>
             </tr>";
 
@@ -621,7 +621,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
         echo "<tr>
                         <td align='center'>$no</td>
                         <td>$ex[kegiatan]</td>
-                        <td>$ex[deskripsi]</td>
+                        <td style='text-align:justify;'>$ex[deskripsi]</td>
                       </tr>";
         $no++;
       }
@@ -669,7 +669,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
 
 
   $absen_label = ($jenis_raport == 'Khusus') ? '' : 'D. ';
-  echo "<b>{$absen_label}Ketidak hadiran</b>
+  echo "<b>{$absen_label}Ketidakhadiran</b>
       <table id='tablemodul1' width=85% border=1>
         <tr><td width='70%'>Sakit</td>  <td width='30px' align=center>{$rekapAbsen['sakit']}</td> <td align=center>Hari</td> </tr>
         <tr><td>Izin</td>               <td align=center>{$rekapAbsen['izin']}</td> <td align=center>Hari</td> </tr>

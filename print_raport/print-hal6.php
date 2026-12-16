@@ -45,11 +45,11 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
         <tr>   <td>Alamat</td>                <td> : $iden[alamat_sekolah] </td>         <td>Tahun Ajaran </td> <td>: $t[keterangan]</td></tr>
       </table><br>";
 
-  echo "<b>C. Ektrakulikuler</b>
+  echo "<b>C. Ekstrakulikuler</b>
       <table id='tablemodul1' width=100% border=1>
           <tr>
             <th width='40px'>No</th>
-            <th width='30%'>Ektrakulikuler</th>
+            <th width='30%'>Ekstrakulikuler</th>
             <th>Keterangan</th>
           </tr>";
 
@@ -66,7 +66,7 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
       echo "<tr>
               <td align='center'>$no</td>
               <td>$ex[kegiatan]</td>
-              <td>$ex[deskripsi]</td>
+              <td style='text-align:justify;'>$ex[deskripsi]</td>
             </tr>";
       $no++;
     }
@@ -114,7 +114,7 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
 
 
 
-  echo "<b>D. Ketidak hadiran</b>
+  echo "<b>D. Ketidakhadiran</b>
       <table id='tablemodul1' width=85% border=1>
         <tr><td width='70%'>Sakit</td>  <td width='30px' align=center>{$rekapAbsen['sakit']}</td> <td align=center>Hari</td> </tr>
         <tr><td>Izin</td>               <td align=center>{$rekapAbsen['izin']}</td> <td align=center>Hari</td> </tr>

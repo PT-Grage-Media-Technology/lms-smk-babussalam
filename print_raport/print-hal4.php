@@ -61,7 +61,7 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
               <td align='center'>$no</td>
               <td>$m[namamatapelajaran]</td>
               <td align='center'>" . number_format($nilai_akhir) . "</td>
-              <td>$desk_hi</td>
+              <td style='text-align:justify;'>$desk_hi</td>
             </tr>";
       $no++;
     }
@@ -122,10 +122,10 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
       echo "<td rowspan='2' align='center'>
               " . number_format($nilai_akhir) . "
             </td>
-            <td align='justify'>$desk_hi</td>
+            <td style='text-align:justify;'>$desk_hi</td>
           </tr>
           <tr>
-            <td align='justify'>$desk_lo</td>
+            <td style='text-align:justify;'>$desk_lo</td>
           </tr>";
 
       $no++;

@@ -21,17 +21,39 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
 
             if (in_array($ext, $allowed)) {
 
-                // Auto rename file
-                $logo_name = "logo_" . time() . "_" . rand(1000, 9999) . "." . $ext;
-
                 if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
 
-                if (move_uploaded_file($tmp_name, $upload_dir . $logo_name)) {
-                    // Hapus logo lama jika ada
-                    if (!empty($old_logo) && file_exists($upload_dir . $old_logo)) {
-                        unlink($upload_dir . $old_logo);
+                // Simpan selalu dengan nama file tetap logo.png (konversi ke PNG via GD agar valid untuk JPG/GIF juga)
+                $logo_name = 'logo.png';
+                $target_path = $upload_dir . $logo_name;
+                $saved = false;
+
+                if (function_exists('imagecreatefromstring') && function_exists('imagepng')) {
+                    $raw_img = @file_get_contents($tmp_name);
+                    if ($raw_img !== false) {
+                        $img = @imagecreatefromstring($raw_img);
+                        if ($img !== false) {
+                            imagealphablending($img, false);
+                            imagesavealpha($img, true);
+                            $saved = @imagepng($img, $target_path);
+                            imagedestroy($img);
+                        }
                     }
-                    // logo uploaded
+                }
+
+                if (!$saved) {
+                    if ($ext !== 'png') {
+                        $logo_name = 'logo.' . $ext;
+                        $target_path = $upload_dir . $logo_name;
+                    }
+                    $saved = move_uploaded_file($tmp_name, $target_path);
+                }
+
+                if ($saved) {
+                    // Hapus logo lama hanya jika namanya berbeda dari logo baru
+                    if (!empty($old_logo) && $old_logo !== $logo_name && file_exists($upload_dir . $old_logo)) {
+                        @unlink($upload_dir . $old_logo);
+                    }
                 } else {
                     $logo_name = '';
                     show_sweetalert_error('Upload Gagal!', 'Gagal upload file logo!');
@@ -130,9 +152,11 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                       <tr><th>Logo Sekolah</th>
                           <td>";
     if (!empty($s['logo'])) {
+        $logo_file_path = dirname(__DIR__) . '/images/logo/' . $s['logo'];
+        $logo_ver = file_exists($logo_file_path) ? filemtime($logo_file_path) : time();
         echo "<div style='margin-bottom:15px;'>
                 <label>Logo saat ini:</label><br>
-                <img src='../images/logo/$s[logo]' height='90' style='border:1px solid #ccc; padding:5px; background:#fff'>
+                <img src='../images/logo/$s[logo]?v=$logo_ver' height='90' style='border:1px solid #ccc; padding:5px; background:#fff'>
               </div>";
     }
     echo "<input type='file' class='form-control' name='logo' accept='.png,.jpg,.jpeg,.gif'>
