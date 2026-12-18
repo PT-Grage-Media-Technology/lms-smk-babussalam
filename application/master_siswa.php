@@ -576,6 +576,11 @@ if ($_GET[act] == '') {
                 <a class='btn btn-primary btn-sm' href='index.php?view=siswa&act=tambahsiswa' title='Tambah Siswa Baru'>
                   <i class='fa fa-user-plus'></i> Tambahkan Data Siswa
                 </a>
+                <?php if ($_SESSION['level'] == 'superuser' || $_SESSION['level'] == 'admin') { ?>
+                <a class='btn btn-warning btn-sm' href='index.php?view=siswa&act=import_update' title='Update & Rekonsiliasi Data Siswa dari Excel'>
+                  <i class='fa fa-file-excel-o'></i> Update Excel
+                </a>
+                <?php } ?>
                 <a class='btn btn-success btn-sm' target='_BLANK' href='print-siswa.php?kelas=<?php echo $_GET[kelas]; ?>&angkatan=<?php echo $_GET[angkatan]; ?>' title='Cetak Data Siswa'>
                   <i class='fa fa-print'></i> Print Siswa
                 </a>
@@ -1439,7 +1444,7 @@ if ($_GET[act] == '') {
     }
     if ($nisn_add_raw !== '') {
       $nisn_add_cek = mysql_real_escape_string($nisn_add_raw);
-      $cek_dup_add = mysql_fetch_array(mysql_query("SELECT id_siswa, nama FROM rb_siswa WHERE nisn='$nisn_add_cek' LIMIT 1"));
+      $cek_dup_add = mysql_fetch_array(mysql_query("SELECT id_siswa, nama FROM rb_siswa WHERE TRIM(nisn)='$nisn_add_cek' LIMIT 1"));
       if ($cek_dup_add) {
         show_sweetalert_error('Gagal Menambah Siswa!', "NISN $nisn_add_raw sudah digunakan oleh siswa lain ({$cek_dup_add['nama']}).");
       }
@@ -1511,7 +1516,7 @@ if ($_GET[act] == '') {
                             <table class='table table-condensed table-bordered'>
                             <tbody>
                               <tr><th width='130px' scope='row'>NIPD</th> <td><input type='text' inputmode='decimal' pattern='[0-9.]*' class='form-control' name='aa' oninput=\"this.value = this.value.replace(/[^0-9.]/g, '')\"></td></tr>
-                              <tr><th scope='row'>NISN</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' name='ab' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"></td></tr>
+                              <tr><th scope='row'>NISN</th> <td><input type='text' id='input-nisn-tambah' inputmode='numeric' pattern='[0-9]*' class='form-control' name='ab' autocomplete='off' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\"><div id='nisn-add-feedback' style='margin-top:5px; font-size:12px; display:none;'></div></td></tr>
                               <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' name='ac'></td></tr>
                               <tr><th scope='row'>Nama Siswa</th> <td><input type='text' class='form-control' name='ad'></td></tr>
                               <tr><th scope='row'>Kelas</th> <td><select class='form-control' name='ae'> 
@@ -1637,13 +1642,157 @@ if ($_GET[act] == '') {
                           (function() {
                             var form = document.getElementById('formTambahSiswa');
                             if (!form) return;
+
+                            var elNisn = form.querySelector('input[name=\"ab\"]');
+                            var feedbackEl = document.getElementById('nisn-add-feedback');
+                            var submitBtns = form.querySelectorAll('button[type=\"submit\"][name=\"tambah\"]');
+                            var nisnIsDuplicate = false;
+                            var nisnDuplicateMsg = '';
+                            var nisnIsChecking = false;
+                            var checkTimer = null;
+                            var reqSeq = 0;
+
+                            function escHtmlAdd(str) {
+                              return String(str)
+                                .replace(/&/g, '&amp;')
+                                .replace(/</g, '&lt;')
+                                .replace(/>/g, '&gt;')
+                                .replace(/\"/g, '&quot;')
+                                .replace(/'/g, '&#39;');
+                            }
+
+                            function setSubmitDisabledAdd(disabled) {
+                              for (var i = 0; i < submitBtns.length; i++) {
+                                submitBtns[i].disabled = disabled;
+                              }
+                            }
+
+                            function setNisnStateAdd(state, htmlMsg, plainMsg) {
+                              if (!elNisn || !feedbackEl) return;
+                              if (state === 'duplicate') {
+                                nisnIsDuplicate = true;
+                                nisnDuplicateMsg = plainMsg || 'NISN tersebut sudah ada dan tidak bisa ditambahkan ulang.';
+                                elNisn.style.borderColor = '#dd4b39';
+                                elNisn.style.boxShadow = 'inset 0 1px 1px rgba(0,0,0,.075), 0 0 6px rgba(221,75,57,.4)';
+                                feedbackEl.innerHTML = htmlMsg;
+                                feedbackEl.style.display = 'block';
+                                setSubmitDisabledAdd(true);
+                              } else if (state === 'checking') {
+                                nisnIsDuplicate = false;
+                                nisnDuplicateMsg = '';
+                                elNisn.style.borderColor = '';
+                                elNisn.style.boxShadow = '';
+                                feedbackEl.innerHTML = '<span style=\"color:#666;\"><i class=\"fa fa-spinner fa-spin\"></i> Memeriksa ketersediaan NISN...</span>';
+                                feedbackEl.style.display = 'block';
+                                setSubmitDisabledAdd(true);
+                              } else if (state === 'ok') {
+                                nisnIsDuplicate = false;
+                                nisnDuplicateMsg = '';
+                                elNisn.style.borderColor = '#00a65a';
+                                elNisn.style.boxShadow = 'none';
+                                feedbackEl.innerHTML = '<span style=\"color:#00a65a;\"><i class=\"fa fa-check-circle\"></i> NISN tersedia dan dapat digunakan.</span>';
+                                feedbackEl.style.display = 'block';
+                                setSubmitDisabledAdd(false);
+                              } else {
+                                nisnIsDuplicate = false;
+                                nisnDuplicateMsg = '';
+                                elNisn.style.borderColor = '';
+                                elNisn.style.boxShadow = '';
+                                feedbackEl.innerHTML = '';
+                                feedbackEl.style.display = 'none';
+                                setSubmitDisabledAdd(false);
+                              }
+                            }
+
+                            function checkNisnAdd() {
+                              if (!elNisn) return;
+                              var val = elNisn.value.trim();
+                              if (val === '') {
+                                nisnIsChecking = false;
+                                reqSeq++;
+                                setNisnStateAdd('idle');
+                                return;
+                              }
+                              if (/[^0-9]/.test(val)) {
+                                nisnIsChecking = false;
+                                reqSeq++;
+                                setNisnStateAdd('duplicate', '<span style=\"color:#dd4b39; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> NISN hanya boleh berisi angka (0-9).</span>', 'NISN hanya boleh berisi angka (0-9).');
+                                return;
+                              }
+
+                              var currentSeq = ++reqSeq;
+                              nisnIsChecking = true;
+                              setNisnStateAdd('checking');
+
+                              var xhr = new XMLHttpRequest();
+                              xhr.open('GET', 'application/cek_nisn_duplikat.php?nisn=' + encodeURIComponent(val), true);
+                              xhr.onreadystatechange = function() {
+                                if (xhr.readyState !== 4 || currentSeq !== reqSeq) return;
+                                nisnIsChecking = false;
+                                if (xhr.status === 200) {
+                                  try {
+                                    var res = JSON.parse(xhr.responseText);
+                                    if (res && res.duplicate) {
+                                      var pemilik = res.nama ? res.nama : 'siswa lain';
+                                      var infoKelas = res.kelas ? ' (' + res.kelas + ')' : '';
+                                      var plain = 'NISN ' + val + ' sudah ada (digunakan oleh ' + pemilik + infoKelas + ') dan tidak bisa ditambahkan ulang.';
+                                      var html = '<span style=\"color:#dd4b39; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> NISN tersebut sudah ada (digunakan oleh <b>' + escHtmlAdd(pemilik) + '</b>' + escHtmlAdd(infoKelas) + ') dan tidak bisa ditambahkan ulang.</span>';
+                                      setNisnStateAdd('duplicate', html, plain);
+                                    } else if (res && res.error) {
+                                      setNisnStateAdd('idle');
+                                    } else {
+                                      setNisnStateAdd('ok');
+                                    }
+                                  } catch (err) {
+                                    setNisnStateAdd('idle');
+                                  }
+                                } else {
+                                  setNisnStateAdd('idle');
+                                }
+                              };
+                              xhr.send();
+                            }
+
+                            if (elNisn) {
+                              elNisn.addEventListener('input', function() {
+                                clearTimeout(checkTimer);
+                                var val = elNisn.value.trim();
+                                if (val === '') {
+                                  nisnIsChecking = false;
+                                  reqSeq++;
+                                  setNisnStateAdd('idle');
+                                  return;
+                                }
+                                checkTimer = setTimeout(checkNisnAdd, 250);
+                              });
+                              elNisn.addEventListener('blur', function() {
+                                clearTimeout(checkTimer);
+                                checkNisnAdd();
+                              });
+                            }
+
                             form.addEventListener('submit', function(e) {
                               var elNipd = form.querySelector('input[name=\"aa\"]');
-                              var elNisn = form.querySelector('input[name=\"ab\"]');
                               var elNik  = form.querySelector('input[name=\"ba\"]');
                               var nipdVal = elNipd ? elNipd.value.trim() : '';
                               var nisnVal = elNisn ? elNisn.value.trim() : '';
                               var nikVal  = elNik ? elNik.value.trim() : '';
+
+                              if (nisnIsChecking) {
+                                e.preventDefault();
+                                return;
+                              }
+
+                              if (nisnIsDuplicate) {
+                                e.preventDefault();
+                                if (elNisn) elNisn.focus();
+                                if (typeof Swal !== 'undefined') {
+                                  Swal.fire({ icon: 'error', title: 'NISN Sudah Ada!', text: nisnDuplicateMsg, confirmButtonColor: '#d33' });
+                                } else {
+                                  alert(nisnDuplicateMsg);
+                                }
+                                return;
+                              }
 
                               if (nipdVal !== '' && /[^0-9.]/.test(nipdVal)) {
                                 e.preventDefault();
@@ -2003,7 +2152,7 @@ if ($_GET[act] == '') {
   echo "</th></tr>
                             <input type='hidden' value='$s[nipd]' name='id'>
                             <tr><th width='120px' scope='row'>NIPD $lock_icon_siswa</th> <td><input type='text' inputmode='decimal' pattern='[0-9.]*' class='form-control' value='" . htmlspecialchars($s['nipd'], ENT_QUOTES) . "' name='aa' oninput=\"this.value = this.value.replace(/[^0-9.]/g, '')\" $close_siswa></td></tr>
-                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nisn'], ENT_QUOTES) . "' name='ab' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\" $readonly_non_admin>$nisn_help</td></tr>
+                            <tr><th scope='row'>NISN $lock_icon</th> <td><input type='text' id='input-nisn-edit' data-id-siswa='" . (int)$s['id_siswa'] . "' inputmode='numeric' pattern='[0-9]*' class='form-control' value='" . htmlspecialchars($s['nisn'], ENT_QUOTES) . "' name='ab' autocomplete='off' oninput=\"this.value = this.value.replace(/[^0-9]/g, '')\" $readonly_non_admin><div id='nisn-edit-feedback' style='margin-top:5px; font-size:12px; display:none;'></div>$nisn_help</td></tr>
                             <tr><th scope='row'>Password</th> <td><input type='text' class='form-control' value='$s[password]' name='ac'></td></tr>
                             <tr><th scope='row'>Nama Siswa $lock_icon</th> <td><input type='text' class='form-control' value='$s[nama]' name='ad' $readonly_non_admin></td></tr>
                             <tr><th scope='row'>Kelas $lock_icon_siswa</th> <td><select class='form-control' name='ae' $disabled_siswa_select> 
@@ -2148,6 +2297,15 @@ if ($_GET[act] == '') {
                           var form = document.getElementById('formEditSiswa');
                           if (!form) return;
 
+                          var elNisnEdit = form.querySelector('input[name=\"ab\"]');
+                          var feedbackEditEl = document.getElementById('nisn-edit-feedback');
+                          var submitEditBtn = form.querySelector('button[type=\"submit\"][name=\"update1\"]');
+                          var nisnEditBlocked = false;
+                          var nisnEditBlockedMsg = '';
+                          var nisnEditChecking = false;
+                          var editCheckTimer = null;
+                          var editReqSeq = 0;
+
                           function escHtml(str) {
                             return String(str)
                               .replace(/&/g, '&amp;')
@@ -2157,14 +2315,147 @@ if ($_GET[act] == '') {
                               .replace(/'/g, '&#39;');
                           }
 
+                          function setEditSubmitDisabled(disabled) {
+                            if (submitEditBtn) submitEditBtn.disabled = disabled;
+                          }
+
+                          function setNisnStateEdit(state, htmlMsg, plainMsg) {
+                            if (!elNisnEdit || !feedbackEditEl) return;
+                            if (state === 'error') {
+                              nisnEditBlocked = true;
+                              nisnEditBlockedMsg = plainMsg || 'NISN tersebut sudah ada dan tidak bisa disimpan.';
+                              elNisnEdit.style.borderColor = '#dd4b39';
+                              elNisnEdit.style.boxShadow = 'inset 0 1px 1px rgba(0,0,0,.075), 0 0 6px rgba(221,75,57,.4)';
+                              feedbackEditEl.innerHTML = htmlMsg;
+                              feedbackEditEl.style.display = 'block';
+                              setEditSubmitDisabled(true);
+                            } else if (state === 'checking') {
+                              nisnEditBlocked = false;
+                              nisnEditBlockedMsg = '';
+                              elNisnEdit.style.borderColor = '';
+                              elNisnEdit.style.boxShadow = '';
+                              feedbackEditEl.innerHTML = '<span style=\"color:#666;\"><i class=\"fa fa-spinner fa-spin\"></i> Memeriksa ketersediaan NISN...</span>';
+                              feedbackEditEl.style.display = 'block';
+                              setEditSubmitDisabled(true);
+                            } else if (state === 'ok') {
+                              nisnEditBlocked = false;
+                              nisnEditBlockedMsg = '';
+                              elNisnEdit.style.borderColor = '#00a65a';
+                              elNisnEdit.style.boxShadow = 'none';
+                              feedbackEditEl.innerHTML = '<span style=\"color:#00a65a;\"><i class=\"fa fa-check-circle\"></i> NISN tersedia dan dapat digunakan.</span>';
+                              feedbackEditEl.style.display = 'block';
+                              setEditSubmitDisabled(false);
+                            } else {
+                              nisnEditBlocked = false;
+                              nisnEditBlockedMsg = '';
+                              elNisnEdit.style.borderColor = '';
+                              elNisnEdit.style.boxShadow = '';
+                              feedbackEditEl.innerHTML = '';
+                              feedbackEditEl.style.display = 'none';
+                              setEditSubmitDisabled(false);
+                            }
+                          }
+
+                          function checkNisnEdit(isInitial) {
+                            if (!elNisnEdit || elNisnEdit.readOnly) return;
+                            var oldVal = elNisnEdit.defaultValue.trim();
+                            var newVal = elNisnEdit.value.trim();
+                            var excludeId = elNisnEdit.getAttribute('data-id-siswa') || '0';
+
+                            if (newVal === '') {
+                              nisnEditChecking = false;
+                              editReqSeq++;
+                              if (oldVal !== '') {
+                                setNisnStateEdit('error', '<span style=\"color:#dd4b39; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> NISN tidak boleh kosong.</span>', 'NISN tidak boleh kosong.');
+                              } else {
+                                setNisnStateEdit('idle');
+                              }
+                              return;
+                            }
+
+                            if (/[^0-9]/.test(newVal)) {
+                              nisnEditChecking = false;
+                              editReqSeq++;
+                              setNisnStateEdit('error', '<span style=\"color:#dd4b39; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> NISN hanya boleh berisi angka (0-9).</span>', 'NISN hanya boleh berisi angka (0-9).');
+                              return;
+                            }
+
+                            var currentSeq = ++editReqSeq;
+                            nisnEditChecking = true;
+                            if (!isInitial) {
+                              setNisnStateEdit('checking');
+                            }
+
+                            var xhr = new XMLHttpRequest();
+                            xhr.open('GET', 'application/cek_nisn_duplikat.php?nisn=' + encodeURIComponent(newVal) + '&exclude_id=' + encodeURIComponent(excludeId), true);
+                            xhr.onreadystatechange = function() {
+                              if (xhr.readyState !== 4 || currentSeq !== editReqSeq) return;
+                              nisnEditChecking = false;
+                              if (xhr.status === 200) {
+                                try {
+                                  var res = JSON.parse(xhr.responseText);
+                                  if (res && res.duplicate) {
+                                    var pemilik = res.nama ? res.nama : 'siswa lain';
+                                    var infoKelas = res.kelas ? ' (' + res.kelas + ')' : '';
+                                    var plain = 'NISN ' + newVal + ' sudah ada (digunakan oleh ' + pemilik + infoKelas + ') dan tidak bisa disimpan.';
+                                    var html = '<span style=\"color:#dd4b39; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> NISN tersebut sudah ada (digunakan oleh <b>' + escHtml(pemilik) + '</b>' + escHtml(infoKelas) + ') dan tidak bisa disimpan.</span>';
+                                    setNisnStateEdit('error', html, plain);
+                                  } else if (res && res.error) {
+                                    setNisnStateEdit('idle');
+                                  } else if (newVal !== oldVal) {
+                                    setNisnStateEdit('ok');
+                                  } else {
+                                    setNisnStateEdit('idle');
+                                  }
+                                } catch (err) {
+                                  setNisnStateEdit('idle');
+                                }
+                              } else {
+                                setNisnStateEdit('idle');
+                              }
+                            };
+                            xhr.send();
+                          }
+
+                          if (elNisnEdit && !elNisnEdit.readOnly) {
+                            elNisnEdit.addEventListener('input', function() {
+                              clearTimeout(editCheckTimer);
+                              editCheckTimer = setTimeout(function() { checkNisnEdit(false); }, 250);
+                            });
+                            elNisnEdit.addEventListener('blur', function() {
+                              clearTimeout(editCheckTimer);
+                              checkNisnEdit(false);
+                            });
+                            // Cek saat halaman edit dibuka (jika data lama sudah duplikat)
+                            if (elNisnEdit.value.trim() !== '') {
+                              checkNisnEdit(true);
+                            }
+                          }
+
                           form.addEventListener('submit', function(e) {
                             var elNipd = form.querySelector('input[name=\"aa\"]');
-                            var el = form.querySelector('input[name=\"ab\"]');
+                            var el = elNisnEdit;
                             var elNik = form.querySelector('input[name=\"ba\"]');
                             var nipdVal = elNipd ? elNipd.value.trim() : '';
                             var oldVal = el ? el.defaultValue.trim() : '';
                             var newVal = el ? el.value.trim() : '';
                             var nikVal = elNik ? elNik.value.trim() : '';
+
+                            if (nisnEditChecking) {
+                              e.preventDefault();
+                              return;
+                            }
+
+                            if (nisnEditBlocked) {
+                              e.preventDefault();
+                              if (el) el.focus();
+                              if (typeof Swal !== 'undefined') {
+                                Swal.fire({ icon: 'error', title: 'NISN Sudah Ada!', text: nisnEditBlockedMsg, confirmButtonColor: '#d33' });
+                              } else {
+                                alert(nisnEditBlockedMsg);
+                              }
+                              return;
+                            }
 
                             if (elNipd && !elNipd.readOnly && nipdVal !== '' && /[^0-9.]/.test(nipdVal)) {
                               e.preventDefault();
@@ -2579,6 +2870,8 @@ if ($_GET[act] == '') {
     </div><!-- /.box -->
   </div>
 <?php
+} elseif ($_GET['act'] == 'import_update') {
+  include __DIR__ . '/import_update_siswa_view.php';
 }
 ?>
 
