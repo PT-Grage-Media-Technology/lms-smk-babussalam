@@ -130,21 +130,20 @@ if ($_GET[act] == '') {
       $a = isset($_POST['a' . $ia]) && $_POST['a' . $ia] !== '' ? $_POST['a' . $ia] : 0;
       // var_dump($a);
       // exit;
-      $b = $_POST['b' . $ia];
-      $deskripsi_terendah = $_POST['desk_terendah' . $ia];
+      // $b = $_POST['b' . $ia];
+      // $deskripsi_terendah = $_POST['desk_terendah' . $ia];
       $nisn = $_POST['nisn' . $ia];
-      if ($a != '' or $b != '' or $deskripsi_terendah != '') {
+      if ($a != '') {
         $cek = mysql_num_rows(mysql_query("SELECT * FROM rb_nilai_sas where kodejdwl='$_POST[jdwl]' AND nisn='$nisn'"));
         if ($cek >= '1') {
-          // $query = mysql_query("UPDATE rb_nilai_sas SET nilai='$a',deskripsi='$b', deskripsi_terendah='$deskripsi_terendah',  waktu_input='" . date('Y-m-d H:i:s') . "' where kodejdwl='$_POST[jdwl]' AND nisn='$nisn'");
-          // echo "UPDATE rb_nilai_sas SET nilai='$a',deskripsi='$b', deskripsi_terendah='$deskripsi_terendah',  waktu_input='" . date('Y-m-d H:i:s') . "' where kodejdwl='$_POST[jdwl]' AND nisn='$nisn'";
-          // exit;
-          $sql = "UPDATE rb_nilai_sas SET nilai='$a', deskripsi='$b', deskripsi_terendah='$deskripsi_terendah', waktu_input='" . date('Y-m-d H:i:s') . "' WHERE kodejdwl='$_POST[jdwl]' AND nisn='$nisn'";
+          // $sql = "UPDATE rb_nilai_sas SET nilai='$a', deskripsi='$b', deskripsi_terendah='$deskripsi_terendah', waktu_input='" . date('Y-m-d H:i:s') . "' WHERE kodejdwl='$_POST[jdwl]' AND nisn='$nisn'";
+          $sql = "UPDATE rb_nilai_sas SET nilai='$a', waktu_input='" . date('Y-m-d H:i:s') . "' WHERE kodejdwl='$_POST[jdwl]' AND nisn='$nisn'";
           if (!mysql_query($sql)) {
             die('Query Error: ' . mysql_error());
           }
         } else {
-          $sql = "INSERT INTO rb_nilai_sas VALUES(NULL, '$_POST[jdwl]', '$nisn', '$a', '$b', '$deskripsi_terendah', '" . date('Y-m-d H:i:s') . "')";
+          // $sql = "INSERT INTO rb_nilai_sas VALUES(NULL, '$_POST[jdwl]', '$nisn', '$a', '$b', '$deskripsi_terendah', '" . date('Y-m-d H:i:s') . "')";
+          $sql = "INSERT INTO rb_nilai_sas VALUES(NULL, '$_POST[jdwl]', '$nisn', '$a', '', '', '" . date('Y-m-d H:i:s') . "')";
           if (!mysql_query($sql)) {
             die('Query Error: ' . mysql_error());
           }
@@ -194,8 +193,8 @@ if ($_GET[act] == '') {
                   <th style='border:1px solid #e3e3e3' width='90px' rowspan='2'>NISN</th>
                   <th style='border:1px solid #e3e3e3' width='190px' rowspan='2'>Nama Lengkap</th>
                   <th style='border:1px solid #e3e3e3' colspan='2'><center>Nilai Akhir</center></th>
-                  <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi Tertinggi</center></th>
-                  <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi Terendah</center></th>
+                  <!-- <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi Tertinggi</center></th> -->
+                  <!-- <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi Terendah</center></th> -->
                 </tr>
             
                 <tbody>";
@@ -223,9 +222,16 @@ if ($_GET[act] == '') {
                           ";
 
     //cek apakah ada nilai sas dari quiz 
-    $nilaiQuiz = mysql_fetch_array(mysql_query(
-      "SELECT * FROM rb_nilai_quiz where kodejdwl = '$_GET[jdwl]' AND nisn = '$r[nisn]' AND kategori_quiz = 4 AND id_quiz=$cekQuiz[id_quiz_ujian]"
-    ));
+    $nilaiQuiz = false;
+    if ($cekQuiz && !empty($cekQuiz['id_quiz_ujian'])) {
+      $id_quiz_esc = mysql_real_escape_string($cekQuiz['id_quiz_ujian']);
+      $q_quiz = mysql_query(
+        "SELECT * FROM rb_nilai_quiz where kodejdwl = '$_GET[jdwl]' AND nisn = '$r[nisn]' AND kategori_quiz = 4 AND id_quiz='$id_quiz_esc'"
+      );
+      if ($q_quiz) {
+        $nilaiQuiz = mysql_fetch_array($q_quiz);
+      }
+    }
 
     if ($cekQuiz && $nilaiQuiz) {
       // var_dump($cekQuiz);
@@ -237,6 +243,7 @@ if ($_GET[act] == '') {
     }
     echo "</td>";
 
+    /*
     if ($cekQuiz && $nilaiQuiz) {
       echo "<td align=center colspan='2'><textarea type='text' name='b" . $no . "' value='' style='width:350px; text-align:center; padding:20px' placeholder='-' colspan='2'>11</textarea></td>";
       echo "<td align=center colspan='2'><textarea type='text' name='desk_terendah" . $no . "' value='' style='width:350px; text-align:center; padding:20px' placeholder='-' colspan='2'>11</textarea></td>";
@@ -246,6 +253,7 @@ if ($_GET[act] == '') {
       echo "<td align=center colspan='2'><textarea type='text' name='desk_terendah" . $no . "' value='$n[deskripsi_terendah]' style='width:350px; text-align:center; padding:20px' placeholder='-' colspan='2'>$n[deskripsi_terendah]</textarea></td>";
 
     }
+    */
     echo "</tr>";
     $no++;
   }

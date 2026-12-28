@@ -50,6 +50,7 @@
       </ul>
     </li>
     <li><a href="index.php?view=rekap_absen_pertemuan"><i class="fa fa-list" aria-hidden="true"></i> <span>Rekap Absensi Pertemuan Guru</span></a></li>
+    <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'rekap_absen_guru_sesi') ? 'active' : ''; ?>"><a href="index.php?view=rekap_absen_guru_sesi"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> <span>Rekap Absen Guru per Sesi</span></a></li>
     <li><a href="index.php?view=rekapguru"><i class="fa fa-list" aria-hidden="true"></i> <span>Rekap Absensi Guru</span></a></li>
 
     <li><a href="index.php?view=rekapkinerjaguru"><i class="fa fa-bar-chart" aria-hidden="true"></i> <span>Rekap Kinerja Guru</span></a></li>

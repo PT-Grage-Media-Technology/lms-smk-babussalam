@@ -519,6 +519,11 @@ if (isset($_SESSION['id'])) {
             echo "<div class='row'>";
             include "application/rekap_absen_guru_pertemuan.php";
             echo "</div>";
+          } elseif ($_GET[view] == 'rekap_absen_guru_sesi') {
+            cek_session_adminkhusus();
+            echo "<div class='row'>";
+            include "application/rekap_absen_guru_sesi.php";
+            echo "</div>";
           } elseif ($_GET[view] == 'download_foto_kegiatan') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
@@ -644,6 +649,10 @@ if (isset($_SESSION['id'])) {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport_cetak.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'rankingsiswa') {
+            echo "<div class='row'>";
+            include "application/raport_ranking.php";
             echo "</div>";
           } elseif ($_GET[view] == 'raport_arsip') {
             // cek_session_admin();
