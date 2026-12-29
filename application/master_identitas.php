@@ -90,6 +90,8 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                     provinsi = '".mysql_real_escape_string($_POST['j'])."',
                     website = '".mysql_real_escape_string($_POST['k'])."',
                     email = '".mysql_real_escape_string($_POST['l'])."',
+                    ketua_panitia_pkl = '".mysql_real_escape_string(isset($_POST['ketua_panitia_pkl']) ? trim($_POST['ketua_panitia_pkl']) : '')."',
+                    waka_hubungan_industri = '".mysql_real_escape_string(isset($_POST['waka_hubungan_industri']) ? trim($_POST['waka_hubungan_industri']) : '')."',
                     latitude = '".mysql_real_escape_string($_POST['latitude'])."',
                     longitude = '".mysql_real_escape_string($_POST['longitude'])."',
                     radius = '".intval($_POST['radius'])."'
@@ -136,6 +138,8 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                       <tr><th>Provinsi</th><td><input type='text' class='form-control' name='j' value='$s[provinsi]'></td></tr>
                       <tr><th>Website</th><td><input type='text' class='form-control' name='k' value='$s[website]'></td></tr>
                       <tr><th>Email</th><td><input type='text' class='form-control' name='l' value='$s[email]'></td></tr>
+                      <tr><th>Ketua Panitia PKL</th><td><input type='text' class='form-control' name='ketua_panitia_pkl' value='".htmlspecialchars(isset($s['ketua_panitia_pkl']) ? $s['ketua_panitia_pkl'] : '', ENT_QUOTES)."' placeholder='Masukkan nama Ketua Panitia PKL'></td></tr>
+                      <tr><th>Wakil Kepala Hubungan Industri</th><td><input type='text' class='form-control' name='waka_hubungan_industri' value='".htmlspecialchars(isset($s['waka_hubungan_industri']) ? $s['waka_hubungan_industri'] : '', ENT_QUOTES)."' placeholder='Masukkan nama Wakil Kepala Hubungan Industri'></td></tr>
                       <tr>
                         <th>Pilih Lokasi di Peta</th>
                         <td>

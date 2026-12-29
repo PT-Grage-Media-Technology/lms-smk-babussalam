@@ -194,16 +194,21 @@ if ($checkCols) {
 $checkIdenCols = mysql_query("DESCRIBE rb_identitas_sekolah", $conn);
 if ($checkIdenCols) {
     $has_lat = false; $has_lng = false; $has_rad = false; $has_jam_masuk = false;
+    $has_ketua_pkl = false; $has_waka_hubin = false;
     while ($col = mysql_fetch_assoc($checkIdenCols)) {
         if ($col['Field'] == 'latitude') $has_lat = true;
         if ($col['Field'] == 'longitude') $has_lng = true;
         if ($col['Field'] == 'radius') $has_rad = true;
         if ($col['Field'] == 'jam_masuk') $has_jam_masuk = true;
+        if ($col['Field'] == 'ketua_panitia_pkl') $has_ketua_pkl = true;
+        if ($col['Field'] == 'waka_hubungan_industri') $has_waka_hubin = true;
     }
     if (!$has_lat) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN latitude VARCHAR(50) NULL DEFAULT NULL;", $conn);
     if (!$has_lng) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN longitude VARCHAR(50) NULL DEFAULT NULL;", $conn);
     if (!$has_rad) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN radius INT(11) NULL DEFAULT 100;", $conn);
     if (!$has_jam_masuk) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN jam_masuk TIME NULL DEFAULT '07:00:00';", $conn);
+    if (!$has_ketua_pkl) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN ketua_panitia_pkl VARCHAR(255) NULL DEFAULT NULL;", $conn);
+    if (!$has_waka_hubin) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN waka_hubungan_industri VARCHAR(255) NULL DEFAULT NULL;", $conn);
 }
 
 // Migration for Absensi Kehadiran Guru: absensi_kehadiran_guru
