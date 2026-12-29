@@ -291,6 +291,11 @@ if (isset($_SESSION['id'])) {
             echo "<div class='row'>";
             include "application/absensi_kegiatan_siswa.php";
             echo "</div>";
+          } elseif ($_GET[view] == 'absensi_kehadiran_guru') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_kehadiran_guru.php";
+            echo "</div>";
           } elseif ($_GET[view] == 'psbmenu') {
             cek_session_admin();
             echo "<div class='row'>";
@@ -361,6 +366,26 @@ if (isset($_SESSION['id'])) {
           } elseif ($_GET[view] == 'rekapkinerjaguru') {
             echo "<div class='row'>";
             include "application/rekap_kinerja_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_kokurikuler') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/master_kokurikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'master_rubrik_kokurikuler') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/master_rubrik_kokurikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'nilai_kokurikuler') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/nilai_kokurikuler.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'absensi_kokurikuler') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/absensi_kokurikuler.php";
             echo "</div>";
           } elseif ($_GET[view] == 'wakilkepala') {
             cek_session_admin();
@@ -555,6 +580,11 @@ if (isset($_SESSION['id'])) {
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/refleksi_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'refleksi_teman_sejawat') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/refleksi_teman_sejawat.php";
             echo "</div>";
           } elseif ($_GET[view] == 'industrimitra') {
             $_SESSION['is_kurikulum'];
@@ -1047,6 +1077,13 @@ if (isset($_SESSION['id'])) {
         });
 
         // -------------------------------------------------------
+        // Tutup modal loading SweetAlert jika halaman dipulihkan dari bfcache (tombol Back)
+        window.addEventListener('pageshow', function(e) {
+          if (e.persisted && typeof Swal !== 'undefined') {
+            Swal.close();
+          }
+        });
+
         // 2. KONFIRMASI HAPUS (tombol dengan class btn-delete)
         // -------------------------------------------------------
         document.addEventListener('click', function(e) {
@@ -1332,6 +1369,81 @@ if (isset($_SESSION['id'])) {
     // Automatic Geolocation popup on login disabled - converted to manual button click on Agenda Kegiatan Guru page.
     ?>
     <!-- ===== END GEOLOCATION AGENDA CHECK ===== -->
+
+    <?php
+    // Popup notifikasi berderet ke bawah (maks. 5 refleksi terbaru) saat guru login
+    if (
+      isset($_SESSION['level']) && $_SESSION['level'] == 'guru' &&
+      !empty($_SESSION['id']) &&
+      empty($_SESSION['refleksi_popup_shown'])
+    ) {
+      $nip_pop_esc = mysql_real_escape_string($_SESSION['id']);
+      $q_pop_ptk2 = mysql_query("SELECT nip FROM rb_guru WHERE nip = '$nip_pop_esc' AND id_jenis_ptk = '2' LIMIT 1");
+      if ($q_pop_ptk2 && mysql_num_rows($q_pop_ptk2) > 0) {
+        $q_pop_cnt = mysql_query("SELECT COUNT(*) as jml FROM rb_refleksi_teman_sejawat WHERE nip_dinilai = '$nip_pop_esc' AND is_read = 0");
+        $jml_pop_ref = 0;
+        if ($q_pop_cnt) {
+          $r_pop_cnt = mysql_fetch_assoc($q_pop_cnt);
+          $jml_pop_ref = intval($r_pop_cnt['jml']);
+        }
+        if ($jml_pop_ref > 0) {
+          $q_pop_list = mysql_query("SELECT r.*, g.nama_guru AS nama_penilai, g.foto AS foto_penilai
+                                     FROM rb_refleksi_teman_sejawat r
+                                     LEFT JOIN rb_guru g ON r.nip_penilai = g.nip
+                                     WHERE r.nip_dinilai = '$nip_pop_esc' AND r.is_read = 0
+                                     ORDER BY r.created_at DESC, r.id_refleksi DESC
+                                     LIMIT 5");
+          if ($q_pop_list && mysql_num_rows($q_pop_list) > 0) {
+            $_SESSION['refleksi_popup_shown'] = true;
+            $items_html = '';
+            while ($pr = mysql_fetch_assoc($q_pop_list)) {
+              $p_nama = !empty($pr['nama_penilai']) ? $pr['nama_penilai'] : $pr['nip_penilai'];
+              $p_foto = (isset($pr['foto_penilai']) && trim($pr['foto_penilai']) != '')
+                ? 'foto_pegawai/' . $pr['foto_penilai']
+                : 'foto_siswa/no-image.jpg';
+              $p_snip = trim(preg_replace('/\s+/', ' ', strip_tags($pr['catatan'])));
+              if (strlen($p_snip) > 80) $p_snip = substr($p_snip, 0, 80) . '...';
+              $items_html .= "<a href='index.php?view=refleksi_teman_sejawat&tab=diterima' style='display:flex; align-items:flex-start; gap:10px; background:#fff; border-left:4px solid #1e3c72; border-radius:8px; padding:10px 12px; box-shadow:0 4px 14px rgba(0,0,0,0.16); text-decoration:none; color:#333;'>
+                <img src='" . htmlspecialchars($p_foto, ENT_QUOTES) . "' alt='Foto' style='width:40px; height:40px; border-radius:50%; object-fit:cover; flex-shrink:0; border:1px solid #ddd;'>
+                <div style='flex:1; min-width:0;'>
+                  <div style='font-size:13px; font-weight:700; color:#1e3c72; line-height:1.25;'>" . htmlspecialchars($p_nama) . "</div>
+                  <div style='font-size:12px; color:#555; margin-top:3px; line-height:1.35;'>" . htmlspecialchars($p_snip) . "</div>
+                  <div style='font-size:10px; color:#888; margin-top:3px;'>" . htmlspecialchars($pr['nilai_penilaian']) . " &bull; Refleksi Teman Sejawat</div>
+                </div>
+              </a>";
+            }
+            $sisa_info = ($jml_pop_ref > 5)
+              ? "<div style='text-align:right; font-size:11px; color:#fff; background:rgba(30,60,114,0.92); padding:4px 10px; border-radius:6px;'><a href='index.php?view=refleksi_teman_sejawat&tab=diterima' style='color:#ffd700; font-weight:600;'>+ " . ($jml_pop_ref - 5) . " refleksi lainnya &rarr; Lihat semua</a></div>"
+              : "";
+            echo "<div id='refleksi-toast-stack' style='position:fixed; top:62px; right:16px; z-index:99999; width:330px; max-width:calc(100vw - 32px); display:flex; flex-direction:column; gap:8px;'>
+              <div style='display:flex; justify-content:space-between; align-items:center; background:#1e3c72; color:#fff; padding:6px 10px; border-radius:8px; box-shadow:0 3px 10px rgba(0,0,0,0.2); font-size:12px;'>
+                <span><i class='fa fa-bell'></i> <b>{$jml_pop_ref}</b> Refleksi Baru Masuk</span>
+                <button type='button' id='close-refleksi-stack' style='background:none; border:none; color:#fff; font-size:16px; line-height:1; cursor:pointer; padding:0 4px;'>&times;</button>
+              </div>
+              {$items_html}
+              {$sisa_info}
+            </div>
+            <script>
+              (function() {
+                var box = document.getElementById('refleksi-toast-stack');
+                if (!box) return;
+                var btn = document.getElementById('close-refleksi-stack');
+                var hideBox = function() {
+                  box.style.transition = 'opacity 0.4s ease';
+                  box.style.opacity = '0';
+                  setTimeout(function() { if (box.parentNode) box.parentNode.removeChild(box); }, 420);
+                };
+                if (btn) btn.addEventListener('click', hideBox);
+                var timer = setTimeout(hideBox, 8000);
+                box.addEventListener('mouseenter', function() { clearTimeout(timer); });
+                box.addEventListener('mouseleave', function() { timer = setTimeout(hideBox, 4000); });
+              })();
+            </script>";
+          }
+        }
+      }
+    }
+    ?>
 
   </body>
 

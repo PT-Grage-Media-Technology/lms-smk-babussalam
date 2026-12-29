@@ -58,6 +58,27 @@
       echo "<li class='$activeDashboard'><a href='index.php'><i class='fa fa-dashboard'></i> <span>Dashboard</span></a></li>";
     }
 
+    // Menu Khusus Absensi Kehadiran Guru (disembunyikan sementara)
+    // $activeAbsenKehadiranGuru = ($_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : '';
+    // echo "<li class='$activeAbsenKehadiranGuru'><a href='index.php?view=absensi_kehadiran_guru'><i class='fa fa-map-marker'></i> <span>Absensi Kehadiran Guru</span></a></li>";
+
+    // Menu Refleksi Teman Sejawat (khusus id_jenis_ptk = '2')
+    $nip_ptk2_esc = mysql_real_escape_string($_SESSION['id']);
+    $q_cek_ptk2 = mysql_query("SELECT nip FROM rb_guru WHERE nip = '$nip_ptk2_esc' AND id_jenis_ptk = '2' LIMIT 1");
+    if ($q_cek_ptk2 && mysql_num_rows($q_cek_ptk2) > 0) {
+      $activeRefleksiTS = ($_GET['view'] == 'refleksi_teman_sejawat') ? 'active' : '';
+      $jml_notif_sidebar = 0;
+      $q_cnt_sb = mysql_query("SELECT COUNT(*) as jml FROM rb_refleksi_teman_sejawat WHERE nip_dinilai = '$nip_ptk2_esc' AND is_read = 0");
+      if ($q_cnt_sb) {
+        $r_cnt_sb = mysql_fetch_assoc($q_cnt_sb);
+        $jml_notif_sidebar = intval($r_cnt_sb['jml']);
+      }
+      $badge_sidebar = ($jml_notif_sidebar > 0)
+        ? "<span class='pull-right-container'><span class='label label-danger pull-right' style='border-radius:10px; font-size:10px; padding:2px 6px;'>{$jml_notif_sidebar}</span></span>"
+        : "";
+      echo "<li class='$activeRefleksiTS'><a href='index.php?view=refleksi_teman_sejawat'><i class='fa fa-comments'></i> <span>Refleksi Teman Sejawat</span>{$badge_sidebar}</a></li>";
+    }
+
     // Menu Absensi Kegiatan Siswa (muncul saat guru terpilih dalam agenda kegiatan guru)
     $idGuruSess = mysql_real_escape_string($_SESSION['id']);
     $q_cek_agenda_guru = mysql_query("SELECT a.id_agenda 
@@ -161,6 +182,26 @@
         <ul class='treeview-menu'>
           <li class='$activeAbsensi'><a href='index.php?view=absensiguru'><i class='fa fa-circle-o'></i> Absensi Guru</a></li>
           <li class='$activeAgenda'><a href='index.php?view=absensiguru&act=agenda'><i class='fa fa-circle-o'></i> Agenda Piket</a></li>
+        </ul>
+      </li>";
+    }
+
+    // Menu Kokurikuler (muncul jika guru ditunjuk sebagai koordinator kokurikuler)
+    $idKoorEsc = mysql_real_escape_string($_SESSION['id']);
+    $q_cek_koor = mysql_query("SELECT id_kokurikuler FROM rb_kokurikuler WHERE nip_koordinator = '$idKoorEsc' LIMIT 1");
+    if ($q_cek_koor && mysql_num_rows($q_cek_koor) > 0) {
+      $activeKokuTree = in_array($_GET['view'], array('master_kokurikuler', 'master_rubrik_kokurikuler', 'absensi_kokurikuler', 'nilai_kokurikuler')) ? 'active' : '';
+      $activeKokuList = ($_GET['view'] == 'master_kokurikuler') ? 'active' : '';
+      $activeKokuRub = ($_GET['view'] == 'master_rubrik_kokurikuler') ? 'active' : '';
+      $activeKokuAbs = ($_GET['view'] == 'absensi_kokurikuler') ? 'active' : '';
+      $activeKokuNil = ($_GET['view'] == 'nilai_kokurikuler') ? 'active' : '';
+      echo "<li class='treeview $activeKokuTree'>
+        <a href='#'><i class='fa fa-puzzle-piece'></i> <span>Kokurikuler</span><i class='fa fa-angle-left pull-right'></i></a>
+        <ul class='treeview-menu'>
+          <li class='$activeKokuList'><a href='index.php?view=master_kokurikuler'><i class='fa fa-circle-o'></i> Kegiatan Kokurikuler</a></li>
+          <li class='$activeKokuRub'><a href='index.php?view=master_rubrik_kokurikuler'><i class='fa fa-circle-o'></i> Acuan Rubrik Penilaian</a></li>
+          <li class='$activeKokuAbs'><a href='index.php?view=absensi_kokurikuler'><i class='fa fa-circle-o'></i> Absensi Kokurikuler</a></li>
+          <li class='$activeKokuNil'><a href='index.php?view=nilai_kokurikuler'><i class='fa fa-circle-o'></i> Input Nilai Kokurikuler</a></li>
         </ul>
       </li>";
     }

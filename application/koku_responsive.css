@@ -1,0 +1,168 @@
+/* Responsive Card Layout untuk seluruh tabel modul Kokurikuler pada layar HP (<= 767px) */
+@media (max-width: 767px) {
+    /* Kunci halaman agar solid dan tidak bisa digeser kanan-kiri di HP */
+    html,
+    body {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        overscroll-behavior-x: none;
+        touch-action: pan-y;
+    }
+
+    .wrapper,
+    .content-wrapper,
+    .content,
+    .content > .row,
+    .box,
+    .box-body,
+    .panel,
+    .panel-body {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    .koku-mobile-cards,
+    .koku-mobile-cards.table-responsive,
+    .koku-table-wrap {
+        overflow-x: hidden !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    table.koku-card-table,
+    table.koku-card-table thead,
+    table.koku-card-table tbody,
+    table.koku-card-table th,
+    table.koku-card-table td,
+    table.koku-card-table tr {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+
+    table.koku-card-table {
+        border: 0 !important;
+        background: transparent !important;
+        min-width: 0 !important;
+    }
+
+    table.koku-card-table thead {
+        display: none !important;
+    }
+
+    table.koku-card-table tbody tr {
+        background: #ffffff;
+        border: 1px solid #d7dee8;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    table.koku-card-table tbody td {
+        border: 0 !important;
+        border-bottom: 1px dashed #e5e7eb !important;
+        padding: 6px 0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+
+    table.koku-card-table tbody td:last-child {
+        border-bottom: 0 !important;
+        padding-bottom: 2px !important;
+    }
+
+    table.koku-card-table tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 3px;
+    }
+
+    table.koku-card-table tbody td.koku-td-no {
+        font-weight: 700;
+        color: #1e3c72;
+        padding-top: 0 !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    table.koku-card-table tbody td.koku-td-no::before {
+        margin-bottom: 0;
+    }
+
+    table.koku-card-table tbody td .form-control,
+    table.koku-card-table tbody td textarea,
+    table.koku-card-table tbody td select,
+    table.koku-card-table tbody td .ts-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Reset min-width dari tabel editor rubrik di layar HP */
+    #tabel-rubrik-koku,
+    .rubrik-acuan-table,
+    #tabel-nilai-koku,
+    #tabel-absen-koku {
+        min-width: 0 !important;
+    }
+
+    /* Rapikan hero & footer pada semua halaman kokurikuler */
+    .koku-hero,
+    .rubrik-hero,
+    .nilai-koku-hero,
+    .abs-koku-hero {
+        padding: 16px !important;
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .koku-hero h3,
+    .rubrik-hero h3,
+    .nilai-koku-hero h3,
+    .abs-koku-hero h3 {
+        font-size: 18px !important;
+    }
+
+    .koku-hero > div:last-child,
+    .rubrik-hero > div:last-child,
+    .nilai-koku-hero > div:last-child,
+    .abs-koku-hero > div:last-child {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .koku-hero > div:last-child .btn,
+    .rubrik-hero > div:last-child .btn,
+    .nilai-koku-hero > div:last-child .btn,
+    .abs-koku-hero > div:last-child .btn {
+        flex: 1 1 auto;
+        margin-right: 0 !important;
+        text-align: center;
+    }
+
+    /* DataTables wrapper rapi di HP */
+    .dataTables_wrapper .dataTables_filter input {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-top: 4px;
+    }
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter {
+        text-align: left !important;
+        margin-bottom: 8px;
+    }
+}

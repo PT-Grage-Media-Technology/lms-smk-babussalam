@@ -45,7 +45,75 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
         <tr>   <td>Alamat</td>                <td> : $iden[alamat_sekolah] </td>         <td>Tahun Ajaran </td> <td>: $t[keterangan]</td></tr>
       </table><br>";
 
-  echo "<b>C. Ekstrakurikuler</b>
+  $q_tahun_koku = mysql_real_escape_string(isset($_GET['tahun']) ? $_GET['tahun'] : '');
+  $q_nisn_koku  = mysql_real_escape_string(isset($_GET['id']) ? $_GET['id'] : '');
+  $q_kelas_koku = mysql_real_escape_string(isset($_GET['kelas']) ? $_GET['kelas'] : '');
+
+  echo "<b>C. Kokurikuler</b>
+      <table id='tablemodul1' width=100% border=1>
+          <tr>
+            <th>Deskripsi</th>
+          </tr>";
+
+  $q_koku_raport = "SELECT k.id_kokurikuler, k.nama_kegiatan, a.nama_aspek, n.predikat, n.deskripsi
+                    FROM rb_kokurikuler_nilai n
+                    JOIN rb_kokurikuler k ON n.id_kokurikuler = k.id_kokurikuler
+                    JOIN rb_kokurikuler_aspek a ON n.id_aspek = a.id_aspek
+                    WHERE n.nisn = '$q_nisn_koku'
+                      AND k.kode_kelas = '$q_kelas_koku'
+                      AND (k.id_tahun_akademik = '$q_tahun_koku' OR k.id_tahun_akademik IS NULL OR k.id_tahun_akademik = '')
+                    ORDER BY k.id_kokurikuler ASC, a.urutan ASC, a.id_aspek ASC";
+  $res_koku = mysql_query($q_koku_raport);
+  $koku_grouped = array();
+  if ($res_koku && mysql_num_rows($res_koku) > 0) {
+    while ($kr = mysql_fetch_array($res_koku)) {
+      $idk_grp = $kr['id_kokurikuler'];
+      if (!isset($koku_grouped[$idk_grp])) {
+        $koku_grouped[$idk_grp] = array(
+          'nama_kegiatan' => $kr['nama_kegiatan'],
+          'items' => array()
+        );
+      }
+      $koku_grouped[$idk_grp]['items'][] = array(
+        'nama_aspek' => trim($kr['nama_aspek']),
+        'predikat'   => trim($kr['predikat']),
+        'deskripsi'  => trim($kr['deskripsi'])
+      );
+    }
+  }
+
+  if (!empty($koku_grouped)) {
+    foreach ($koku_grouped as $kg) {
+      $items_k = $kg['items'];
+      $jml_item = count($items_k);
+
+      if ($jml_item === 1) {
+        $desk_k = nl2br(htmlspecialchars($items_k[0]['deskripsi']));
+      } else {
+        $kalimat_list = array();
+        foreach ($items_k as $it) {
+          $desk_clean = rtrim($it['deskripsi'], ". \t\n\r");
+          if ($desk_clean !== '') {
+            $kalimat_list[] = "Pada aspek " . $it['nama_aspek'] . " (" . $it['predikat'] . "), " . $desk_clean . ".";
+          } else {
+            $kalimat_list[] = "Pada aspek " . $it['nama_aspek'] . " memperoleh predikat " . $it['predikat'] . ".";
+          }
+        }
+        $desk_k = htmlspecialchars(implode(' ', $kalimat_list));
+      }
+
+      echo "<tr>
+              <td style='text-align:justify;'>$desk_k</td>
+            </tr>";
+    }
+  } else {
+    echo "<tr>
+            <td align='center'>-</td>
+          </tr>";
+  }
+  echo "</table><br/>";
+
+  echo "<b>D. Ekstrakurikuler</b>
       <table id='tablemodul1' width=100% border=1>
           <tr>
             <th width='40px'>No</th>
@@ -114,7 +182,7 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
 
 
 
-  echo "<b>D. Ketidakhadiran</b>
+  echo "<b>E. Ketidakhadiran</b>
       <table id='tablemodul1' width=85% border=1>
         <tr><td width='70%'>Sakit</td>  <td width='30px' align=center>{$rekapAbsen['sakit']}</td> <td align=center>Hari</td> </tr>
         <tr><td>Izin</td>               <td align=center>{$rekapAbsen['izin']}</td> <td align=center>Hari</td> </tr>

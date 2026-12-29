@@ -38,7 +38,7 @@
       </ul>
     </li>
     <li
-      class="treeview <?php echo ($_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'rekapguru' || $_GET['view'] == 'jadwalgurupiket') ? 'active' : ''; ?>">
+      class="treeview <?php echo ($_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'rekapguru' || $_GET['view'] == 'jadwalgurupiket' || $_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : ''; ?>">
       <a href="#"><i class="fa fa-th-large"></i> <span>Data Absensi</span><i
           class="fa fa-angle-left pull-right"></i></a>
       <ul class="treeview-menu">
@@ -50,6 +50,7 @@
         </li>
         <li><a href="index.php?view=rekapguru"><i class="fa fa-address-book-o"></i> <span>Rekap Absensi Guru</span></a>
         </li>
+        <!-- Disembunyikan sementara: <li class="<?php echo ($_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : ''; ?>"><a href="index.php?view=absensi_kehadiran_guru"><i class="fa fa-map-marker"></i> <span>Absensi Kehadiran Guru</span></a></li> -->
         <li><a href="index.php?view=jadwalgurupiket"><i class="fa fa-tags"></i><span>Jadwal Guru Piket</span></a></li>
 
 

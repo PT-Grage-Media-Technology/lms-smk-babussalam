@@ -49,6 +49,7 @@
         </li>
       </ul>
     </li>
+    <!-- Disembunyikan sementara: <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : ''; ?>"><a href="index.php?view=absensi_kehadiran_guru"><i class="fa fa-map-marker" aria-hidden="true"></i> <span>Absensi Kehadiran Guru</span></a></li> -->
     <li><a href="index.php?view=rekap_absen_pertemuan"><i class="fa fa-list" aria-hidden="true"></i> <span>Rekap Absensi Pertemuan Guru</span></a></li>
     <li><a href="index.php?view=rekapguru"><i class="fa fa-list" aria-hidden="true"></i> <span>Rekap Absensi Guru</span></a></li>
 
@@ -59,6 +60,28 @@
     <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'agenda_kegiatan_guru') ? 'active' : ''; ?>"><a href="index.php?view=agenda_kegiatan_guru"><i class="fa fa-calendar"></i> <span>Agenda Kegiatan Guru</span></a></li>
     <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'absensi_kegiatan_siswa') ? 'active' : ''; ?>"><a href="index.php?view=absensi_kegiatan_siswa"><i class="fa fa-calendar-check-o"></i> <span>Agenda Kegiatan</span></a></li>
     <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'download_foto_kegiatan') ? 'active' : ''; ?>"><a href="index.php?view=download_foto_kegiatan"><i class="fa fa-camera"></i> <span>Foto Kegiatan Guru</span></a></li>
+    <?php $is_kokurikuler = (isset($_GET['view']) && in_array($_GET['view'], array('master_kokurikuler', 'master_rubrik_kokurikuler', 'absensi_kokurikuler', 'nilai_kokurikuler'))); ?>
+    <li class="treeview <?php echo $is_kokurikuler ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-puzzle-piece" aria-hidden="true"></i>
+        <span>Kokurikuler</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'master_kokurikuler') ? 'active' : ''; ?>">
+          <a href="index.php?view=master_kokurikuler"><i class="fa fa-circle-o"></i> Data Master Kokurikuler</a>
+        </li>
+        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'master_rubrik_kokurikuler') ? 'active' : ''; ?>">
+          <a href="index.php?view=master_rubrik_kokurikuler"><i class="fa fa-circle-o"></i> Master Rubrik Penilaian</a>
+        </li>
+        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'absensi_kokurikuler') ? 'active' : ''; ?>">
+          <a href="index.php?view=absensi_kokurikuler"><i class="fa fa-circle-o"></i> Absensi Kokurikuler</a>
+        </li>
+        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'nilai_kokurikuler') ? 'active' : ''; ?>">
+          <a href="index.php?view=nilai_kokurikuler"><i class="fa fa-circle-o"></i> Nilai Kokurikuler</a>
+        </li>
+      </ul>
+    </li>
     <li><a href="index.php?view=master_kelompok_pkl"><i class="fa fa-clipboard"></i> <span>Master Kelompok PKL</span></a></li>
     <li><a href="index.php?view=master_mapel_pkl"><i class="glyphicon glyphicon-book"></i> <span>Master Mata Pelajaran PKL</span></a></li>
     <li><a href="index.php?view=industrimitra"><i class="fa fa-building" aria-hidden="true"></i><span>Industri Mitra</span></a></li>

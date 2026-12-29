@@ -71,12 +71,13 @@
       </ul>
     </li> -->
 
-    <li class="treeview <?php echo ($_GET['view'] == 'absensiswa' || $_GET['view'] == 'rekapabsensiswa') ? 'active' : ''; ?>">
+    <li class="treeview <?php echo ($_GET['view'] == 'absensiswa' || $_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : ''; ?>">
       <a href="#"><i class="fa fa-th-large"></i> <span>Data Absensi</span><i class="fa fa-angle-left pull-right"></i></a>
       <ul class="treeview-menu">
         <!-- Menghapus kelas 'active' dari elemen <li> -->
         <!-- <li><a href="index.php?view=absensiswa"><i class="fa fa-circle-o"></i> Absensi Siswa</a></li> -->
         <li><a href="index.php?view=rekapabsensiswa"><i class="fa fa-circle-o"></i> Rekap Absensi Siswa</a></li>
+        <!-- Disembunyikan sementara: <li class="<?php echo ($_GET['view'] == 'absensi_kehadiran_guru') ? 'active' : ''; ?>"><a href="index.php?view=absensi_kehadiran_guru"><i class="fa fa-circle-o"></i> Absensi Kehadiran Guru</a></li> -->
       </ul>
     </li>
 

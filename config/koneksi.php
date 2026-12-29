@@ -192,15 +192,180 @@ if ($checkCols) {
 // Migration for Geolocation: rb_identitas_sekolah
 $checkIdenCols = mysql_query("DESCRIBE rb_identitas_sekolah", $conn);
 if ($checkIdenCols) {
-    $has_lat = false; $has_lng = false; $has_rad = false;
+    $has_lat = false; $has_lng = false; $has_rad = false; $has_jam_masuk = false;
     while ($col = mysql_fetch_assoc($checkIdenCols)) {
         if ($col['Field'] == 'latitude') $has_lat = true;
         if ($col['Field'] == 'longitude') $has_lng = true;
         if ($col['Field'] == 'radius') $has_rad = true;
+        if ($col['Field'] == 'jam_masuk') $has_jam_masuk = true;
     }
     if (!$has_lat) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN latitude VARCHAR(50) NULL DEFAULT NULL;", $conn);
     if (!$has_lng) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN longitude VARCHAR(50) NULL DEFAULT NULL;", $conn);
     if (!$has_rad) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN radius INT(11) NULL DEFAULT 100;", $conn);
+    if (!$has_jam_masuk) mysql_query("ALTER TABLE rb_identitas_sekolah ADD COLUMN jam_masuk TIME NULL DEFAULT '07:00:00';", $conn);
+}
+
+// Migration for Absensi Kehadiran Guru: absensi_kehadiran_guru
+$checkAbsenKehadiranGuru = mysql_query("SHOW TABLES LIKE 'absensi_kehadiran_guru'", $conn);
+if ($checkAbsenKehadiranGuru && mysql_num_rows($checkAbsenKehadiranGuru) == 0) {
+    mysql_query("CREATE TABLE `absensi_kehadiran_guru` (
+      `id` int(11) NOT NULL AUTO_INCREMENT,
+      `nip` varchar(30) NOT NULL,
+      `nama_guru` varchar(150) NOT NULL,
+      `tahun_akademik` varchar(50) NOT NULL,
+      `tanggal` date NOT NULL,
+      `lokasi` varchar(100) NOT NULL,
+      `jam_masuk` time NOT NULL,
+      `kode_kehadiran` varchar(10) NOT NULL DEFAULT 'H',
+      `keterangan` text NULL DEFAULT NULL,
+      `lampiran` varchar(255) NULL DEFAULT NULL,
+      `created_At` datetime NOT NULL,
+      `updated_At` datetime DEFAULT NULL,
+      PRIMARY KEY (`id`),
+      KEY `idx_nip_tanggal` (`nip`, `tanggal`),
+      KEY `idx_tahun_akademik` (`tahun_akademik`),
+      KEY `idx_tanggal` (`tanggal`),
+      KEY `idx_kode_kehadiran` (`kode_kehadiran`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+} else {
+    $checkAbsenKCols = mysql_query("DESCRIBE absensi_kehadiran_guru", $conn);
+    if ($checkAbsenKCols) {
+        $has_kode = false; $has_ket = false; $has_lamp = false;
+        while ($col = mysql_fetch_assoc($checkAbsenKCols)) {
+            if ($col['Field'] == 'kode_kehadiran') $has_kode = true;
+            if ($col['Field'] == 'keterangan') $has_ket = true;
+            if ($col['Field'] == 'lampiran') $has_lamp = true;
+        }
+        if (!$has_kode) mysql_query("ALTER TABLE absensi_kehadiran_guru ADD COLUMN kode_kehadiran VARCHAR(10) NOT NULL DEFAULT 'H' AFTER jam_masuk;", $conn);
+        if (!$has_ket) mysql_query("ALTER TABLE absensi_kehadiran_guru ADD COLUMN keterangan TEXT NULL DEFAULT NULL AFTER kode_kehadiran;", $conn);
+        if (!$has_lamp) mysql_query("ALTER TABLE absensi_kehadiran_guru ADD COLUMN lampiran VARCHAR(255) NULL DEFAULT NULL AFTER keterangan;", $conn);
+    }
+}
+
+// Migration for Refleksi Teman Sejawat: rb_refleksi_teman_sejawat
+$checkRefleksiTS = mysql_query("SHOW TABLES LIKE 'rb_refleksi_teman_sejawat'", $conn);
+if ($checkRefleksiTS && mysql_num_rows($checkRefleksiTS) == 0) {
+    mysql_query("CREATE TABLE `rb_refleksi_teman_sejawat` (
+      `id_refleksi` int(11) NOT NULL AUTO_INCREMENT,
+      `nip_penilai` varchar(30) NOT NULL,
+      `nip_dinilai` varchar(30) NOT NULL,
+      `id_tahun_akademik` varchar(20) NOT NULL,
+      `tanggal` date NOT NULL,
+      `nilai_penilaian` varchar(50) NOT NULL DEFAULT 'Baik',
+      `catatan` text NOT NULL,
+      `is_read` tinyint(1) NOT NULL DEFAULT 0,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_refleksi`),
+      KEY `idx_nip_penilai` (`nip_penilai`),
+      KEY `idx_nip_dinilai_read` (`nip_dinilai`, `is_read`),
+      KEY `idx_tahun_akademik` (`id_tahun_akademik`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+// Migration for Data Master Kokurikuler: rb_kokurikuler & rb_kokurikuler_aspek & rubrik & nilai & absensi
+$checkKokurikuler = mysql_query("SHOW TABLES LIKE 'rb_kokurikuler'", $conn);
+if ($checkKokurikuler && mysql_num_rows($checkKokurikuler) == 0) {
+    mysql_query("CREATE TABLE `rb_kokurikuler` (
+      `id_kokurikuler` int(11) NOT NULL AUTO_INCREMENT,
+      `nama_kegiatan` varchar(255) NOT NULL,
+      `kode_kelas` varchar(20) NOT NULL,
+      `tingkat` varchar(10) NOT NULL,
+      `fase` varchar(10) NOT NULL,
+      `nip_koordinator` varchar(30) NOT NULL,
+      `tanggal_mulai` date DEFAULT NULL,
+      `tanggal_selesai` date DEFAULT NULL,
+      `waktu_pelaksanaan` varchar(150) NOT NULL,
+      `id_tahun_akademik` varchar(20) DEFAULT NULL,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_kokurikuler`),
+      KEY `idx_kode_kelas` (`kode_kelas`),
+      KEY `idx_nip_koordinator` (`nip_koordinator`),
+      KEY `idx_tahun_akademik` (`id_tahun_akademik`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+} else {
+    $checkKokuCols = mysql_query("DESCRIBE rb_kokurikuler", $conn);
+    if ($checkKokuCols) {
+        $has_tm = false; $has_ts = false;
+        while ($col = mysql_fetch_assoc($checkKokuCols)) {
+            if ($col['Field'] == 'tanggal_mulai') $has_tm = true;
+            if ($col['Field'] == 'tanggal_selesai') $has_ts = true;
+        }
+        if (!$has_tm) mysql_query("ALTER TABLE rb_kokurikuler ADD COLUMN tanggal_mulai DATE NULL DEFAULT NULL AFTER nip_koordinator;", $conn);
+        if (!$has_ts) mysql_query("ALTER TABLE rb_kokurikuler ADD COLUMN tanggal_selesai DATE NULL DEFAULT NULL AFTER tanggal_mulai;", $conn);
+    }
+}
+
+$checkKokurikulerAspek = mysql_query("SHOW TABLES LIKE 'rb_kokurikuler_aspek'", $conn);
+if ($checkKokurikulerAspek && mysql_num_rows($checkKokurikulerAspek) == 0) {
+    mysql_query("CREATE TABLE `rb_kokurikuler_aspek` (
+      `id_aspek` int(11) NOT NULL AUTO_INCREMENT,
+      `id_kokurikuler` int(11) NOT NULL,
+      `nama_aspek` varchar(255) NOT NULL,
+      `urutan` int(11) NOT NULL DEFAULT 1,
+      PRIMARY KEY (`id_aspek`),
+      KEY `idx_id_kokurikuler` (`id_kokurikuler`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+$checkKokurikulerRubrik = mysql_query("SHOW TABLES LIKE 'rb_kokurikuler_rubrik'", $conn);
+if ($checkKokurikulerRubrik && mysql_num_rows($checkKokurikulerRubrik) == 0) {
+    mysql_query("CREATE TABLE `rb_kokurikuler_rubrik` (
+      `id_rubrik` int(11) NOT NULL AUTO_INCREMENT,
+      `id_kokurikuler` int(11) NOT NULL,
+      `dimensi_profil_lulusan` varchar(255) NOT NULL,
+      `aspek_yang_dinilai` text NOT NULL,
+      `sangat_baik` text DEFAULT NULL,
+      `baik` text DEFAULT NULL,
+      `cukup` text DEFAULT NULL,
+      `kurang` text DEFAULT NULL,
+      `urutan` int(11) NOT NULL DEFAULT 1,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_rubrik`),
+      KEY `idx_id_kokurikuler` (`id_kokurikuler`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+$checkKokurikulerNilai = mysql_query("SHOW TABLES LIKE 'rb_kokurikuler_nilai'", $conn);
+if ($checkKokurikulerNilai && mysql_num_rows($checkKokurikulerNilai) == 0) {
+    mysql_query("CREATE TABLE `rb_kokurikuler_nilai` (
+      `id_nilai` int(11) NOT NULL AUTO_INCREMENT,
+      `id_kokurikuler` int(11) NOT NULL,
+      `nisn` varchar(30) NOT NULL,
+      `id_aspek` int(11) NOT NULL,
+      `predikat` varchar(20) NOT NULL,
+      `deskripsi` text DEFAULT NULL,
+      `nip_penilai` varchar(30) NOT NULL,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_nilai`),
+      UNIQUE KEY `uniq_koku_siswa_aspek` (`id_kokurikuler`, `nisn`, `id_aspek`),
+      KEY `idx_id_kokurikuler` (`id_kokurikuler`),
+      KEY `idx_nisn` (`nisn`),
+      KEY `idx_id_aspek` (`id_aspek`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+$checkKokurikulerAbsensi = mysql_query("SHOW TABLES LIKE 'rb_kokurikuler_absensi'", $conn);
+if ($checkKokurikulerAbsensi && mysql_num_rows($checkKokurikulerAbsensi) == 0) {
+    mysql_query("CREATE TABLE `rb_kokurikuler_absensi` (
+      `id_absensi` int(11) NOT NULL AUTO_INCREMENT,
+      `id_kokurikuler` int(11) NOT NULL,
+      `nisn` varchar(30) NOT NULL,
+      `tanggal` date NOT NULL,
+      `kode_kehadiran` varchar(5) NOT NULL DEFAULT 'H',
+      `keterangan` varchar(255) DEFAULT NULL,
+      `nip_pencatat` varchar(30) NOT NULL,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_absensi`),
+      UNIQUE KEY `uniq_koku_absen_siswa_tgl` (`id_kokurikuler`, `nisn`, `tanggal`),
+      KEY `idx_id_kokurikuler` (`id_kokurikuler`),
+      KEY `idx_nisn` (`nisn`),
+      KEY `idx_tanggal` (`tanggal`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
 }
 
 // Migration for Geolocation: rb_agenda_kegiatan_kurikulum

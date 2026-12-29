@@ -65,6 +65,17 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
         }
 
         $logo_update = (!empty($logo_name)) ? ", logo = '$logo_name'" : "";
+        $is_admin_role = (isset($_SESSION['level']) && ($_SESSION['level'] == 'superuser' || $_SESSION['level'] == 'admin'));
+        $jam_masuk_update = "";
+        if ($is_admin_role && isset($_POST['jam_masuk']) && trim($_POST['jam_masuk']) !== '') {
+            $jam_masuk_val = trim($_POST['jam_masuk']);
+            if (preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $jam_masuk_val)) {
+                if (strlen($jam_masuk_val) === 5) {
+                    $jam_masuk_val .= ':00';
+                }
+                $jam_masuk_update = ", jam_masuk = '" . mysql_real_escape_string($jam_masuk_val) . "'";
+            }
+        }
 
         $query = "UPDATE rb_identitas_sekolah SET 
                     nama_sekolah = '".mysql_real_escape_string($_POST['a'])."',
@@ -82,6 +93,7 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                     latitude = '".mysql_real_escape_string($_POST['latitude'])."',
                     longitude = '".mysql_real_escape_string($_POST['longitude'])."',
                     radius = '".intval($_POST['radius'])."'
+                    $jam_masuk_update
                     $logo_update
                     WHERE id_identitas_sekolah='".intval($_POST['id'])."'";
 
@@ -97,6 +109,8 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
     // Ambil data terakhir
     $edit = mysql_query("SELECT * FROM rb_identitas_sekolah ORDER BY id_identitas_sekolah DESC LIMIT 1");
     $s = mysql_fetch_array($edit);
+    $is_admin_role = (isset($_SESSION['level']) && ($_SESSION['level'] == 'superuser' || $_SESSION['level'] == 'admin'));
+    $jam_masuk_display = !empty($s['jam_masuk']) ? substr($s['jam_masuk'], 0, 5) : '07:00';
 
     echo "<div class='col-md-12'>
             <div class='box box-info'>
@@ -149,6 +163,15 @@ if (!isset($_GET['act']) || $_GET['act'] == '') {
                       <tr><th>Latitude (GPS)</th><td><input type='text' class='form-control' name='latitude' id='iden_latitude' value='$s[latitude]' placeholder='Contoh: -6.2088'></td></tr>
                       <tr><th>Longitude (GPS)</th><td><input type='text' class='form-control' name='longitude' id='iden_longitude' value='$s[longitude]' placeholder='Contoh: 106.8456'></td></tr>
                       <tr><th>Radius Harian (Meter)</th><td><input type='number' class='form-control' name='radius' id='iden_radius' value='".($s['radius'] != '' ? $s['radius'] : '100')."' placeholder='Contoh: 100'></td></tr>
+                      <tr><th>Jam Masuk Guru (WIB)</th><td>";
+    if ($is_admin_role) {
+        echo "<input type='time' class='form-control' style='max-width:200px;' name='jam_masuk' id='iden_jam_masuk' value='".htmlspecialchars($jam_masuk_display)."' required>
+              <small style='display:block; color:#777; margin-top:4px;'>Batas jam masuk untuk validasi ketepatan waktu absensi kehadiran guru (hanya dapat diatur oleh Admin).</small>";
+    } else {
+        echo "<input type='time' class='form-control' style='max-width:200px;' value='".htmlspecialchars($jam_masuk_display)."' readonly disabled>
+              <small style='display:block; color:#d9534f; margin-top:4px;'><i class='fa fa-lock'></i> Hanya Administrator yang dapat mengubah jam masuk guru.</small>";
+    }
+    echo "</td></tr>
                       <tr><th>Logo Sekolah</th>
                           <td>";
     if (!empty($s['logo'])) {

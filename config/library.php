@@ -40,7 +40,7 @@ if (!function_exists('is_video_or_audio_file')) {
 }
 
 if (!function_exists('show_sweetalert_error')) {
-    function show_sweetalert_error($title, $message) {
+    function show_sweetalert_error($title, $message, $redirect_url = '') {
         echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>" . htmlspecialchars($title) . "</title>";
         echo "<script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>";
         echo "</head><body style='background:#f4f6f9; font-family:sans-serif;'>";
@@ -53,7 +53,7 @@ if (!function_exists('show_sweetalert_error')) {
                     confirmButtonColor: '#d33',
                     confirmButtonText: 'OK'
                 }).then(function() {
-                    window.history.back();
+                    " . (!empty($redirect_url) ? "window.location='" . addslashes($redirect_url) . "';" : "window.history.back();") . "
                 });
             };
         </script>";
