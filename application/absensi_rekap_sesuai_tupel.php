@@ -138,18 +138,41 @@
     $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas WHERE kode_kelas='" . mysql_real_escape_string($_GET['id']) . "'"));
     $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran WHERE kode_pelajaran='" . mysql_real_escape_string($_GET['kd']) . "'"));
 
-    // --- Filter bulan & tahun
-    $filterBulan = isset($_GET['bulan']) ? $_GET['bulan'] : date('m');
-    $filterTahun = isset($_GET['tahun']) ? (strlen($_GET['tahun']) == 2 ? '20' . $_GET['tahun'] : $_GET['tahun']) : date('Y');
-    $jumlahHari = cal_days_in_month(CAL_GREGORIAN, $filterBulan, $filterTahun);
+    $jdwlEsc = mysql_real_escape_string($_GET['jdwl']);
+    $kelasEsc = mysql_real_escape_string($_GET['id']);
+    $kdEsc = mysql_real_escape_string($_GET['kd']);
 
-    // --- Ambil semua absensi di bulan & tahun ini (1x query)
+    // --- Ambil semester aktif dari rb_tahun_akademik (fallback ke id terbaru jika tidak ada yang aktif='Ya')
+    $qTahunAktif = mysql_query("SELECT id_tahun_akademik, nama_tahun FROM rb_tahun_akademik WHERE aktif='Ya' ORDER BY id_tahun_akademik DESC LIMIT 1");
+    if (!$qTahunAktif || mysql_num_rows($qTahunAktif) == 0) {
+        $qTahunAktif = mysql_query("SELECT id_tahun_akademik, nama_tahun FROM rb_tahun_akademik ORDER BY id_tahun_akademik DESC LIMIT 1");
+    }
+    $tahunAktif = mysql_fetch_assoc($qTahunAktif);
+
+    // --- Filter berdasarkan id_tahun_akademik (default ke semester aktif)
+    $selectedTahun = null;
+    if (isset($_GET['tahun']) && $_GET['tahun'] !== '') {
+        $tahunParamEsc = mysql_real_escape_string($_GET['tahun']);
+        $qTahunParam = mysql_query("SELECT id_tahun_akademik, nama_tahun FROM rb_tahun_akademik WHERE id_tahun_akademik='$tahunParamEsc' LIMIT 1");
+        if ($qTahunParam && mysql_num_rows($qTahunParam) > 0) {
+            $selectedTahun = mysql_fetch_assoc($qTahunParam);
+        }
+    }
+    if (!$selectedTahun) {
+        $selectedTahun = $tahunAktif;
+    }
+
+    $filterTahunAkademik = $selectedTahun['id_tahun_akademik'];
+    $namaSemester = $selectedTahun['nama_tahun'];
+    $tahunAkdEsc = mysql_real_escape_string($filterTahunAkademik);
+
+    // --- Ambil semua absensi di semester (id_tahun_akademik) ini (1x query)
     $qAbsensi = mysql_query("
-        SELECT nisn, tanggal, kode_kehadiran 
-        FROM rb_absensi_siswa 
-        WHERE kodejdwl='" . mysql_real_escape_string($_GET['jdwl']) . "'
-          AND MONTH(tanggal)='" . mysql_real_escape_string($filterBulan) . "'
-          AND YEAR(tanggal)='" . mysql_real_escape_string($filterTahun) . "'
+        SELECT a.nisn, a.tanggal, a.kode_kehadiran 
+        FROM rb_absensi_siswa a
+        LEFT JOIN rb_jadwal_pelajaran j ON a.kodejdwl = j.kodejdwl
+        WHERE a.kodejdwl='$jdwlEsc'
+          AND (a.id_tahun_akademik='$tahunAkdEsc' OR (a.id_tahun_akademik=0 AND j.id_tahun_akademik='$tahunAkdEsc'))
     ");
 
     $absensiData = [];
@@ -161,7 +184,7 @@
     echo "<div class='col-md-12 print-page'>
             <div class='box box-info'>
                 <div class='box-header with-border'>
-                    <h3 class='box-title'>Rekap Data Absensi Kelas <strong>{$d['nama_kelas']}</strong> Tahun $filterTahun Bulan $filterBulan</h3>
+                    <h3 class='box-title'>Rekap Data Absensi Kelas <strong>{$d['nama_kelas']}</strong> - $namaSemester</h3>
                 </div>
                 <div class='box-body'>
                     <div class='col-md-12'>
@@ -171,32 +194,16 @@
                             <input type='hidden' name='id' value='{$_GET['id']}'>
                             <input type='hidden' name='kd' value='{$_GET['kd']}'>
                             <input type='hidden' name='jdwl' value='{$_GET['jdwl']}'>
-                            <div class='form-group col-md-4'>
-                                <label for='bulan'>Pilih Bulan:</label>
-                                <select name='bulan' class='form-control'>";
-    $bulanList = [
-        '01' => 'Januari',
-        '02' => 'Februari',
-        '03' => 'Maret',
-        '04' => 'April',
-        '05' => 'Mei',
-        '06' => 'Juni',
-        '07' => 'Juli',
-        '08' => 'Agustus',
-        '09' => 'September',
-        '10' => 'Oktober',
-        '11' => 'November',
-        '12' => 'Desember'
-    ];
-    foreach ($bulanList as $key => $val) {
-        $sel = ($filterBulan == $key) ? 'selected' : '';
-        echo "<option value='$key' $sel>$val</option>";
+                            <div class='form-group col-md-6'>
+                                <label for='tahun'>Pilih Semester / Tahun Akademik:</label>
+                                <select name='tahun' id='tahun' class='form-control'>";
+    $qTahunList = mysql_query("SELECT id_tahun_akademik, nama_tahun, aktif FROM rb_tahun_akademik ORDER BY id_tahun_akademik DESC");
+    while ($t = mysql_fetch_assoc($qTahunList)) {
+        $sel = ($filterTahunAkademik == $t['id_tahun_akademik']) ? 'selected' : '';
+        $labelAktif = ($t['aktif'] == 'Ya') ? ' (Aktif)' : '';
+        echo "<option value='{$t['id_tahun_akademik']}' $sel>{$t['nama_tahun']}$labelAktif</option>";
     }
     echo "                  </select>
-                            </div>
-                            <div class='form-group col-md-4'>
-                                <label for='tahun'>Pilih Tahun:</label>
-                                <input type='number' name='tahun' value='$filterTahun' class='form-control'>
                             </div>
                             <div class='form-group col-md-4'>
                                 <button type='submit' class='btn btn-primary' style='margin-top: 25px;'>Filter</button>
@@ -205,26 +212,23 @@
                         </form>
                     </div>
     
-                    <div class='col-md-12'>
-                        <h4>Data Absensi Siswa Periode: $filterBulan - $filterTahun</h4>
+                    <div class='col-md-12 screen-only'>
+                        <h4>Data Absensi Siswa Semester: $namaSemester</h4>
                     </div>
     
                     <div class='col-md-12'>
                         ";
 
- // --- Tentukan bulan & tahun filter
-$filterBulan = isset($_GET['bulan']) ? $_GET['bulan'] : date('m');
-$filterTahun = isset($_GET['tahun']) ? (strlen($_GET['tahun']) == 2 ? '20' . $_GET['tahun'] : $_GET['tahun']) : date('Y');
-
-// --- Ambil semua tanggal jadwal mengajar DI BULAN & TAHUN ini
+// --- Ambil semua tanggal jadwal mengajar pada semester (id_tahun_akademik) ini
 $query = mysql_query("
     SELECT 
         @rownum := @rownum + 1 AS pertemuan,
         a.tanggal
-    FROM rb_journal_list a, (SELECT @rownum := 0) r
-    WHERE a.kodejdwl = '" . mysql_real_escape_string($_GET['jdwl']) . "'
-      AND DATE_FORMAT(a.tanggal, '%c') = '" . (int)$filterBulan . "'
-      AND DATE_FORMAT(a.tanggal, '%Y') = '" . (int)$filterTahun . "'
+    FROM rb_journal_list a
+    JOIN rb_jadwal_pelajaran j ON a.kodejdwl = j.kodejdwl
+    JOIN (SELECT @rownum := 0) r
+    WHERE a.kodejdwl = '$jdwlEsc'
+      AND j.id_tahun_akademik = '$tahunAkdEsc'
     ORDER BY a.tanggal ASC
 ");
 
@@ -239,15 +243,30 @@ while ($row = mysql_fetch_array($query)) {
     ];
 }
 
+echo "<div class='screen-only'>";
 foreach ($jadwalTanggal as $j) {
     echo "Pertemuan ke-" . $j['pertemuan'] . " : " . date('d-m-Y', strtotime($j['tanggal'])) . "<br>";
+}
+echo "</div>";
+
+// Ambil seluruh data siswa sekali saja untuk dipakai di tampilan layar dan cetak
+$siswaList = [];
+$tampil = mysql_query("SELECT a.*, b.jenis_kelamin
+                       FROM rb_siswa a
+                       JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin
+                       WHERE a.kode_kelas='$kelasEsc'
+                         AND a.status_siswa='Aktif'
+                       ORDER BY a.id_siswa");
+while ($rowSiswa = mysql_fetch_array($tampil)) {
+    $siswaList[] = $rowSiswa;
 }
 
 // Hitung jumlah tanggal untuk colspan
 $jumlahTanggal = count($jadwalTanggal);
 
-// --- Tampilkan HTML
-echo "<div class='table-responsive'>
+// --- Tampilan LAYAR (1 tabel penuh dengan scroll horizontal)
+echo "<div class='screen-only'>
+        <div class='table-responsive'>
         <table class='table table-condensed table-bordered table-striped table-hover'>
             <thead>
                 <tr>
@@ -256,7 +275,6 @@ echo "<div class='table-responsive'>
                     <th rowspan='2'>Nama Siswa</th>
                     <th rowspan='2'>JK</th>";
 
-// Hanya tampilkan header tanggal jika ada jadwal
 if ($jumlahTanggal > 0) {
     echo "<th colspan='$jumlahTanggal'>Tanggal</th>
           <th rowspan='2'>H</th>
@@ -267,33 +285,25 @@ if ($jumlahTanggal > 0) {
 
 echo "</tr>";
 
-// --- Baris kedua header: tanggal per kolom
-// --- Baris kedua header: tanggal per kolom
 if ($jumlahTanggal > 0) {
     echo "<tr>";
     foreach ($jadwalTanggal as $tanggal) {
-        $tgl = date('d', strtotime($tanggal['tanggal'])); // tanggal asli
+        $tgl = date('d/m', strtotime($tanggal['tanggal']));
         echo "<th>$tgl<br>Pertemuan Ke-" . $tanggal['pertemuan'] . "</th>";
     }
     echo "</tr>";
 }
 
-
 echo "</thead><tbody>";
 
-// --- Loop siswa
 $no = 1;
-$tampil = mysql_query("SELECT * 
-                       FROM rb_siswa a 
-                       JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin 
-                       WHERE a.kode_kelas='" . mysql_real_escape_string($_GET['id']) . "' 
-                       ORDER BY a.id_siswa");
-while ($r = mysql_fetch_array($tampil)) {
+foreach ($siswaList as $r) {
+    $jk = ($r['jenis_kelamin'] == 'Laki-laki' ? 'L' : ($r['jenis_kelamin'] == 'Perempuan' ? 'P' : '-'));
     echo "<tr>
             <td>$no</td>
             <td>{$r['nisn']}</td>
             <td>{$r['nama']}</td>
-            <td>" . ($r['jenis_kelamin'] == 'Laki-laki' ? 'L' : ($r['jenis_kelamin'] == 'Perempuan' ? 'P' : '-')) . "</td>";
+            <td align='center'>$jk</td>";
 
     $totalHadir = $totalSakit = $totalIzin = $totalAlpa = 0;
 
@@ -319,7 +329,109 @@ while ($r = mysql_fetch_array($tampil)) {
     $no++;
 }
 
-echo "</tbody></table></div>";
+echo "</tbody></table></div></div>";
+
+// --- Tampilan CETAK (A4 landscape, maksimal 5 pertemuan per halaman, NISN/Nama/JK selalu tampil di setiap halaman)
+echo "<div class='print-only'>";
+
+$chunks = ($jumlahTanggal > 0) ? array_chunk($jadwalTanggal, 5) : [[]];
+$totalChunks = count($chunks);
+
+foreach ($chunks as $chunkIdx => $chunk) {
+    $isLastChunk = ($chunkIdx === $totalChunks - 1);
+    $chunkClass = $isLastChunk ? 'print-chunk print-chunk-last' : 'print-chunk';
+    $chunkCount = count($chunk);
+
+    echo "<div class='$chunkClass'>";
+
+    if ($chunkCount > 0) {
+        $pStart = $chunk[0]['pertemuan'];
+        $pEnd = $chunk[$chunkCount - 1]['pertemuan'];
+        $infoPertemuan = "Pertemuan ke-$pStart" . ($pStart != $pEnd ? " s/d $pEnd" : "");
+    } else {
+        $infoPertemuan = "Belum ada pertemuan";
+    }
+
+    $mapelInfo = !empty($m['namamatapelajaran']) ? " | Mata Pelajaran: <strong>{$m['namamatapelajaran']}</strong>" : "";
+    echo "<div class='print-title'>
+            <h4>Rekap Data Absensi Kelas <strong>{$d['nama_kelas']}</strong> - $namaSemester</h4>
+            <p>$infoPertemuan$mapelInfo</p>
+          </div>";
+
+    echo "<table class='table table-condensed table-bordered print-table'>
+            <thead>
+                <tr>
+                    <th rowspan='2' class='col-no'>No</th>
+                    <th rowspan='2' class='col-nisn'>NISN</th>
+                    <th rowspan='2' class='col-nama'>Nama Siswa</th>
+                    <th rowspan='2' class='col-jk'>JK</th>";
+
+    if ($chunkCount > 0) {
+        echo "<th colspan='$chunkCount'>Tanggal / Pertemuan</th>";
+        if ($isLastChunk) {
+            echo "<th rowspan='2' class='col-sum'>H</th>
+                  <th rowspan='2' class='col-sum'>S</th>
+                  <th rowspan='2' class='col-sum'>I</th>
+                  <th rowspan='2' class='col-sum'>A</th>";
+        }
+    }
+
+    echo "</tr>";
+
+    if ($chunkCount > 0) {
+        echo "<tr>";
+        foreach ($chunk as $tanggal) {
+            $tgl = date('d/m/Y', strtotime($tanggal['tanggal']));
+            echo "<th class='col-tgl'>$tgl<br>Pertemuan Ke-{$tanggal['pertemuan']}</th>";
+        }
+        echo "</tr>";
+    }
+
+    echo "</thead><tbody>";
+
+    $no = 1;
+    foreach ($siswaList as $r) {
+        $jk = ($r['jenis_kelamin'] == 'Laki-laki' ? 'L' : ($r['jenis_kelamin'] == 'Perempuan' ? 'P' : '-'));
+        echo "<tr>
+                <td align='center'>$no</td>
+                <td class='col-nisn'>{$r['nisn']}</td>
+                <td class='col-nama'>{$r['nama']}</td>
+                <td align='center'>$jk</td>";
+
+        if ($chunkCount > 0) {
+            foreach ($chunk as $tanggal) {
+                $status = isset($absensiData[$r['nisn']][$tanggal['tanggal']]) ? $absensiData[$r['nisn']][$tanggal['tanggal']] : '-';
+                echo "<td align='center' class='col-tgl'>$status</td>";
+            }
+
+            if ($isLastChunk) {
+                $totalHadir = $totalSakit = $totalIzin = $totalAlpa = 0;
+                foreach ($jadwalTanggal as $semTgl) {
+                    $st = isset($absensiData[$r['nisn']][$semTgl['tanggal']]) ? $absensiData[$r['nisn']][$semTgl['tanggal']] : '-';
+                    if ($st == 'H') $totalHadir++;
+                    elseif ($st == 'S') $totalSakit++;
+                    elseif ($st == 'I') $totalIzin++;
+                    elseif ($st == 'A') $totalAlpa++;
+                }
+                echo "<td align='center' class='col-sum'>$totalHadir</td>
+                      <td align='center' class='col-sum'>$totalSakit</td>
+                      <td align='center' class='col-sum'>$totalIzin</td>
+                      <td align='center' class='col-sum'>$totalAlpa</td>";
+            }
+        }
+
+        echo "</tr>";
+        $no++;
+    }
+
+    echo "</tbody></table>";
+    if ($totalChunks > 1) {
+        echo "<div class='print-page-info'>Halaman " . ($chunkIdx + 1) . " dari $totalChunks</div>";
+    }
+    echo "</div>";
+}
+
+echo "</div>";
 
 
 
@@ -411,46 +523,155 @@ echo "</tbody></table></div>";
 
 
                 <style>
+                    @page {
+                        size: A4 landscape;
+                        margin: 0;
+                    }
+
+                    .print-only {
+                        display: none;
+                    }
+
                     @media print {
+                        html,
+                        body {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            background: #fff !important;
+                        }
 
                         .btn,
                         .box-header,
-                        form {
-                            display: none;
+                        form,
+                        .main-header,
+                        .main-sidebar,
+                        .main-footer,
+                        .content-header,
+                        .screen-only {
+                            display: none !important;
                         }
 
-                        @page {
-                            size: A4 landscape;
-                            /* Ensure A4 size in landscape mode */
-                            margin: 0;
-                            /* Remove default margin */
-                            margin-top: 4px;
-                            /* Remove default margin */
-                        }
-
-                        /* Scale the content to fit on A4 landscape */
+                        .wrapper,
+                        .content-wrapper,
+                        .content,
+                        .box,
+                        .box-body,
+                        .col-md-12,
                         .print-page {
-                            transform-origin: top center;
-                            /* Scale from the top-center */
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            width: 100% !important;
+                            border: none !important;
+                            box-shadow: none !important;
+                            float: none !important;
+                        }
+
+                        .print-only {
+                            display: block !important;
+                            width: 100% !important;
+                        }
+
+                        .print-chunk {
+                            page-break-inside: avoid;
+                            break-inside: avoid;
+                            page-break-after: always;
+                            break-after: page;
                             width: 100%;
+                            padding: 4mm 6mm;
+                            box-sizing: border-box;
+                        }
+
+                        .print-chunk-last {
+                            page-break-after: auto;
+                            break-after: auto;
+                        }
+
+                        .print-title {
+                            text-align: center;
+                            margin-bottom: 6px;
+                        }
+
+                        .print-title h4 {
+                            margin: 0 0 2px 0;
+                            font-size: 16px;
+                            font-weight: bold;
+                            line-height: 1.25;
+                        }
+
+                        .print-title p {
                             margin: 0;
+                            font-size: 11px;
+                            line-height: 1.25;
+                        }
+
+                        .print-table {
+                            width: 100% !important;
+                            border-collapse: collapse !important;
+                            font-size: 8.5px !important;
+                            line-height: 1.15 !important;
+                            table-layout: auto;
+                            margin-bottom: 0 !important;
+                        }
+
+                        .print-table th,
+                        .print-table td {
+                            border: 1px solid #000 !important;
+                            padding: 1.5px 3px !important;
+                            vertical-align: middle !important;
+                        }
+
+                        .print-table .col-no {
+                            width: 26px;
+                            white-space: nowrap;
+                        }
+
+                        .print-table .col-nisn {
+                            width: 82px;
+                            white-space: nowrap;
+                        }
+
+                        .print-table .col-nama {
+                            white-space: nowrap;
+                        }
+
+                        .print-table .col-jk {
+                            width: 26px;
+                            white-space: nowrap;
+                        }
+
+                        .print-table .col-sum {
+                            width: 26px;
+                            white-space: nowrap;
+                        }
+
+                        .print-table .col-tgl {
+                            width: 90px;
+                            white-space: nowrap;
+                            text-align: center;
+                        }
+
+                        .print-page-info {
+                            margin-top: 3px;
+                            font-size: 8.5px;
+                            text-align: right;
+                        }
+
+                        .print-table th {
+                            text-align: center !important;
+                            background: #f2f2f2 !important;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        }
+
+                        .print-page-info {
+                            margin-top: 2px;
+                            font-size: 8px;
+                            text-align: right;
                         }
 
                         .table-responsive {
                             width: 100%;
-                            overflow-x: visible;
-                        }
-
-                        table {
-                            width: 100%;
-                            /* Ensure table takes up the full page width */
-                        }
-
-                        /* Optional: Remove margin and padding of the page for cleaner printing */
-                        html,
-                        body {
-                            margin: 0;
-                            padding: 0;
+                            overflow: visible !important;
                         }
                     }
 

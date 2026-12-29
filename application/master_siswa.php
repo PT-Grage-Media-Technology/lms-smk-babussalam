@@ -577,6 +577,9 @@ if ($_GET[act] == '') {
                   <i class='fa fa-user-plus'></i> Tambahkan Data Siswa
                 </a>
                 <?php if ($_SESSION['level'] == 'superuser' || $_SESSION['level'] == 'admin') { ?>
+                <a class='btn btn-info btn-sm' href='index.php?view=siswa&act=import_pindah' title='Perpindahan Kelas Siswa dari Excel'>
+                  <i class='fa fa-exchange'></i> Perpindahan Excel
+                </a>
                 <a class='btn btn-warning btn-sm' href='index.php?view=siswa&act=import_update' title='Update & Rekonsiliasi Data Siswa dari Excel'>
                   <i class='fa fa-file-excel-o'></i> Update Excel
                 </a>
@@ -2872,6 +2875,8 @@ if ($_GET[act] == '') {
 <?php
 } elseif ($_GET['act'] == 'import_update') {
   include __DIR__ . '/import_update_siswa_view.php';
+} elseif ($_GET['act'] == 'import_pindah') {
+  include __DIR__ . '/import_pindah_kelas_view.php';
 }
 ?>
 

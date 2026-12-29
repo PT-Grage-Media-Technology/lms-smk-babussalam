@@ -100,33 +100,19 @@
       $tampil = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas ke JOIN rb_guru gu ON ke.nip=gu.nip WHERE ke.nip='$_SESSION[id]'"));
       $tahun = mysql_fetch_array(mysql_query("SELECT * FROM rb_tahun_akademik ORDER BY id_tahun_akademik DESC;
 "));
-      echo "<li class='treeview " . ($_GET['view'] == 'archive_siswa' || $_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'raportcetakuts' || $_GET['view'] == 'extrakulikuler' || $_GET['view'] == 'prestasi' || $_GET['view'] == 'raport' || $_GET['view'] == 'raportcetak' ? 'active' : '') . "'>
+      $active_ak = (isset($_GET['view']) && $_GET['view'] == 'aktivitaspembelajaran') ? 'active' : '';
+      echo "<li class='treeview " . ($_GET['view'] == 'archive_siswa' || $_GET['view'] == 'rekapabsensiswa' || $_GET['view'] == 'raportcetakuts' || $_GET['view'] == 'extrakulikuler' || $_GET['view'] == 'prestasi' || $_GET['view'] == 'raport' || $_GET['view'] == 'raportcetak' || $_GET['view'] == 'rankingsiswa' || $_GET['view'] == 'aktivitaspembelajaran' ? 'active' : '') . "'>
       <a href='#'><i class='fa fa-user'></i> <span>Menu Wali Kelas</span><i class='fa fa-angle-left pull-right'></i></a>
       <ul class='treeview-menu'>
           <li><a href='index.php?view=rekapabsensiswa&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-th-large'></i> <span>Rekap Absensi Siswa</span></a></li>
           <li><a href='index.php?view=prestasi&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Prestasi</a></li>
           <li><a href='index.php?view=raport&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Nilai Raport</a></li>
+          <li><a href='index.php?view=rankingsiswa&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-trophy'></i> Ranking Siswa</a></li>
           <li><a href='index.php?view=raportcetak&tahun=$tahun[id_tahun_akademik]&id=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Cetak Raport</a></li>
           <li><a href='index.php?view=archive_siswa&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Archive Siswa</a></li>
+          <li class='$active_ak'><a href='index.php?view=aktivitaspembelajaran&tab=umum'><i class='fa fa-circle-o'></i> Aktivitas Pembelajaran</a></li>
           </ul>
           </li>";
-
-      // Menu Aktivitas Pembelajaran (Khusus Wali Kelas)
-      $active_ak = (isset($_GET['view']) && $_GET['view'] == 'aktivitaspembelajaran') ? 'active' : '';
-      echo "<li class='treeview $active_ak'>
-        <a href='#'>
-          <i class='glyphicon glyphicon-align-justify'></i>
-          <span>Aktivitas Pembelajaran</span>
-          <i class='fa fa-angle-left pull-right'></i>
-        </a>
-        <ul class='treeview-menu'>
-          <li class='$active_ak'>
-            <a href='index.php?view=aktivitaspembelajaran&tab=umum'>
-              <i class='fa fa-circle-o'></i> Umum
-            </a>
-          </li>
-        </ul>
-      </li>";
       // <li><a href='index.php?view=raportuts&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Nilai STS</a></li>
       // <li><a href='index.php?view=raportcetakuts&tahun=$tahun[id_tahun_akademik]&id=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Cetak Raport STS</a></li>
       // <li><a href='index.php?view=raportsas&tahun=$tahun[id_tahun_akademik]&kelas=$tampil[kode_kelas]'><i class='fa fa-circle-o'></i> Data Nilai SAS</a></li>

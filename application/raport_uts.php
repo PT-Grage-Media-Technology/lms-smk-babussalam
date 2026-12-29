@@ -151,24 +151,25 @@ cek_session_guru();
 
             $a_raw = (isset($_POST['a' . $ia]) && $_POST['a' . $ia] !== '') ? $_POST['a' . $ia] : 0;
             $a_num = is_numeric($a_raw) ? (float)$a_raw : 0;
-            $b_raw = isset($_POST['b' . $ia]) ? (string)$_POST['b' . $ia] : '';
+            // $b_raw = isset($_POST['b' . $ia]) ? (string)$_POST['b' . $ia] : '';
 
-            if ($a_raw !== '' || $b_raw !== ''){
+            if ($a_raw !== ''){
                 $nisn_esc = mysql_real_escape_string($nisn_raw);
-                $b_esc    = mysql_real_escape_string($b_raw);
+                // $b_esc    = mysql_real_escape_string($b_raw);
 
                 if (isset($existing_uts[$nisn_raw])) {
-                    // Hanya update jika nilai atau deskripsi benar-benar berubah
+                    // Hanya update jika nilai benar-benar berubah (kolom deskripsi dinonaktifkan sementara)
                     foreach ($existing_uts[$nisn_raw] as $ex_row) {
-                        if ((float)$ex_row['angka_pengetahuan'] != $a_num || (string)$ex_row['deskripsi'] !== $b_raw) {
+                        if ((float)$ex_row['angka_pengetahuan'] != $a_num) {
                             $id_uts = (int)$ex_row['id_nilai_uts'];
                             $update_ids[] = $id_uts;
                             $case_angka[] = "WHEN $id_uts THEN '$a_num'";
-                            $case_desk[]  = "WHEN $id_uts THEN '$b_esc'";
+                            // $case_desk[]  = "WHEN $id_uts THEN '$b_esc'";
                         }
                     }
                 } else {
-                    $to_insert[] = "(NULL,'$jdwl_post','$nisn_esc','$a_num','$b_esc','$now')";
+                    // $to_insert[] = "(NULL,'$jdwl_post','$nisn_esc','$a_num','$b_esc','$now')";
+                    $to_insert[] = "(NULL,'$jdwl_post','$nisn_esc','$a_num','','$now')";
                 }
             }
         }
@@ -176,8 +177,8 @@ cek_session_guru();
         // Batch UPDATE (1 query menggunakan Primary Key)
         if (!empty($update_ids)) {
             $sql_upd = "UPDATE rb_nilai_uts SET "
-                     . "angka_pengetahuan = CASE id_nilai_uts " . implode(' ', $case_angka) . " END, "
-                     . "deskripsi = CASE id_nilai_uts " . implode(' ', $case_desk) . " END "
+                     . "angka_pengetahuan = CASE id_nilai_uts " . implode(' ', $case_angka) . " END "
+                     // . ", deskripsi = CASE id_nilai_uts " . implode(' ', $case_desk) . " END "
                      . "WHERE id_nilai_uts IN (" . implode(',', $update_ids) . ")";
             $res_upd = mysql_query($sql_upd);
             if (!$res_upd) {
@@ -239,7 +240,7 @@ cek_session_guru();
                   <th style='border:1px solid #e3e3e3' width='90px' rowspan='2'>NISN</th>
                   <th style='border:1px solid #e3e3e3' width='190px' rowspan='2'>Nama Lengkap</th>
                   <th style='border:1px solid #e3e3e3' colspan='2'><center>Nilai Akhir</center></th>
-                  <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi</center></th>
+                  <!-- <th style='border:1px solid #e3e3e3' colspan='2'><center>Deskripsi</center></th> -->
                 </tr>
             
                 <tbody>";
@@ -291,12 +292,14 @@ cek_session_guru();
                           }
                           echo "</td>";
 
+                          /*
                           if($cekQuiz && $nilaiQuiz){
                             echo "<td align=center colspan='3'><textarea type='text' name='b".$no."' style='width:350px; text-align:center; padding:20px' placeholder='-'></textarea></td>";
                           }else{
                             $val_desk = htmlspecialchars($n['deskripsi'], ENT_QUOTES);
                             echo "<td align=center colspan='3'><textarea type='text' name='b".$no."' style='width:350px; text-align:center; padding:20px' placeholder='-'>$val_desk</textarea></td>";
                           }
+                          */
                         echo "</tr>";
                   $no++;
                   }
