@@ -32,8 +32,13 @@
         <li><a href="index.php?view=kelas"><i class="fa fa-circle-o"></i> Data Kelas</a></li>
         <li><a href="index.php?view=matapelajaran"><i class="fa fa-circle-o"></i> Data Mata Pelajaran</a></li>
         <li><a href="index.php?view=jadwalpelajaran"><i class="fa fa-circle-o"></i> Data Jadwal Pelajaran</a></li>
-        <li><a href="index.php?view=refleksiguru"><i class="fa fa-thumbs-up" aria-hidden="true"></i><span>Hasil
-              Refleksi</span></a></li>
+        <li class="treeview <?php echo (isset($_GET['view']) && ($_GET['view'] == 'refleksiguru' || $_GET['view'] == 'refleksimengajar')) ? 'active' : ''; ?>">
+          <a href="#"><i class="fa fa-thumbs-up" aria-hidden="true"></i> <span>Refleksi</span><i class="fa fa-angle-left pull-right"></i></a>
+          <ul class="treeview-menu">
+            <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'refleksiguru') ? 'active' : ''; ?>"><a href="index.php?view=refleksiguru"><i class="fa fa-circle-o"></i> Hasil Refleksi</a></li>
+            <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'refleksimengajar') ? 'active' : ''; ?>"><a href="index.php?view=refleksimengajar"><i class="fa fa-circle-o"></i> Refleksi Mengajar Guru</a></li>
+          </ul>
+        </li>
 
       </ul>
     </li>

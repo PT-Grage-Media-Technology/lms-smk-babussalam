@@ -46,7 +46,7 @@
       </ul>
     </li>
 
-    <li class="treeview <?php echo ($_GET['view'] == 'datarating' || $_GET['view'] == 'kelompokmapel' || $_GET['view'] == 'matapelajaran' || $_GET['view'] == 'jadwalpelajaran' || $_GET['view'] == 'penilaiandiri' || $_GET['view'] == 'pertanyaanrefleksi' || $_GET['view'] == 'penilaianteman') ? 'active' : ''; ?>">
+    <li class="treeview <?php echo ($_GET['view'] == 'datarating' || $_GET['view'] == 'kelompokmapel' || $_GET['view'] == 'matapelajaran' || $_GET['view'] == 'jadwalpelajaran' || $_GET['view'] == 'penilaiandiri' || $_GET['view'] == 'pertanyaanrefleksi' || $_GET['view'] == 'penilaianteman' || $_GET['view'] == 'persentasebobotrapot' || $_GET['view'] == 'predikat') ? 'active' : ''; ?>">
       <a href="#"><i class="fa fa-tag"></i> <span>Data Akademik</span><i class="fa fa-angle-left pull-right"></i></a>
       <ul class="treeview-menu">
         <li><a href="index.php?view=datarating"><i class="fa fa-circle-o"></i> Data Rating</a></li>
@@ -54,7 +54,8 @@
         <li><a href="index.php?view=matapelajaran"><i class="fa fa-circle-o"></i> Data Mata Pelajaran</a></li>
         <li><a href="index.php?view=jadwalpelajaran"><i class="fa fa-circle-o"></i> Data Jadwal Pelajaran</a></li>
         <li><a href="index.php?view=pertanyaanrefleksi"><i class="fa fa-circle-o"></i> Data Pertanyaan Refleksi</a></li>
-        <li><a href="index.php?view=persentasebobotrapot"><i class="fa fa-circle-o"></i>Bobot Nilai Raport</a></li>
+        <li><a href="index.php?view=persentasebobotrapot"><i class="fa fa-circle-o"></i> Bobot Nilai Raport</a></li>
+        <li><a href="index.php?view=predikat"><i class="fa fa-circle-o"></i> Predikat Nilai</a></li>
         <!-- <li><a href="index.php?view=penilaiandiri"><i class="fa fa-circle-o"></i> Data Penilaian Diri</a></li> -->
         <!-- <li><a href="index.php?view=penilaianteman"><i class="fa fa-circle-o"></i> Data Penilaian Teman</a></li> -->
       </ul>
@@ -94,6 +95,7 @@
     </li> -->
     <li><a href="index.php?view=jadwalgurupiket"><i class="fa fa-tags"></i><span>Jadwal Guru Piket</span></a></li>
     <li><a href="index.php?view=agenda_kegiatan_guru"><i class="fa fa-calendar"></i> <span>Agenda Kegiatan Guru</span></a></li>
+    <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'refleksimengajar') ? 'active' : ''; ?>"><a href="index.php?view=refleksimengajar"><i class="fa fa-book"></i> <span>Refleksi Mengajar Guru</span></a></li>
     <!-- <li><a href="index.php?view=journalkbm"><i class="fa fa-tags"></i><span>Journal KBM</span></a></li> -->
     <!-- <li><a href="index.php?view=forum"><i class="fa fa-th-list"></i> <span>Forum Diskusi</span></a></li> -->
     <!-- <li><a href="index.php?view=soal"><i class="fa fa-users"></i><span>Quiz/Ujian Online</span></a></li> -->

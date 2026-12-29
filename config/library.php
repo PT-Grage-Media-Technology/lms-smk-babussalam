@@ -409,6 +409,415 @@ if (!function_exists('clean_raport_text')) {
         return trim(strtr($str, $map));
     }
 }
-?>
 
+if (!function_exists('extract_tingkat_kelas')) {
+    /**
+     * Mengambil tingkat kelas (X, XI, XII) dari nama_kelas.
+     * Fallback ke kolom tingkat pada rb_mata_pelajaran bila tidak cocok.
+     */
+    function extract_tingkat_kelas($nama_kelas, $fallback = '') {
+        $nama = trim((string)$nama_kelas);
+        if (preg_match('/^(XII|XI|X)\b/i', $nama, $m)) {
+            return strtoupper($m[1]);
+        }
+        if (preg_match('/^(12|11|10)\b/', $nama, $m)) {
+            $map = array('10' => 'X', '11' => 'XI', '12' => 'XII');
+            return $map[$m[1]];
+        }
+        $fb = strtoupper(trim((string)$fallback));
+        if (in_array($fb, array('10', '11', '12'))) {
+            $map = array('10' => 'X', '11' => 'XI', '12' => 'XII');
+            return $map[$fb];
+        }
+        return $fb !== '' ? $fb : 'X';
+    }
+}
 
+if (!function_exists('normalize_mapel_key')) {
+    /**
+     * Normalisasi nama mata pelajaran agar mapel yang sama dengan kode berbeda
+     * (contoh: Bahasa Jawa kode 07 dan 25) tetap berbagi 1 kerangka pembelajaran.
+     */
+    function normalize_mapel_key($namamatapelajaran) {
+        $s = trim((string)$namamatapelajaran);
+        $s = preg_replace('/\s+/', ' ', $s);
+        return strtolower($s);
+    }
+}
+
+if (!function_exists('get_kerangka_by_jadwal')) {
+    /**
+     * Mengambil informasi kerangka pembelajaran 1 semester berdasarkan kodejdwl.
+     */
+    function get_kerangka_by_jadwal($kodejdwl) {
+        $jdwl_esc = mysql_real_escape_string($kodejdwl);
+        $q_jdwl = mysql_query("SELECT a.*, b.nama_kelas, c.namamatapelajaran, c.tingkat AS mapel_tingkat,
+                                      d.nama_guru, t.nama_tahun
+                               FROM rb_jadwal_pelajaran a
+                               JOIN rb_kelas b ON a.kode_kelas = b.kode_kelas
+                               JOIN rb_mata_pelajaran c ON a.kode_pelajaran = c.kode_pelajaran
+                               LEFT JOIN rb_guru d ON a.nip = d.nip
+                               LEFT JOIN rb_tahun_akademik t ON a.id_tahun_akademik = t.id_tahun_akademik
+                               WHERE a.kodejdwl = '$jdwl_esc' LIMIT 1");
+        if (!$q_jdwl || mysql_num_rows($q_jdwl) == 0) {
+            return null;
+        }
+        $jadwal = mysql_fetch_assoc($q_jdwl);
+        $tingkat = extract_tingkat_kelas($jadwal['nama_kelas'], $jadwal['mapel_tingkat']);
+        $mapel_key = normalize_mapel_key($jadwal['namamatapelajaran']);
+        $thn_esc = mysql_real_escape_string($jadwal['id_tahun_akademik']);
+        $tkt_esc = mysql_real_escape_string($tingkat);
+        $key_esc = mysql_real_escape_string($mapel_key);
+
+        $kerangka = null;
+        $details = array();
+        $q_k = mysql_query("SELECT kp.*, g.nama_guru AS nama_pembuat
+                            FROM rb_kerangka_pembelajaran kp
+                            LEFT JOIN rb_guru g ON kp.nip_pembuat = g.nip
+                            WHERE kp.id_tahun_akademik = '$thn_esc'
+                              AND kp.tingkat = '$tkt_esc'
+                              AND kp.nama_mapel_key = '$key_esc'
+                            LIMIT 1");
+        if ($q_k && mysql_num_rows($q_k) > 0) {
+            $kerangka = mysql_fetch_assoc($q_k);
+            $id_k = (int)$kerangka['id_kerangka'];
+            $q_det = mysql_query("SELECT d.*,
+                                         (SELECT COUNT(*) FROM rb_journal_list jl WHERE jl.id_kerangka_detail = d.id_detail) AS jml_digunakan
+                                  FROM rb_kerangka_pembelajaran_detail d
+                                  WHERE d.id_kerangka = '$id_k'
+                                  ORDER BY d.urutan ASC, d.id_detail ASC");
+            if ($q_det) {
+                while ($row = mysql_fetch_assoc($q_det)) {
+                    $details[] = $row;
+                }
+            }
+        }
+
+        return array(
+            'jadwal' => $jadwal,
+            'tingkat' => $tingkat,
+            'nama_mapel' => trim($jadwal['namamatapelajaran']),
+            'nama_mapel_key' => $mapel_key,
+            'kerangka' => $kerangka,
+            'details' => $details
+        );
+    }
+}
+
+if (!function_exists('get_predikat_nilai')) {
+    /**
+     * Mengambil grade & keterangan predikat nilai secara dinamis dari rb_predikat (berlaku untuk semua kelas).
+     */
+    function get_predikat_nilai($nilai, $kode_kelas = '0') {
+        $n = (float)$nilai;
+        $q_def = mysql_query("SELECT grade, keterangan, nilai_a, nilai_b FROM rb_predikat
+                              WHERE kode_kelas = '0'
+                                AND $n >= nilai_a AND $n <= nilai_b
+                              ORDER BY (nilai_b - nilai_a) ASC, id_predikat DESC
+                              LIMIT 1");
+        if ($q_def && mysql_num_rows($q_def) > 0) {
+            return mysql_fetch_assoc($q_def);
+        }
+        return array('grade' => '-', 'keterangan' => 'Belum diatur', 'nilai_a' => 0, 'nilai_b' => 0);
+    }
+}
+
+if (!function_exists('format_tp_phrase')) {
+    /**
+     * Merapikan redaksi Tujuan Pembelajaran / CP / Materi agar enak dibaca setelah kata "dalam ...".
+     */
+    function format_tp_phrase($raw) {
+        $s = function_exists('clean_raport_text') ? clean_raport_text($raw) : trim((string)$raw);
+        $s = preg_replace('/\s+/', ' ', $s);
+        $s = trim($s, " \t\n\r\0\x0B.,;");
+        if ($s === '') return '';
+
+        // Hapus awalan kalimat umum supaya menyatu natural setelah "dalam ..."
+        $prefixes = array(
+            '/^setelah\s+(?:mengikuti|selesai)\s+(?:kegiatan\s+)?pembelajaran[,\s]+(?:peserta\s+didik|siswa)\s+(?:diharapkan\s+)?(?:mampu|dapat)\s+/i',
+            '/^(?:peserta\s+didik|siswa)\s+(?:diharapkan\s+)?(?:mampu|dapat)\s+/i',
+            '/^mampu\s+/i'
+        );
+        foreach ($prefixes as $rx) {
+            $s2 = preg_replace($rx, '', $s);
+            if ($s2 !== null && trim($s2) !== '') {
+                $s = trim($s2);
+            }
+        }
+
+        // Huruf pertama kecil jika bukan akronim (contoh: "Memahami" -> "memahami", tapi "IPAS" tetap "IPAS")
+        if (strlen($s) >= 2 && ctype_upper($s[0]) && !ctype_upper($s[1])) {
+            $s[0] = strtolower($s[0]);
+        }
+        if (function_exists('mb_check_encoding') && !mb_check_encoding($s, 'UTF-8')) {
+            $s = utf8_encode($s);
+        }
+        return $s;
+    }
+}
+
+if (!function_exists('generate_deskripsi_raport_map')) {
+    /**
+     * Menghasilkan deskripsi raport otomatis per siswa berdasarkan:
+     * 1. Rencana/Kerangka pembelajaran (rb_kerangka_pembelajaran_detail) & Agenda mengajar (rb_journal_list)
+     * 2. Nilai masing-masing siswa per agenda/TP (rb_absensi_siswa.total)
+     * 3. Predikat nilai dinamis (rb_predikat via get_predikat_nilai)
+     *
+     * @param string|int $kodejdwl
+     * @param string $kode_kelas
+     * @param array $srl_map Optional map dari hitung_dan_sync_nilai_srl()
+     * @return array ['items' => [nisn => [...]], 'sumber' => 'agenda'|'kerangka'|'kosong']
+     */
+    function generate_deskripsi_raport_map($kodejdwl, $kode_kelas, $srl_map = array()) {
+        $result = array(
+            'items' => array(),
+            'sumber' => 'kosong',
+            'jumlah_tp' => 0
+        );
+
+        $jdwl_esc = mysql_real_escape_string(trim((string)$kodejdwl));
+        $kelas_esc = mysql_real_escape_string(trim((string)$kode_kelas));
+        if ($jdwl_esc === '' || $kelas_esc === '') {
+            return $result;
+        }
+
+        // Preload seluruh rentang predikat global sekali saja (berlaku untuk nilai tertinggi maupun terendah)
+        $predikat_ranges = array();
+        $q_pr = mysql_query("SELECT grade, keterangan, nilai_a, nilai_b
+                             FROM rb_predikat
+                             WHERE kode_kelas = '0'
+                             ORDER BY (nilai_b - nilai_a) ASC, id_predikat DESC");
+        if ($q_pr) {
+            while ($pr = mysql_fetch_assoc($q_pr)) {
+                $predikat_ranges[] = $pr;
+            }
+        }
+        $lookup_predikat = function($score) use ($predikat_ranges) {
+            $n = (float)$score;
+            foreach ($predikat_ranges as $pr) {
+                if ($n >= (float)$pr['nilai_a'] && $n <= (float)$pr['nilai_b']) {
+                    return trim($pr['keterangan']);
+                }
+            }
+            return '';
+        };
+
+        // 1. Ambil seluruh TP Sumatif Lingkup Materi (jurnal induk: id_parent_journal IS NULL),
+        //    sama persis dengan kolom pada Rekap SRL dan sumber Nilai Tertinggi / Terendah.
+        $srl_tp_items = array(); // list of ['phrase' => string, 'tanggal' => string, 'linked' => bool]
+        $all_dates = array();
+        $has_linked_kerangka = false;
+        $q_parent = mysql_query("SELECT jl.id_journal, jl.tanggal, jl.tujuan_pembelajaran, jl.materi, jl.id_kerangka_detail,
+                                        kpd.capaian_pembelajaran AS kp_cp,
+                                        kpd.tujuan_pembelajaran AS kp_tp,
+                                        kpd.materi AS kp_materi
+                                 FROM rb_journal_list jl
+                                 LEFT JOIN rb_kerangka_pembelajaran_detail kpd ON jl.id_kerangka_detail = kpd.id_detail
+                                 WHERE jl.kodejdwl = '$jdwl_esc'
+                                   AND jl.id_parent_journal IS NULL
+                                 ORDER BY jl.tanggal ASC, jl.id_journal ASC");
+        if ($q_parent) {
+            while ($jl = mysql_fetch_assoc($q_parent)) {
+                $tgl = trim((string)$jl['tanggal']);
+                $is_linked = !empty($jl['id_kerangka_detail']);
+                if ($is_linked) {
+                    $has_linked_kerangka = true;
+                }
+
+                $raw_label = '';
+                if ($is_linked) {
+                    // Jika agenda terhubung ke kerangka, prioritaskan redaksi resmi dari kerangka
+                    if (!empty($jl['kp_tp']) && trim($jl['kp_tp']) !== '') {
+                        $raw_label = $jl['kp_tp'];
+                    } elseif (!empty($jl['kp_cp']) && trim($jl['kp_cp']) !== '') {
+                        $raw_label = $jl['kp_cp'];
+                    } elseif (!empty($jl['tujuan_pembelajaran']) && trim($jl['tujuan_pembelajaran']) !== '') {
+                        $raw_label = $jl['tujuan_pembelajaran'];
+                    } elseif (!empty($jl['kp_materi']) && trim($jl['kp_materi']) !== '') {
+                        $raw_label = $jl['kp_materi'];
+                    } elseif (!empty($jl['materi']) && trim($jl['materi']) !== '') {
+                        $raw_label = $jl['materi'];
+                    }
+                } else {
+                    if (!empty($jl['tujuan_pembelajaran']) && trim($jl['tujuan_pembelajaran']) !== '') {
+                        $raw_label = $jl['tujuan_pembelajaran'];
+                    } elseif (!empty($jl['materi']) && trim($jl['materi']) !== '') {
+                        $raw_label = $jl['materi'];
+                    }
+                }
+
+                $phrase = format_tp_phrase($raw_label);
+                if ($phrase === '' || $tgl === '') continue;
+
+                $srl_tp_items[] = array(
+                    'phrase'  => $phrase,
+                    'tanggal' => $tgl,
+                    'linked'  => $is_linked
+                );
+                if (!in_array($tgl, $all_dates)) {
+                    $all_dates[] = $tgl;
+                }
+            }
+        }
+
+        // 2. Fallback: bila belum ada jurnal induk sama sekali, ambil dari Kerangka Pembelajaran
+        $tp_source_list = $srl_tp_items;
+        $sumber = '';
+        if (count($srl_tp_items) > 0) {
+            $sumber = $has_linked_kerangka ? 'kerangka_agenda' : 'agenda';
+        } elseif (function_exists('get_kerangka_by_jadwal')) {
+            $kp_ctx = get_kerangka_by_jadwal($kodejdwl);
+            if ($kp_ctx && !empty($kp_ctx['details'])) {
+                foreach ($kp_ctx['details'] as $kpd) {
+                    $raw_label = trim($kpd['tujuan_pembelajaran']) !== '' ? $kpd['tujuan_pembelajaran'] : (trim($kpd['capaian_pembelajaran']) !== '' ? $kpd['capaian_pembelajaran'] : $kpd['materi']);
+                    $phrase = format_tp_phrase($raw_label);
+                    if ($phrase === '') continue;
+                    $tp_source_list[] = array(
+                        'phrase'  => $phrase,
+                        'tanggal' => '',
+                        'linked'  => true
+                    );
+                }
+                if (count($tp_source_list) > 0) {
+                    $sumber = 'kerangka';
+                }
+            }
+        }
+
+        if (count($tp_source_list) == 0) {
+            return $result;
+        }
+
+        $result['sumber'] = $sumber;
+        $result['jumlah_tp'] = count($tp_source_list);
+
+        // 3. Ambil seluruh nilai absensi/SRL siswa pada tanggal jurnal induk dalam 1 query
+        $scores_by_nisn_tgl = array();
+        if (count($all_dates) > 0) {
+            $tgl_in = "'" . implode("','", array_map('mysql_real_escape_string', $all_dates)) . "'";
+            $q_ab = mysql_query("SELECT nisn, tanggal, total
+                                 FROM rb_absensi_siswa
+                                 WHERE kodejdwl = '$jdwl_esc' AND tanggal IN ($tgl_in)");
+            if ($q_ab) {
+                while ($ab = mysql_fetch_assoc($q_ab)) {
+                    $n_key = trim(str_replace(array("\r", "\n"), '', $ab['nisn']));
+                    $t_key = trim($ab['tanggal']);
+                    $scores_by_nisn_tgl[$n_key][$t_key] = is_numeric($ab['total']) ? (float)$ab['total'] : 0;
+                }
+            }
+        }
+
+        // 4. Preload Nilai Rapor (UH, STS, SAS) hanya sebagai fallback bila belum ada jurnal induk
+        $bobot_uh = 0; $bobot_sts = 0; $bobot_sas = 0;
+        $uh_map = array(); $sts_map = array(); $sas_map = array();
+        if (count($srl_tp_items) == 0) {
+            $q_bobot = mysql_query("SELECT id, bobot FROM rb_bobot_raport WHERE id IN (1, 2, 3)");
+            if ($q_bobot) {
+                while ($bb = mysql_fetch_assoc($q_bobot)) {
+                    if ((int)$bb['id'] === 1) $bobot_uh = (float)$bb['bobot'];
+                    elseif ((int)$bb['id'] === 2) $bobot_sts = (float)$bb['bobot'];
+                    elseif ((int)$bb['id'] === 3) $bobot_sas = (float)$bb['bobot'];
+                }
+            }
+            if (is_array($srl_map) && count($srl_map) > 0) {
+                foreach ($srl_map as $sk => $sv) {
+                    $nk = trim(str_replace(array("\r", "\n"), '', $sk));
+                    $uh_map[$nk] = (isset($sv['nilai']) && is_numeric($sv['nilai'])) ? (float)$sv['nilai'] : 0;
+                }
+            }
+            $q_sts = mysql_query("SELECT nisn, angka_pengetahuan FROM rb_nilai_uts WHERE kodejdwl = '$jdwl_esc'");
+            if ($q_sts) {
+                while ($st = mysql_fetch_assoc($q_sts)) {
+                    $nk = trim(str_replace(array("\r", "\n"), '', $st['nisn']));
+                    $sts_map[$nk] = is_numeric($st['angka_pengetahuan']) ? (float)$st['angka_pengetahuan'] : 0;
+                }
+            }
+            $q_sas = mysql_query("SELECT nisn, nilai FROM rb_nilai_sas WHERE kodejdwl = '$jdwl_esc'");
+            if ($q_sas) {
+                while ($sa = mysql_fetch_assoc($q_sas)) {
+                    $nk = trim(str_replace(array("\r", "\n"), '', $sa['nisn']));
+                    $sas_map[$nk] = is_numeric($sa['nilai']) ? (float)$sa['nilai'] : 0;
+                }
+            }
+        }
+
+        // 5. Susun deskripsi tertinggi & terendah untuk setiap siswa aktif
+        $q_sw = mysql_query("SELECT nisn FROM rb_siswa WHERE kode_kelas = '$kelas_esc' AND status_siswa = 'Aktif'");
+        if (!$q_sw) {
+            return $result;
+        }
+
+        while ($sw = mysql_fetch_assoc($q_sw)) {
+            $nisn = trim(str_replace(array("\r", "\n"), '', $sw['nisn']));
+            if ($nisn === '') continue;
+
+            if (count($srl_tp_items) > 0) {
+                // Cocokkan persis dengan Rekap SRL: setiap tanggal jurnal induk diambil nilainya (default 0 bila belum diisi)
+                $scored_tps = array();
+                foreach ($srl_tp_items as $idx_tp => $tp_info) {
+                    $tgl = $tp_info['tanggal'];
+                    $val = isset($scores_by_nisn_tgl[$nisn][$tgl]) ? (float)$scores_by_nisn_tgl[$nisn][$tgl] : 0;
+                    $scored_tps[] = array(
+                        'idx'    => $idx_tp,
+                        'phrase' => $tp_info['phrase'],
+                        'score'  => $val
+                    );
+                }
+
+                $best = $scored_tps[0];
+                $worst = $scored_tps[0];
+                foreach ($scored_tps as $st) {
+                    if ($st['score'] > $best['score']) {
+                        $best = $st;
+                    }
+                }
+                $worst_found = false;
+                foreach ($scored_tps as $st) {
+                    if (!$worst_found) {
+                        $worst = $st;
+                        $worst_found = true;
+                        continue;
+                    }
+                    if ($st['score'] < $worst['score']) {
+                        $worst = $st;
+                    } elseif ($st['score'] == $worst['score'] && $worst['idx'] == $best['idx'] && $st['idx'] != $best['idx']) {
+                        // Bila nilai sama, pilih TP berbeda agar deskripsi tertinggi & terendah tidak identik
+                        $worst = $st;
+                    }
+                }
+
+                $hi_phrase = $best['phrase'];
+                $hi_score  = (int)round($best['score']);
+                $lo_phrase = $worst['phrase'];
+                $lo_score  = (int)round($worst['score']);
+            } else {
+                // Fallback bila belum ada jurnal induk: gunakan TP Kerangka + Nilai Rapor
+                $val_uh  = isset($uh_map[$nisn]) ? $uh_map[$nisn] : 0;
+                $val_sts = isset($sts_map[$nisn]) ? $sts_map[$nisn] : 0;
+                $val_sas = isset($sas_map[$nisn]) ? $sas_map[$nisn] : 0;
+                $nilai_rapor = (int)round((($bobot_uh / 100) * $val_uh) + (($bobot_sts / 100) * $val_sts) + (($bobot_sas / 100) * $val_sas));
+
+                $hi_phrase = $tp_source_list[0]['phrase'];
+                $lo_phrase = $tp_source_list[count($tp_source_list) - 1]['phrase'];
+                $hi_score = $nilai_rapor;
+                $lo_score = $nilai_rapor;
+            }
+
+            // Cek predikat dinamis dari rb_predikat untuk MASING-MASING nilai (tertinggi DAN terendah)
+            $pred_hi = $lookup_predikat($hi_score);
+            $pred_lo = $lookup_predikat($lo_score);
+
+            $desk_hi = ($pred_hi !== '' ? $pred_hi : 'Menunjukkan penguasaan yang baik') . ' dalam ' . $hi_phrase . '.';
+            $desk_lo = ($pred_lo !== '' ? $pred_lo : 'Perlu bimbingan') . ' dalam ' . $lo_phrase . '.';
+
+            $result['items'][$nisn] = array(
+                'deskripsi_tertinggi' => $desk_hi,
+                'deskripsi_terendah'  => $desk_lo,
+                'nilai_tertinggi'     => $hi_score,
+                'nilai_terendah'      => $lo_score
+            );
+        }
+
+        return $result;
+    }
+}

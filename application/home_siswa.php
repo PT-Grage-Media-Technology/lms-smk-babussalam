@@ -195,6 +195,7 @@
                         <th style='width:90px'>Tanggal</th>
                         <th style='width:70px'>Jam Ke</th>
                         <th style='width:220px' align=center>Guru</th>
+                        <th>Capaian Pembelajaran (CP)</th>
                         <th>Tujuan Pembelajaran</th>
                         <th style='width:220px'>Materi</th>
                         <th>Aksi</th>
@@ -202,48 +203,79 @@
                   </thead>
                   <tbody>";
   $kodejdwl = isset($_GET['kodejdwl']) ? mysql_real_escape_string($_GET['kodejdwl']) : '';
+  $per_page = 10;
+  $cur_page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+  $q_cnt_dt = mysql_query("SELECT COUNT(*) AS jml FROM rb_journal_list WHERE kodejdwl = '$kodejdwl'");
+  $r_cnt_dt = $q_cnt_dt ? mysql_fetch_assoc($q_cnt_dt) : array('jml' => 0);
+  $total_rows_dt = (int)$r_cnt_dt['jml'];
+  $total_pages_dt = max(1, (int)ceil($total_rows_dt / $per_page));
+  if ($cur_page > $total_pages_dt) $cur_page = $total_pages_dt;
+  $offset_dt = ($cur_page - 1) * $per_page;
   
-  // Query yang diperbaiki (LEFT JOIN + subquery forum topic)
-  $sql_fixed = "SELECT z.*, t.nama_guru, 
+  // Query yang diperbaiki (LEFT JOIN + kerangka CP + subquery forum topic + pagination 10/halaman)
+  $sql_fixed = "SELECT z.*, t.nama_guru, kpd.capaian_pembelajaran AS kp_cp,
                        (SELECT ft.id_forum_topic FROM rb_forum_topic ft WHERE ft.judul_topic = z.materi AND ft.kodejdwl = z.kodejdwl LIMIT 1) AS id_forum_topic 
                 FROM rb_journal_list z 
                 LEFT JOIN rb_guru t ON z.users = t.nip 
+                LEFT JOIN rb_kerangka_pembelajaran_detail kpd ON z.id_kerangka_detail = kpd.id_detail
                 WHERE z.kodejdwl = '$kodejdwl' 
-                ORDER BY z.tanggal ASC, z.jam_ke ASC";
+                ORDER BY z.tanggal DESC, z.jam_ke DESC
+                LIMIT $offset_dt, $per_page";
   $tampil = mysql_query($sql_fixed);
 
-  $no = 1;
+  $no = $offset_dt + 1;
   if (!$tampil || mysql_num_rows($tampil) == 0) {
-    echo "<tr><td colspan='8' style='text-align:center;'>Tidak ada data</td></tr>";
+    echo "<tr><td colspan='9' style='text-align:center;'>Tidak ada data</td></tr>";
   } else {
 
     while ($r = mysql_fetch_array($tampil)) {
+      $cp_view = !empty($r['kp_cp']) ? nl2br(htmlspecialchars($r['kp_cp'])) : '-';
+      $tp_view = !empty($r['tujuan_pembelajaran']) ? nl2br(htmlspecialchars($r['tujuan_pembelajaran'])) : '-';
+      $materi_view = !empty($r['materi']) ? nl2br(htmlspecialchars($r['materi'])) : '-';
       echo "<tr><td>$no</td>
                               <td>$r[hari]</td>
                               <td>$r[tanggal]</td>
                               <td>$r[jam_ke]</td>
                               <td>$r[nama_guru]</td>
-                              <td>$r[tujuan_pembelajaran]</td>
-                              <td>$r[materi]</td>
+                              <td>$cp_view</td>
+                              <td>$tp_view</td>
+                              <td>$materi_view</td>
                               <td><a class='btn btn-success btn-xs' title='Lihat Data' href='index.php?view=home&act=detailpembelajaran&kodejdwl=$r[kodejdwl]&tanggal=$r[tanggal]&jam_ke=$r[jam_ke]&idtopic=$r[id_forum_topic]&id_journal=$r[id_journal]'><span class='glyphicon glyphicon-list'></span> Detail</a></td>
                           </tr>";
       $no++;
     }
   }
-  echo "<tbody>
+  echo "</tbody>
                 </table>
-              </div>
-              </div>
+              </div>";
+  if ($total_pages_dt > 1) {
+    $base_pg = "index.php?view=home&act=detailtujuan&kodejdwl=" . urlencode($kodejdwl);
+    $start_i = $offset_dt + 1;
+    $end_i = min($offset_dt + $per_page, $total_rows_dt);
+    echo "<div style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px;'>";
+    echo "<small class='text-muted'>Menampilkan <b>$start_i–$end_i</b> dari <b>$total_rows_dt</b> data (Halaman $cur_page / $total_pages_dt)</small>";
+    echo "<ul class='pagination pagination-sm' style='margin:0;'>";
+    echo "<li class='" . ($cur_page <= 1 ? 'disabled' : '') . "'><a href='" . ($cur_page <= 1 ? '#' : "$base_pg&page=" . ($cur_page - 1)) . "'>&laquo;</a></li>";
+    for ($p = 1; $p <= $total_pages_dt; $p++) {
+      echo "<li class='" . ($p === $cur_page ? 'active' : '') . "'><a href='$base_pg&page=$p'>$p</a></li>";
+    }
+    echo "<li class='" . ($cur_page >= $total_pages_dt ? 'disabled' : '') . "'><a href='" . ($cur_page >= $total_pages_dt ? '#' : "$base_pg&page=" . ($cur_page + 1)) . "'>&raquo;</a></li>";
+    echo "</ul></div>";
+  }
+  echo "</div>
           </div>";
 } elseif ($_GET['act'] == 'detailpembelajaran') {
+  echo "<style>.content-wrapper, .content { background-color: #ecf0f5 !important; } .content::after, .content-wrapper::after { content: ''; display: table; clear: both; }</style>";
   $hari_ini = date('d');
   $id_journal = isset($_GET['id_journal']) ? mysql_real_escape_string($_GET['id_journal']) : '';
-  $d = mysql_fetch_array(mysql_query("SELECT a.*, b.*, c.*, d.*, d.file as journal_file 
+  $kodejdwl_esc = isset($_GET['kodejdwl']) ? mysql_real_escape_string($_GET['kodejdwl']) : '';
+  $d = mysql_fetch_array(mysql_query("SELECT a.*, b.*, c.*, d.*, d.file as journal_file, kpd.capaian_pembelajaran AS kp_cp
                                       FROM rb_jadwal_pelajaran a 
                                       JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran 
                                       JOIN rb_kelas c ON a.kode_kelas=c.kode_kelas 
                                       JOIN rb_journal_list d ON a.kodejdwl=d.kodejdwl  
-                                      WHERE a.kodejdwl='$_GET[kodejdwl]' AND d.id_journal='$id_journal'"));
+                                      LEFT JOIN rb_kerangka_pembelajaran_detail kpd ON d.id_kerangka_detail = kpd.id_detail
+                                      WHERE a.kodejdwl='$kodejdwl_esc' AND d.id_journal='$id_journal'"));
 ?>
 
 <!-- 1. KARTU INFORMASI PEMBELAJARAN -->
@@ -257,6 +289,13 @@
       </div>
     </div>
     <div class="pembelajaran-card-body">
+      <div class="info-block">
+        <label class="info-label"><i class="fa fa-flag-checkered text-success"></i> Capaian Pembelajaran (CP)</label>
+        <div class="info-content text-dark">
+          <?= !empty($d['kp_cp']) ? nl2br(htmlspecialchars($d['kp_cp'])) : '<span class="text-muted">-</span>' ?>
+        </div>
+      </div>
+
       <div class="info-block">
         <label class="info-label"><i class="fa fa-bullseye text-primary"></i> Tujuan Pembelajaran</label>
         <div class="info-content text-dark font-weight-bold">
@@ -294,6 +333,71 @@
           ?>
         </div>
       </div>
+
+      <?php if (!empty($d['id_quiz_ujian'])):
+        $idq_hs = (int)$d['id_quiz_ujian'];
+        $jdwl_hs = (int)$d['kodejdwl'];
+        $kd_hs = urlencode($d['kode_pelajaran']);
+        $jn_hs = (isset($d['jenis_nilai_quiz']) && $d['jenis_nilai_quiz'] === 'keterampilan') ? 'Keterampilan' : 'Pengetahuan';
+        $jn_cls_hs = ($jn_hs === 'Keterampilan') ? 'label-warning' : 'label-info';
+        $nisn_hs_esc = mysql_real_escape_string(trim((string)$_SESSION['id']));
+        $r_pg_hs = mysql_fetch_row(mysql_query("SELECT COUNT(*) FROM rb_pertanyaan_objektif WHERE id_quiz_ujian='$idq_hs'"));
+        $jml_pg_hs = $r_pg_hs ? (int)$r_pg_hs[0] : 0;
+        $r_es_hs = mysql_fetch_row(mysql_query("SELECT COUNT(*) FROM rb_pertanyaan_essai WHERE id_quiz_ujian='$idq_hs'"));
+        $jml_es_hs = $r_es_hs ? (int)$r_es_hs[0] : 0;
+        $q_nq_hs = mysql_query("SELECT nilai FROM rb_nilai_quiz WHERE id_quiz='$idq_hs' AND TRIM(nisn)='$nisn_hs_esc' LIMIT 1");
+        $r_nq_hs = ($q_nq_hs && mysql_num_rows($q_nq_hs) > 0) ? mysql_fetch_assoc($q_nq_hs) : null;
+        $mode_hs = ($jml_pg_hs > 0 && $jml_es_hs > 0) ? 'all' : (($jml_es_hs > 0) ? 'essai' : 'pg');
+        $cbt_url_hs = "cbt_ujian.php?idsoal=$idq_hs&jdwl=$jdwl_hs&kd=$kd_hs&mode=$mode_hs";
+      ?>
+      <div class="info-block">
+        <label class="info-label"><i class="fa fa-laptop text-primary"></i> Quiz / Ujian CBT</label>
+        <div class="info-content" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <span class="label <?php echo $jn_cls_hs; ?>">Nilai <?php echo $jn_hs; ?></span>
+            <span class="label label-default" style="margin-left:4px;">PG: <?php echo $jml_pg_hs; ?> · Essay: <?php echo $jml_es_hs; ?></span>
+            <?php if ($r_nq_hs !== null): ?>
+              <span class="label label-success" style="margin-left:4px;"><i class="fa fa-check-circle"></i> Sudah Dikerjakan (Nilai PG: <?php echo (float)$r_nq_hs['nilai']; ?>)</span>
+            <?php endif; ?>
+            <div style="margin-top:6px; font-size:12.5px; color:#475569;">
+              <?php
+                $wm_hs = (!empty($d['waktu_mulai_quiz']) && $d['waktu_mulai_quiz'] !== '0000-00-00 00:00:00')
+                  ? date('d-m-Y H:i', strtotime($d['waktu_mulai_quiz'])) . ' WIB'
+                  : 'Langsung dibuka';
+                $dur_hs = (!empty($d['durasi_quiz']) && (int)$d['durasi_quiz'] > 0) ? (int)$d['durasi_quiz'] : 30;
+              ?>
+              <i class="fa fa-calendar text-primary"></i> <b>Waktu Buka:</b> <?php echo htmlspecialchars($wm_hs); ?>
+              &nbsp;|&nbsp;
+              <i class="fa fa-clock-o text-warning"></i> <b>Waktu Pengerjaan:</b> <?php echo $dur_hs; ?> menit
+            </div>
+          </div>
+          <?php
+            $dur_hs_chk = (!empty($d['durasi_quiz']) && (int)$d['durasi_quiz'] > 0) ? (int)$d['durasi_quiz'] : 30;
+            $has_tutup_hs = (!empty($d['waktu_selesai_quiz']) && $d['waktu_selesai_quiz'] !== '0000-00-00 00:00:00');
+            $has_mulai_hs = (!empty($d['waktu_mulai_quiz']) && $d['waktu_mulai_quiz'] !== '0000-00-00 00:00:00');
+            $is_quiz_expired_hs = $has_tutup_hs
+              ? (time() > strtotime($d['waktu_selesai_quiz']))
+              : ($has_mulai_hs && time() > (strtotime($d['waktu_mulai_quiz']) + ($dur_hs_chk * 60)));
+            $is_quiz_blocked_hs = false;
+            $q_blk_hs = @mysql_query("SELECT is_blocked FROM rb_cbt_pelanggaran WHERE id_quiz='$idq_hs' AND TRIM(nisn)='$nisn_hs_esc' LIMIT 1");
+            if ($q_blk_hs && ($rbhs = mysql_fetch_assoc($q_blk_hs)) && (int)$rbhs['is_blocked'] === 1) {
+              $is_quiz_blocked_hs = true;
+            }
+          ?>
+          <?php if ($is_quiz_blocked_hs): ?>
+            <span class="label label-danger" style="font-size:12px; padding:6px 10px;"><i class="fa fa-ban"></i> Terblokir</span>
+          <?php elseif ($is_quiz_expired_hs): ?>
+            <span class="label label-danger" style="font-size:12px; padding:6px 10px;"><i class="fa fa-lock"></i> Waktu Ujian Berakhir</span>
+          <?php elseif ($jml_pg_hs > 0 || $jml_es_hs > 0): ?>
+            <a href="<?php echo $cbt_url_hs; ?>" class="btn btn-primary btn-sm">
+              <i class="fa fa-pencil-square-o"></i> <?php echo ($r_nq_hs !== null) ? 'Buka Ulang Quiz CBT' : 'Kerjakan Quiz CBT'; ?>
+            </a>
+          <?php else: ?>
+            <span class="text-muted" style="font-style:italic;">Soal belum diunggah guru</span>
+          <?php endif; ?>
+        </div>
+      </div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

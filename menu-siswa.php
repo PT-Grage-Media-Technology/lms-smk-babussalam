@@ -29,7 +29,17 @@
     <li><a href='https://bk.smki-diponegoro.com/siswa/login' target='_blank'><i class='fa fa-user'></i> <span>Halaman BK</span></a></li>
 
     <li class="<?= ($_GET['view'] == 'bahantugas') ? 'active' : '' ?>"><a href="index.php?view=bahantugas&act=listbahantugassiswa"><i class="fa fa-file-text"></i><span>Bahan dan Tugas</span></a></li>
+    <?php
+    $jml_rem_belum = 0;
+    $nisn_clean_sb = mysql_real_escape_string(trim(str_replace(array("\r", "\n"), '', (string)$nisn)));
+    $q_cnt_rem = @mysql_query("SELECT COUNT(*) AS jml FROM rb_remedial_peserta WHERE REPLACE(REPLACE(TRIM(nisn), '\\r', ''), '\\n', '')='$nisn_clean_sb' AND status='belum'");
+    if ($q_cnt_rem) {
+      $r_cnt_rem = mysql_fetch_assoc($q_cnt_rem);
+      $jml_rem_belum = intval($r_cnt_rem['jml']);
+    }
+    ?>
     <li class="<?= ($_GET['view'] == 'soal') ? 'active' : '' ?>"><a href="index.php?view=soal&act=detailsiswa"><i class="fa fa-list-alt" aria-hidden="true"></i><span>Quiz & Ujian</span></a></li>
+    <li class="<?= ($_GET['view'] == 'remedial') ? 'active' : '' ?>"><a href="index.php?view=remedial"><i class="fa fa-repeat" aria-hidden="true"></i><span>Tugas Remedial</span><?php if ($jml_rem_belum > 0): ?><span class="pull-right-container"><span class="label label-danger pull-right" style="border-radius:10px; font-size:10px; padding:2px 6px;"><?= $jml_rem_belum ?></span></span><?php endif; ?></a></li>
     
     <li class="treeview <?= ($_GET['view'] == 'sumatifharian' || $_GET['view'] == 'raportuts' || $_GET['view'] == 'raport') ? 'active' : '' ?>">
       <a href="#"><i class="fa fa-calendar"></i> <span>Laporan Nilai Siswa</span><i class="fa fa-angle-left pull-right"></i></a>
@@ -158,6 +168,15 @@
       <i class="fa fa-external-link sheet-arrow"></i>
     </a>
     <?php endif; ?>
+
+    <a href="index.php?view=remedial" class="sheet-link <?= ($_GET['view'] == 'remedial') ? 'active' : '' ?>">
+      <div class="sheet-icon bg-red"><i class="fa fa-repeat"></i></div>
+      <div class="sheet-text">
+        <strong>Tugas Remedial<?php if ($jml_rem_belum > 0): ?> <span class="label label-danger" style="font-size:10px;"><?= $jml_rem_belum ?></span><?php endif; ?></strong>
+        <small>Kerjakan tugas perbaikan nilai Anda</small>
+      </div>
+      <i class="fa fa-chevron-right sheet-arrow"></i>
+    </a>
 
     <a href="index.php?view=dokumentasisiswa" class="sheet-link <?= ($_GET['view'] == 'dokumentasisiswa') ? 'active' : '' ?>">
       <div class="sheet-icon bg-yellow"><i class="fa fa-book"></i></div>

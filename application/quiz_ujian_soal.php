@@ -160,7 +160,7 @@ if ($_GET[act] == '') {
     if ($_SESSION[level] == 'kepala') {
     } else {
       echo "<td><a class='btn btn-primary btn-xs' title='Lihat Soal' href='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]'><span class='glyphicon glyphicon-search'></span> Lihat Soal</a>
-                                          <a class='btn btn-success btn-xs' title='Lihat Jawaban' href='index.php?view=soal&act=semuajawaban&jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]'><span class='glyphicon glyphicon-th-list'></span> Jawaban Siswa</a>
+                                          <a class='btn btn-success btn-xs' title='Lihat Jawaban' href='index.php?view=remedial&tab=jawaban_quiz&jdwl=$_GET[jdwl]&id_quiz=$r[id_quiz_ujian]'><span class='glyphicon glyphicon-th-list'></span> Jawaban Siswa</a>
                                           <a class='btn btn-danger btn-xs' title='Delete Bahan dan Tugas' href='index.php?view=soal&act=listsoal&jdwl=$_GET[jdwl]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&hapus=$r[id_quiz_ujian]'><span class='glyphicon glyphicon-remove'></span></a></td>";
     }
     echo "</tr>";
@@ -327,20 +327,95 @@ if ($_GET[act] == '') {
 
 
 
+  if (isset($_POST['upload_gambar_soal'])) {
+    $ugs_tipe = (isset($_POST['ugs_tipe']) && $_POST['ugs_tipe'] === 'essai') ? 'essai' : 'objektif';
+    $ugs_id   = isset($_POST['ugs_id']) ? (int)$_POST['ugs_id'] : 0;
+    if ($ugs_id > 0 && isset($_FILES['gambar_soal']) && $_FILES['gambar_soal']['error'] === UPLOAD_ERR_OK && !empty($_FILES['gambar_soal']['name'])) {
+      $ext_g = strtolower(pathinfo($_FILES['gambar_soal']['name'], PATHINFO_EXTENSION));
+      if ((int)$_FILES['gambar_soal']['size'] > 2 * 1024 * 1024) {
+        show_sweetalert_warning('Foto Melebihi 2 MB', 'Ukuran foto tidak boleh lebih dari 2 MB. Silakan pilih foto yang lebih kecil.');
+        exit;
+      }
+      if (in_array($ext_g, array('png', 'jpg', 'jpeg', 'webp'))) {
+        if (!is_dir('files/soal')) @mkdir('files/soal', 0775, true);
+        $use_webp = function_exists('imagewebp');
+        $dest_g = 'files/soal/' . ($ugs_tipe === 'essai' ? 'es_' : 'pg_') . date('Ymd_His') . '_' . mt_rand(100, 999) . ($use_webp ? '.webp' : '.jpg');
+        $compressed_ok = false;
+        if (function_exists('imagecreatetruecolor')) {
+          $src_tmp = $_FILES['gambar_soal']['tmp_name'];
+          $src_img = null;
+          if ($ext_g === 'jpg' || $ext_g === 'jpeg') $src_img = @imagecreatefromjpeg($src_tmp);
+          elseif ($ext_g === 'png') $src_img = @imagecreatefrompng($src_tmp);
+          elseif ($ext_g === 'webp' && function_exists('imagecreatefromwebp')) $src_img = @imagecreatefromwebp($src_tmp);
+          if ($src_img) {
+            $sw = imagesx($src_img); $sh = imagesy($src_img);
+            $max_w = 1280;
+            $nw = ($sw > $max_w) ? $max_w : $sw;
+            $nh = ($sw > $max_w) ? (int)round($sh * ($max_w / $sw)) : $sh;
+            $dst_img = imagecreatetruecolor($nw, $nh);
+            $white = imagecolorallocate($dst_img, 255, 255, 255);
+            imagefill($dst_img, 0, 0, $white);
+            imagecopyresampled($dst_img, $src_img, 0, 0, 0, 0, $nw, $nh, $sw, $sh);
+            $compressed_ok = $use_webp ? @imagewebp($dst_img, $dest_g, 75) : @imagejpeg($dst_img, $dest_g, 75);
+            @imagedestroy($src_img);
+            @imagedestroy($dst_img);
+          }
+        }
+        if (!$compressed_ok) {
+          $dest_g = 'files/soal/' . ($ugs_tipe === 'essai' ? 'es_' : 'pg_') . date('Ymd_His') . '_' . mt_rand(100, 999) . '.' . $ext_g;
+          $compressed_ok = @move_uploaded_file($_FILES['gambar_soal']['tmp_name'], $dest_g);
+        }
+        if ($compressed_ok) {
+          $tbl_g = ($ugs_tipe === 'essai') ? 'rb_pertanyaan_essai' : 'rb_pertanyaan_objektif';
+          $pk_g  = ($ugs_tipe === 'essai') ? 'id_pertanyaan_essai' : 'id_pertanyaan_objektif';
+          $dest_esc = mysql_real_escape_string($dest_g);
+          mysql_query("UPDATE $tbl_g SET gambar='$dest_esc' WHERE $pk_g='$ugs_id'");
+        }
+      }
+    }
+    echo "<script>history.back();</script>";
+  }
+
   if (isset($_POST[essai])) {
-    mysql_query("INSERT INTO rb_pertanyaan_essai VALUES(NULL,'$_GET[idsoal]','$_POST[a]')");
+    $gbr_es = '';
+    if (isset($_FILES['gambar_soal']) && $_FILES['gambar_soal']['error'] === UPLOAD_ERR_OK && !empty($_FILES['gambar_soal']['name'])) {
+      $ext_g = strtolower(pathinfo($_FILES['gambar_soal']['name'], PATHINFO_EXTENSION));
+      if ((int)$_FILES['gambar_soal']['size'] > 2 * 1024 * 1024) {
+        show_sweetalert_warning('Foto Melebihi 2 MB', 'Ukuran foto tidak boleh lebih dari 2 MB. Silakan pilih foto yang lebih kecil.');
+        exit;
+      }
+      if (in_array($ext_g, array('png', 'jpg', 'jpeg', 'webp'))) {
+        if (!is_dir('files/soal')) @mkdir('files/soal', 0775, true);
+        $dest_g = 'files/soal/es_' . date('Ymd_His') . '_' . mt_rand(100, 999) . '.' . $ext_g;
+        if (@move_uploaded_file($_FILES['gambar_soal']['tmp_name'], $dest_g)) $gbr_es = $dest_g;
+      }
+    }
+    $gbr_es_sql = ($gbr_es !== '') ? "'" . mysql_real_escape_string($gbr_es) . "'" : "NULL";
+    mysql_query("INSERT INTO rb_pertanyaan_essai (id_quiz_ujian, pertanyaan_essai, gambar) VALUES ('$_GET[idsoal]','$_POST[a]', $gbr_es_sql)");
     echo "<script>
   history.back();
   </script>";
-    // document.location='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]';
   }
 
   if (isset($_POST[objektif])) {
-    mysql_query("INSERT INTO rb_pertanyaan_objektif VALUES(NULL,'$_GET[idsoal]','$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','$_POST[g]')");
+    $gbr_pg = '';
+    if (isset($_FILES['gambar_soal']) && $_FILES['gambar_soal']['error'] === UPLOAD_ERR_OK && !empty($_FILES['gambar_soal']['name'])) {
+      $ext_g = strtolower(pathinfo($_FILES['gambar_soal']['name'], PATHINFO_EXTENSION));
+      if ((int)$_FILES['gambar_soal']['size'] > 2 * 1024 * 1024) {
+        show_sweetalert_warning('Foto Melebihi 2 MB', 'Ukuran foto tidak boleh lebih dari 2 MB. Silakan pilih foto yang lebih kecil.');
+        exit;
+      }
+      if (in_array($ext_g, array('png', 'jpg', 'jpeg', 'webp'))) {
+        if (!is_dir('files/soal')) @mkdir('files/soal', 0775, true);
+        $dest_g = 'files/soal/pg_' . date('Ymd_His') . '_' . mt_rand(100, 999) . '.' . $ext_g;
+        if (@move_uploaded_file($_FILES['gambar_soal']['tmp_name'], $dest_g)) $gbr_pg = $dest_g;
+      }
+    }
+    $gbr_pg_sql = ($gbr_pg !== '') ? "'" . mysql_real_escape_string($gbr_pg) . "'" : "NULL";
+    mysql_query("INSERT INTO rb_pertanyaan_objektif (id_quiz_ujian, pertanyaan_objektif, jawab_a, jawab_b, jawab_c, jawab_d, jawab_e, kunci_jawaban, gambar) VALUES ('$_GET[idsoal]','$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','$_POST[g]', $gbr_pg_sql)");
     echo "<script>
     history.back();
   </script>";
-    // echo "<script>document.location='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]';</script>";
   }
 
   if (isset($_GET[deleteessai])) {
@@ -360,53 +435,79 @@ if ($_GET[act] == '') {
     // document.location='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]';
   }
 
+  $btn_excel_soal = "";
+  $idsoal_ex_esc = mysql_real_escape_string($_GET['idsoal']);
+  $q_fi_soal = @mysql_query("SELECT file_instrumen FROM rb_journal_list WHERE id_quiz_ujian='$idsoal_ex_esc' AND file_instrumen IS NOT NULL AND file_instrumen != '' LIMIT 1");
+  if ($q_fi_soal && ($r_fi_soal = mysql_fetch_assoc($q_fi_soal))) {
+    if (!empty($r_fi_soal['file_instrumen']) && file_exists($r_fi_soal['file_instrumen'])) {
+      $fi_href = htmlspecialchars($r_fi_soal['file_instrumen'], ENT_QUOTES);
+      $btn_excel_soal = "<a href='$fi_href' target='_blank' class='btn btn-success btn-sm pull-right' style='margin-right:6px;'><i class='fa fa-file-excel-o'></i> Download Soal Excel</a>";
+    }
+  }
+
   echo "<div class='col-xs-12'>  
-              <div class='box'>
-                <div class='box-header'>
-                  <h3 class='box-title'>Soal Essai '<span class='text-info'>$so[kategori_quiz_ujian]</span>' 
+              <div class='box box-info'>
+                <div class='box-header with-border' style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;'>
+                  <h3 class='box-title' style='margin:0;'>Soal Essai '<span class='text-info'>$so[kategori_quiz_ujian]</span>' 
                     <br><small>$so[nama_kelas] - $so[keterangan]</small></h3>
-                  <a href='#' class='btn btn-primary btn-sm pull-right' data-toggle='modal' data-target='#essai'>Tambah Soal Essai</a>
+                  <div style='display:flex; flex-wrap:wrap; gap:6px; align-items:center;'>
+                    $btn_excel_soal
+                    <a href='#' class='btn btn-primary btn-sm' data-toggle='modal' data-target='#essai'><i class='fa fa-plus'></i> Tambah Soal Essai</a>
+                  </div>
                 </div>
-                <div class='box-body'>
+                <div class='box-body table-responsive'>
                   <table class='table table-condensed table-bordered table-striped'>
                         <tr bgcolor=#cecece>
                           <th style='width:40px'>No</th>
                           <th>Pertanyaan Essai</th>
-                          <th colspan=2></th>
+                          <th style='width:80px; text-align:center;' colspan=2>Aksi</th>
                         </tr>";
   $essai = mysql_query("SELECT * FROM `rb_pertanyaan_essai` where id_quiz_ujian='$_GET[idsoal]' ORDER BY id_pertanyaan_essai DESC");
   $no = 1;
-  while ($k = mysql_fetch_array($essai)) {
-    echo "<tr>
-                            <td>$no</td>
-                            <td>$k[pertanyaan_essai]</td>
-                            <td style='width:60px'><a  class='btn btn-danger btn-xs' href='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&deleteessai=$k[id_pertanyaan_essai]'><span class='glyphicon glyphicon-remove'></span></a></td>
-                            </tr>";
-    $no++;
+  if (!$essai || mysql_num_rows($essai) == 0) {
+    echo "<tr><td colspan='4' style='text-align:center; color:#64748b; padding:14px;'>Belum ada soal essai pada quiz ini.</td></tr>";
+  } else {
+    while ($k = mysql_fetch_array($essai)) {
+      $gbr_es_html = (!empty($k['gambar']) && file_exists($k['gambar']))
+        ? "<div style='margin:6px 0;'><img src='" . htmlspecialchars($k['gambar'], ENT_QUOTES) . "' style='max-width:220px; max-height:140px; border-radius:6px; border:1px solid #cbd5e1;'></div>"
+        : "";
+      echo "<tr>
+                              <td>$no</td>
+                              <td>$k[pertanyaan_essai]$gbr_es_html</td>
+                              <td style='width:110px; text-align:center; white-space:nowrap;'>
+                                <button type='button' class='btn btn-info btn-xs' title='Upload / Ganti Gambar' onclick=\"document.getElementById('ugs_tipe').value='essai'; document.getElementById('ugs_id').value='" . (int)$k['id_pertanyaan_essai'] . "'; $('#modalUploadGambarSoal').modal('show');\"><i class='fa fa-image'></i></button>
+                                <a class='btn btn-danger btn-xs' href='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&deleteessai=$k[id_pertanyaan_essai]'><span class='glyphicon glyphicon-remove'></span></a>
+                              </td>
+                              </tr>";
+      $no++;
+    }
   }
   echo "</table>
                 </div>
               </div>
 
-              <div class='box'>
-                <div class='box-header'>
-                  <h3 class='box-title'>Soal Objektif '<span class='text-info'>$so[kategori_quiz_ujian]</span>' 
+              <div class='box box-primary'>
+                <div class='box-header with-border' style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;'>
+                  <h3 class='box-title' style='margin:0;'>Soal Objektif '<span class='text-info'>$so[kategori_quiz_ujian]</span>' 
                   <br><small>$so[nama_kelas] - $so[keterangan]</small></h3>
-                  <a href='' class='btn btn-primary btn-sm pull-right' data-toggle='modal' data-target='#objektif'>Tambah Soal Objektif </a>
+                  <a href='' class='btn btn-primary btn-sm' data-toggle='modal' data-target='#objektif'><i class='fa fa-plus'></i> Tambah Soal Objektif</a>
                 </div>
-                <div class='box-body'>
+                <div class='box-body table-responsive'>
                   <table class='table table-condensed table-bordered'>
-                    <tr>
+                    <tr bgcolor=#cecece>
                       <th style='width:40px'>No</th>
                       <th>Pertanyaan Objektif</th>
-                      <th colspan=2></th>
+                      <th style='width:80px; text-align:center;' colspan=2>Aksi</th>
                     </tr>";
   $objektif = mysql_query("SELECT * FROM `rb_pertanyaan_objektif` where id_quiz_ujian='$_GET[idsoal]' ORDER BY id_pertanyaan_objektif DESC");
   $noo = 1;
   while ($ko = mysql_fetch_array($objektif)) {
+    $gbr_pg_html = (!empty($ko['gambar']) && file_exists($ko['gambar']))
+      ? "<div style='margin:6px 0;'><img src='" . htmlspecialchars($ko['gambar'], ENT_QUOTES) . "' style='max-width:220px; max-height:140px; border-radius:6px; border:1px solid #cbd5e1;'></div>"
+      : "";
     echo "<tr>
         <td>$noo</td>
-        <td>$ko[pertanyaan_objektif] <br>";
+        <td>$ko[pertanyaan_objektif]$gbr_pg_html <br>";
     if (trim($ko['jawab_a']) != '') {
       echo "<input type='radio' name='$noo'> a. $ko[jawab_a] <br>";
     }
@@ -424,9 +525,10 @@ if ($_GET[act] == '') {
     }
     echo "<div class='btn btn-default btn-xs btn-block'>Kunci Jawaban : $ko[kunci_jawaban]</div>
         </td>
-        <td style='width:60px'>
+        <td style='width:110px; text-align:center; white-space:nowrap;'>
+        <button type='button' class='btn btn-info btn-xs' title='Upload / Ganti Gambar' onclick=\"document.getElementById('ugs_tipe').value='objektif'; document.getElementById('ugs_id').value='" . (int)$ko['id_pertanyaan_objektif'] . "'; $('#modalUploadGambarSoal').modal('show');\"><i class='fa fa-image'></i></button>
         <a class='btn btn-danger btn-xs' href='index.php?view=soal&act=semuasoal&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&deleteobjektif=$ko[id_pertanyaan_objektif]'><span class='glyphicon glyphicon-remove'></span></a>
-        <a href='' class='btn btn-success btn-sm pull-right btn-xs' data-toggle='modal' data-target='#objektif-edit-$noo' data-id='" . htmlspecialchars($noo) . "'><span class='glyphicon glyphicon-edit'></span></a>
+        <a href='' class='btn btn-success btn-xs' data-toggle='modal' data-target='#objektif-edit-$noo' data-id='" . htmlspecialchars($noo) . "'><span class='glyphicon glyphicon-edit'></span></a>
         </td>
     </tr>";
 
@@ -533,122 +635,48 @@ if ($_GET[act] == '') {
   echo "</table>
                 </div>
               </div>
+            </div>
+            <div class='modal fade' id='modalUploadGambarSoal' tabindex='-1' role='dialog'>
+              <div class='modal-dialog modal-sm' role='document'>
+                <div class='modal-content'>
+                  <div class='modal-header'>
+                    <button type='button' class='close' data-dismiss='modal'><span>&times;</span></button>
+                    <h4 class='modal-title'><i class='fa fa-image'></i> Upload Gambar Soal</h4>
+                  </div>
+                  <form method='POST' action='' enctype='multipart/form-data'>
+                    <div class='modal-body'>
+                      <input type='hidden' name='ugs_tipe' id='ugs_tipe' value='objektif'>
+                      <input type='hidden' name='ugs_id' id='ugs_id' value='0'>
+                      <div class='form-group'>
+                        <label>Pilih Gambar <small class='text-muted'>(PNG/JPG/WEBP, maks 2MB)</small></label>
+                        <input type='file' name='gambar_soal' class='form-control input-sm' accept='.png,.jpg,.jpeg,.webp' required onchange=\"if(this.files && this.files[0] && this.files[0].size > 2*1024*1024){ this.value=''; if(typeof Swal!=='undefined'){ Swal.fire({icon:'warning', title:'Foto Melebihi 2 MB', text:'Ukuran foto tidak boleh lebih dari 2 MB.'}); } else { alert('Foto melebihi 2 MB!'); } }\">
+                      </div>
+                    </div>
+                    <div class='modal-footer'>
+                      <button type='button' class='btn btn-default btn-sm' data-dismiss='modal'>Batal</button>
+                      <button type='submit' name='upload_gambar_soal' class='btn btn-primary btn-sm'><i class='fa fa-upload'></i> Simpan Gambar</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
             </div>";
 } elseif ($_GET[act] == 'semuajawaban') {
   cek_session_guru();
-  $d = mysql_fetch_array(mysql_query("SELECT a.*, b.*, c.*, d.*, e.*, f.nama_guru as nama_guru, f.nip FROM rb_quiz_ujian a 
-              JOIN rb_jadwal_pelajaran b ON a.kodejdwl=b.kodejdwl 
-                JOIN rb_kelas c ON b.kode_kelas=c.kode_kelas
-                  JOIN rb_mata_pelajaran d ON b.kode_pelajaran=d.kode_pelajaran 
-                    JOIN rb_kategori_quiz_ujian e ON a.id_kategori_quiz_ujian=e.id_kategori_quiz_ujian 
-                      JOIN rb_guru f ON b.nip=f.nip where a.kodejdwl='$_GET[jdwl]'"));
-  echo "<div class='col-md-12'>
-              <div class='box box-info'>
-                <div class='box-header with-border'>
-                  <h3 class='box-title'>Data Jawaban Quiz / Ujian Online</b></h3>
-                </div>
-              <div class='box-body'>
-
-              <div class='col-md-12'>
-              <table class='table table-condensed table-hover'>
-                  <tbody>
-                    <input type='hidden' name='id' value='$s[kodekelas]'>
-                    <tr><th width='120px' scope='row'>Kode Kelas</th>  <td>$d[kode_kelas]</td></tr>
-                    <tr><th scope='row'>Nama Kelas</th>                <td>$d[nama_kelas]</td></tr>
-                    <tr><th scope='row'>Mata Pelajaran</th>            <td>$d[namamatapelajaran] - (Pengajar : $d[nama_guru])</td></tr>
-                    <tr><th scope='row'>$d[kategori_quiz_ujian]</th><td>$d[keterangan]</td></tr>
-                  </tbody>
-              </table>
-              </div>
-
-                <div class='col-md-12'>
-                  <table class='table table-condensed table-bordered table-striped'>
-                      <thead>
-                      <tr>
-                        <th>No</th>
-                        <th>NISN</th>
-                        <th>Nama Siswa</th>
-                        <th>Jenis Kelamin</th>
-                        <th>Status Jawaban</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>";
-
-  $no = 1;
-  $tampil = mysql_query("SELECT * FROM rb_siswa a JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin 
-                                              where a.kode_kelas='$_GET[kode_kelas]' ORDER BY a.nama ASC");
-  // echo "SELECT * FROM rb_siswa a JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin 
-  // where a.kode_kelas='$_GET[kode_kelas]' ORDER BY a.nisn ASC";
-  // var_dump($tampil);
-  while ($r = mysql_fetch_array($tampil)) {
-
-
-    // $coba = mysql_fetch_array(mysql_query("SELECT * FROM rb_jawaban_objektif"));
-    // var_dump($coba);
-
-    // echo "SELECT count(*) as total FROM `rb_jawaban_objektif` a 
-    //                                     JOIN rb_pertanyaan_objektif b ON a.id_pertanyaan_objektif=b.id_pertanyaan_objektif 
-    //                                       where a.nisn='$r[nisn]' AND b.id_quiz_ujian='$_GET[idsoal]'";
-
-
-    // echo "SELECT count(*) as total FROM rb_jawaban_essai a JOIN rb_pertanyaan_essai b 
-    //                                             ON a.id_pertanyaan_essai=b.id_pertanyaan_essai where a.nisn='$r[nisn]' 
-
-    //                                               AND b.id_quiz_ujian='$_GET[idsoal]'";
-
-    $to = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM `rb_jawaban_objektif` a 
-                                    JOIN rb_pertanyaan_objektif b ON a.id_pertanyaan_objektif=b.id_pertanyaan_objektif 
-                                    WHERE a.nisn='$r[nisn]' AND b.id_quiz_ujian='$_GET[idsoal]'"));
-
-    $es = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_jawaban_essai a 
-                                     JOIN rb_pertanyaan_essai b ON a.id_pertanyaan_essai=b.id_pertanyaan_essai 
-                                     WHERE a.nisn='$r[nisn]' AND b.id_quiz_ujian='$_GET[idsoal]'"));
-
-    // Mengecek apakah ada soal essai dan objektif dalam ujian
-    $cek = mysql_query("SELECT * FROM rb_pertanyaan_essai sai 
-                    JOIN rb_pertanyaan_objektif obj ON sai.id_pertanyaan_essai=obj.id_pertanyaan_objektif 
-                    WHERE id_quiz_ujian='$_GET[idsoal]'");
-
-    // Logika untuk status
-    if ($to['total'] > 0 && $es['total'] == 0) {
-      // Jika hanya ada soal objektif/pilgan dan sudah dijawab
-      $statusnilai = "<i style='color:green'>Sudah Dijawab</i>";
-    } elseif ($to['total'] > 0 && $es['total'] > 0) {
-      // Jika ada soal objektif dan esai
-      if ($to['total'] > 0 && $es['total'] > 0) {
-        // Jika kedua soal sudah dijawab
-        $statusnilai = "<i style='color:green'>Sudah Dijawab Semua</i>";
-      } else {
-        // Jika salah satu soal belum dijawab
-        $statusnilai = "<i style='color:red'>Belum Dijawab</i>";
-      }
-    } elseif ($to['total'] == 0 && mysql_num_rows($cek) == 0) {
-      // Jika tidak ada soal apapun (pilihan ganda dan esai)
-      $statusnilai = "<i style='color:red'>Belum Dijawab</i>";
-    } else {
-      // Kondisi default jika belum ada jawaban apapun
-      $statusnilai = "<i style='color:red'>Belum Dijawab</i>";
+  $jdwl_rd = isset($_GET['jdwl']) ? (int)$_GET['jdwl'] : 0;
+  $idq_rd  = isset($_GET['idsoal']) ? (int)$_GET['idsoal'] : 0;
+  $thn_rd  = '';
+  if ($jdwl_rd > 0) {
+    $q_thn_rd = mysql_query("SELECT id_tahun_akademik FROM rb_jadwal_pelajaran WHERE kodejdwl='$jdwl_rd' LIMIT 1");
+    if ($q_thn_rd && ($r_thn_rd = mysql_fetch_assoc($q_thn_rd))) {
+      $thn_rd = $r_thn_rd['id_tahun_akademik'];
     }
-
-    // echo $statusnilai;
-
-    echo "<tr bgcolor=$warna>
-                            <td>$no</td>
-                            <td style='color:red'>$r[nisn]</td>
-                            <td>$r[nama]</td>
-                            <td>$r[jenis_kelamin]</td>
-                            <td>$statusnilai</td>
-                            <td style='width:130px'><a class='btn btn-primary btn-xs' href='index.php?view=soal&act=semuajawabansiswa&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&noinduk=$r[nisn]'><span class='glyphicon glyphicon-search'></span> Lihat Jawaban</a></td>
-                          </tr>";
-    $no++;
   }
-
-  echo "</tbody>
-                  </table>
-                </div>
-              </div>
-            </div>";
+  $redir_jq = "index.php?view=remedial&tab=jawaban_quiz"
+            . ($thn_rd !== '' ? "&tahun=" . urlencode($thn_rd) : "")
+            . ($jdwl_rd > 0 ? "&jdwl=$jdwl_rd" : "")
+            . ($idq_rd > 0 ? "&id_quiz=$idq_rd" : "");
+  echo "<script>document.location='$redir_jq';</script>";
+  exit;
 } elseif ($_GET[act] == 'semuajawabansiswa') {
   cek_session_guru();
   $so = mysql_fetch_array(mysql_query("SELECT * FROM rb_quiz_ujian a 
@@ -668,14 +696,10 @@ if ($_GET[act] == '') {
     }
   }
 
-  $cek = mysql_query("SELECT * FROM rb_pertanyaan_essai sai 
-  JOIN rb_pertanyaan_objektif obj ON sai.id_pertanyaan_essai=obj.id_pertanyaan_objektif 
-  WHERE id_quiz_ujian='$_GET[idsoal]'");
-
   // Rumus Menghitung Total Nilai
   $objek = mysql_query("SELECT * FROM `rb_pertanyaan_objektif` WHERE id_quiz_ujian='$_GET[idsoal]' ORDER BY id_pertanyaan_objektif DESC");
-  $total = mysql_num_rows($objek);
-  $nilai = 100 / $total;
+  $total = $objek ? mysql_num_rows($objek) : 0;
+  $nilai = ($total > 0) ? (100 / $total) : 0;
 
   // Menghitung nilai objektif yang benar
   $to = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM `rb_jawaban_objektif` a 
@@ -1200,13 +1224,42 @@ if ($_GET[act] == '') {
     $sekarangwaktu = date("YmdHis");
     $bataswaktu3 = str_replace(['-', ':', ' '], '', $r['batas_waktu']);
 
-    if ($sekarangwaktu > $bataswaktu3) {
+    $selesai_pg = ($total_objektif > 0 && $jawab_objektif >= $total_objektif);
+    $selesai_es = ($total_essai > 0 && $jawab_essai >= $total_essai);
+
+    $is_cbt_blocked_sw = false;
+    $nisn_sw_blk = mysql_real_escape_string(trim(str_replace(array("\r", "\n"), '', (string)$_SESSION['id'])));
+    $q_sw_blk = @mysql_query("SELECT is_blocked FROM rb_cbt_pelanggaran WHERE id_quiz='" . (int)$r['id_quiz_ujian'] . "' AND REPLACE(REPLACE(TRIM(nisn), '\\r', ''), '\\n', '')='$nisn_sw_blk' LIMIT 1");
+    if ($q_sw_blk && ($r_swb = mysql_fetch_assoc($q_sw_blk)) && (int)$r_swb['is_blocked'] === 1) {
+      $is_cbt_blocked_sw = true;
+    }
+
+    if ($is_cbt_blocked_sw) {
+      echo "<td><button class='btn btn-danger btn-xs' style='width:120px;' disabled title='Hubungi guru untuk membuka blokir'><i class='fa fa-ban'></i> Terblokir</button></td>";
+    } elseif ($sekarangwaktu > $bataswaktu3) {
       echo "<td><button class='btn btn-danger btn-xs' style='width:120px;' disabled><span class='glyphicon glyphicon-time'></span> Waktu Habis</button></td>";
     } elseif ($sudahSelesai) {
       echo "<td><button class='btn btn-success btn-xs' style='width:120px;' disabled><span class='glyphicon glyphicon-ok'></span> Sudah Mengerjakan</button></td>";
+    } elseif ($total_objektif > 0 && $total_essai > 0) {
+      echo "<td style='display:flex; flex-direction:column; gap:4px;'>";
+      if ($selesai_pg) {
+        echo "<button class='btn btn-success btn-xs' disabled><span class='glyphicon glyphicon-ok'></span> PG Selesai</button>";
+      } else {
+        echo "<a class='btn btn-primary btn-xs' href='cbt_ujian.php?jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&mode=pg'><span class='glyphicon glyphicon-pencil'></span> Jawab PG ($total_objektif)</a>";
+      }
+      if ($selesai_es) {
+        echo "<button class='btn btn-success btn-xs' disabled><span class='glyphicon glyphicon-ok'></span> Essay Selesai</button>";
+      } else {
+        echo "<a class='btn btn-warning btn-xs' href='cbt_ujian.php?jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&mode=essai'><span class='glyphicon glyphicon-edit'></span> Jawab Essay ($total_essai)</a>";
+      }
+      echo "</td>";
+    } elseif ($total_essai > 0 && $total_objektif == 0) {
+      echo "<td><a class='btn btn-warning btn-xs' style='width:120px;' 
+              href='cbt_ujian.php?jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&mode=essai'>
+              <span class='glyphicon glyphicon-edit'></span> Jawab Essay</a></td>";
     } else {
       echo "<td><a class='btn btn-primary btn-xs' style='width:120px;' 
-              href='index.php?view=soal&act=jawabsemuasoal&jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]'>
+              href='cbt_ujian.php?jdwl=$_GET[jdwl]&idsoal=$r[id_quiz_ujian]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&mode=pg'>
               <span class='glyphicon glyphicon-pencil'></span> Jawab Soal</a></td>";
     }
 

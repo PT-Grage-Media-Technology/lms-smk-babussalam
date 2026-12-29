@@ -28,21 +28,72 @@
     
     ?>
 
-    <li><a href="index.php?view=jadwalpelajaran"><i class="fa fa-clipboard"></i> <span>Data Jadwal Pelajaran</span></a></li>
-    <li><a href="index.php?view=refleksiguru&tahun=<?= $tahun_akademik['id_tahun_akademik'] ?>"><i class="fa fa-thumbs-up" aria-hidden="true"></i><span>Hasil Refleksi</span></a></li>
-    <li class="treeview <?php echo (isset($_GET['view']) && $_GET['view'] == 'aktivitaspembelajaran') ? 'active' : ''; ?>">
+    <?php
+    $cur_view = isset($_GET['view']) ? $_GET['view'] : '';
+    $cur_tab  = isset($_GET['tab']) ? $_GET['tab'] : '';
+    $is_akademik = in_array($cur_view, array('jadwalpelajaran', 'raport_arsip', 'hari_libur_nasional', 'remedial'));
+    $is_refleksi = in_array($cur_view, array('refleksiguru', 'refleksimengajar'));
+    $is_aktivitas = ($cur_view == 'aktivitaspembelajaran');
+    $is_rekap = in_array($cur_view, array('rekap_absen_pertemuan', 'rekapguru', 'rekapkinerjaguru', 'rekapabsensiswa'));
+    $is_kegiatan = in_array($cur_view, array('agenda_kegiatan_guru', 'absensi_kegiatan_siswa', 'download_foto_kegiatan'));
+    $is_pkl = in_array($cur_view, array('master_kelompok_pkl', 'master_mapel_pkl', 'industrimitra'));
+    ?>
+
+    <li class="treeview <?php echo $is_akademik ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-graduation-cap"></i>
+        <span>Akademik</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo ($cur_view == 'jadwalpelajaran') ? 'active' : ''; ?>">
+          <a href="index.php?view=jadwalpelajaran"><i class="fa fa-circle-o"></i> Data Jadwal Pelajaran</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'raport_arsip') ? 'active' : ''; ?>">
+          <a href="index.php?view=raport_arsip"><i class="fa fa-circle-o"></i> Transkip Nilai Siswa</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'hari_libur_nasional') ? 'active' : ''; ?>">
+          <a href="index.php?view=hari_libur_nasional"><i class="fa fa-circle-o"></i> Hari Libur Nasional</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'remedial') ? 'active' : ''; ?>">
+          <a href="index.php?view=remedial"><i class="fa fa-circle-o"></i> Remedial</a>
+        </li>
+      </ul>
+    </li>
+
+    <li class="treeview <?php echo $is_refleksi ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-thumbs-up" aria-hidden="true"></i>
+        <span>Refleksi</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo ($cur_view == 'refleksiguru') ? 'active' : ''; ?>">
+          <a href="index.php?view=refleksiguru&tahun=<?= $tahun_akademik['id_tahun_akademik'] ?>">
+            <i class="fa fa-circle-o"></i> Hasil Refleksi
+          </a>
+        </li>
+        <li class="<?php echo ($cur_view == 'refleksimengajar') ? 'active' : ''; ?>">
+          <a href="index.php?view=refleksimengajar&tahun=<?= $tahun_akademik['id_tahun_akademik'] ?>">
+            <i class="fa fa-circle-o"></i> Refleksi Mengajar Guru
+          </a>
+        </li>
+      </ul>
+    </li>
+
+    <li class="treeview <?php echo $is_aktivitas ? 'active' : ''; ?>">
       <a href="#">
         <i class="glyphicon glyphicon-align-justify"></i>
         <span>Aktivitas Pembelajaran</span>
         <i class="fa fa-angle-left pull-right"></i>
       </a>
       <ul class="treeview-menu">
-        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'aktivitaspembelajaran' && (!isset($_GET['tab']) || $_GET['tab'] == 'umum')) ? 'active' : ''; ?>">
+        <li class="<?php echo ($is_aktivitas && ($cur_tab == '' || $cur_tab == 'umum')) ? 'active' : ''; ?>">
           <a href="index.php?view=aktivitaspembelajaran&tab=umum">
             <i class="fa fa-circle-o"></i> Umum
           </a>
         </li>
-        <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'aktivitaspembelajaran' && isset($_GET['tab']) && $_GET['tab'] == 'eskul') ? 'active' : ''; ?>">
+        <li class="<?php echo ($is_aktivitas && $cur_tab == 'eskul') ? 'active' : ''; ?>">
           <a href="index.php?view=aktivitaspembelajaran&tab=eskul">
             <i class="fa fa-circle-o"></i> Eskul
           </a>
@@ -86,6 +137,65 @@
     <li><a href="index.php?view=master_kelompok_pkl"><i class="fa fa-clipboard"></i> <span>Master Kelompok PKL</span></a></li>
     <li><a href="index.php?view=master_mapel_pkl"><i class="glyphicon glyphicon-book"></i> <span>Master Mata Pelajaran PKL</span></a></li>
     <li><a href="index.php?view=industrimitra"><i class="fa fa-building" aria-hidden="true"></i><span>Industri Mitra</span></a></li>
+    <li class="treeview <?php echo $is_rekap ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-bar-chart" aria-hidden="true"></i>
+        <span>Rekap &amp; Laporan</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo ($cur_view == 'rekap_absen_pertemuan') ? 'active' : ''; ?>">
+          <a href="index.php?view=rekap_absen_pertemuan"><i class="fa fa-circle-o"></i> Rekap Absensi Pertemuan Guru</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'rekapguru') ? 'active' : ''; ?>">
+          <a href="index.php?view=rekapguru"><i class="fa fa-circle-o"></i> Rekap Absensi Guru</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'rekapkinerjaguru') ? 'active' : ''; ?>">
+          <a href="index.php?view=rekapkinerjaguru"><i class="fa fa-circle-o"></i> Rekap Kinerja Guru</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'rekapabsensiswa') ? 'active' : ''; ?>">
+          <a href="index.php?view=rekapabsensiswa"><i class="fa fa-circle-o"></i> Rekap Absensi Siswa</a>
+        </li>
+      </ul>
+    </li>
+
+    <li class="treeview <?php echo $is_kegiatan ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-calendar"></i>
+        <span>Agenda &amp; Kegiatan</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo ($cur_view == 'agenda_kegiatan_guru') ? 'active' : ''; ?>">
+          <a href="index.php?view=agenda_kegiatan_guru"><i class="fa fa-circle-o"></i> Agenda Kegiatan Guru</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'absensi_kegiatan_siswa') ? 'active' : ''; ?>">
+          <a href="index.php?view=absensi_kegiatan_siswa"><i class="fa fa-circle-o"></i> Agenda Kegiatan</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'download_foto_kegiatan') ? 'active' : ''; ?>">
+          <a href="index.php?view=download_foto_kegiatan"><i class="fa fa-circle-o"></i> Foto Kegiatan Guru</a>
+        </li>
+      </ul>
+    </li>
+
+    <li class="treeview <?php echo $is_pkl ? 'active' : ''; ?>">
+      <a href="#">
+        <i class="fa fa-building" aria-hidden="true"></i>
+        <span>PKL</span>
+        <i class="fa fa-angle-left pull-right"></i>
+      </a>
+      <ul class="treeview-menu">
+        <li class="<?php echo ($cur_view == 'master_kelompok_pkl') ? 'active' : ''; ?>">
+          <a href="index.php?view=master_kelompok_pkl"><i class="fa fa-circle-o"></i> Master Kelompok PKL</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'master_mapel_pkl') ? 'active' : ''; ?>">
+          <a href="index.php?view=master_mapel_pkl"><i class="fa fa-circle-o"></i> Master Mata Pelajaran PKL</a>
+        </li>
+        <li class="<?php echo ($cur_view == 'industrimitra') ? 'active' : ''; ?>">
+          <a href="index.php?view=industrimitra"><i class="fa fa-circle-o"></i> Industri Mitra</a>
+        </li>
+      </ul>
+    </li>
     <!-- <li style="display:none;"><a href="index.php?view=nilai"><i class="glyphicon glyphicon-align-justify"></i> <span>Master Nilai</span></a></li> -->
     <!-- <li><a href="index.php?view=bahantugas&act=listbahantugasguru"><i class="fa fa-file"></i><span>Bahan dan
           Tugas</span></a></li> -->

@@ -180,6 +180,270 @@ if (isset($_SESSION['id'])) {
         background-color: transparent;
         color: transparent;
       }
+
+      /* ===== Global Mobile-Friendly Sidebar Overlay (khusus layar <= 767px) ===== */
+      #sidebarMobileBackdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.48);
+        z-index: 1045;
+      }
+      .mobile-drawer-head {
+        display: none;
+      }
+      @media (max-width: 767px) {
+        html,
+        body,
+        .wrapper {
+          overflow-x: hidden !important;
+          max-width: 100% !important;
+        }
+        /* Header lebih ringkas dan rapi di HP */
+        .main-header .logo {
+          height: 44px;
+          line-height: 44px;
+          font-size: 16px;
+        }
+        .main-header .navbar {
+          min-height: 44px;
+        }
+        .main-header .sidebar-toggle,
+        .main-header .navbar .nav > li > a {
+          padding-top: 12px;
+          padding-bottom: 12px;
+        }
+        /* Sidebar jadi overlay drawer modern (tidak mendorong/memotong konten) */
+        .main-sidebar,
+        .left-side {
+          position: fixed !important;
+          top: 0 !important;
+          bottom: 0 !important;
+          left: 0 !important;
+          padding-top: 0 !important;
+          width: 260px !important;
+          max-width: 84vw !important;
+          height: 100vh !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          -webkit-overflow-scrolling: touch;
+          z-index: 1050 !important;
+          transform: translate3d(-105%, 0, 0) !important;
+          -webkit-transform: translate3d(-105%, 0, 0) !important;
+          transition: transform 0.25s ease !important;
+          box-shadow: none;
+        }
+        body.sidebar-open .main-sidebar,
+        body.sidebar-open .left-side {
+          transform: translate3d(0, 0, 0) !important;
+          -webkit-transform: translate3d(0, 0, 0) !important;
+          box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+        }
+        body.sidebar-open #sidebarMobileBackdrop {
+          display: block;
+        }
+        body.sidebar-open {
+          overflow: hidden !important;
+        }
+        /* Konten tetap penuh & tidak tergeser/terpotong saat sidebar terbuka */
+        .content-wrapper,
+        .right-side,
+        .main-footer {
+          margin-left: 0 !important;
+          transform: none !important;
+          -webkit-transform: none !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          background-color: #ecf0f5;
+        }
+        .content-wrapper::after,
+        .content::after {
+          content: "";
+          display: table;
+          clear: both;
+        }
+        .content-header {
+          padding: 10px 12px 0 12px !important;
+        }
+        .content-header > h1 {
+          font-size: 19px !important;
+        }
+        .content {
+          padding: 10px 8px 16px 8px !important;
+        }
+        .box-body {
+          padding: 10px !important;
+        }
+        .table-responsive {
+          border: 0;
+          margin-bottom: 10px;
+          -webkit-overflow-scrolling: touch;
+        }
+        /* Bar atas khusus mobile drawer */
+        .mobile-drawer-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 12px;
+          background: #367fa9;
+          color: #fff;
+          position: sticky;
+          top: 0;
+          z-index: 1040;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .mobile-drawer-brand {
+          font-size: 14px;
+          font-weight: 700;
+          letter-spacing: 0.3px;
+        }
+        .mobile-drawer-close {
+          background: rgba(255, 255, 255, 0.15);
+          border: 0;
+          color: #fff;
+          width: 30px;
+          height: 30px;
+          border-radius: 4px;
+          font-size: 18px;
+          line-height: 1;
+          padding: 0;
+          cursor: pointer;
+        }
+        .main-sidebar .sidebar-menu > li > a {
+          padding: 11px 12px 11px 14px;
+        }
+        .main-sidebar .treeview-menu > li > a {
+          padding: 8px 8px 8px 18px;
+        }
+        /* Modal Bootstrap & SweetAlert tetap di atas drawer */
+        .modal {
+          z-index: 1060;
+        }
+        .modal-backdrop {
+          z-index: 1055;
+        }
+        .modal-dialog {
+          margin: 10px !important;
+          width: auto !important;
+        }
+        .swal2-container {
+          z-index: 1080 !important;
+        }
+        /* ===== Global Mobile Safety Net untuk Semua Menu & Halaman Guru ===== */
+        .box-header {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 8px;
+        }
+        .box-header > .box-title {
+          font-size: 15px !important;
+          line-height: 1.3;
+          white-space: normal !important;
+        }
+        .box-header > .pull-right,
+        .box-header > form.pull-right,
+        .box-header > div.pull-right,
+        .box-header > a.pull-right,
+        .box-header > button.pull-right {
+          float: none !important;
+          margin: 0 !important;
+          width: 100%;
+        }
+        .box-header > form.pull-right {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .box-header > form.pull-right select,
+        .box-header > form.pull-right input[type="text"],
+        .box-header > form.pull-right input[type="date"],
+        .box-header > form.pull-right input[type="submit"],
+        .box-header > form.pull-right .btn {
+          width: 100% !important;
+          margin: 0 !important;
+          min-height: 34px;
+        }
+        .box-header > a.btn,
+        .box-header > button.btn {
+          width: 100%;
+          text-align: center;
+          padding: 7px 10px;
+          font-size: 12.5px;
+        }
+        .form-inline {
+          display: flex !important;
+          flex-wrap: wrap;
+          gap: 6px;
+          align-items: stretch;
+        }
+        .form-inline .form-group {
+          width: 100% !important;
+          margin-bottom: 4px !important;
+        }
+        .form-inline select,
+        .form-inline input[type="text"],
+        .form-inline input[type="number"],
+        .form-inline input[type="date"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin-left: 0 !important;
+        }
+        .nav-tabs {
+          display: flex;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          overflow-y: hidden;
+          -webkit-overflow-scrolling: touch;
+        }
+        .nav-tabs > li {
+          float: none;
+          flex: 0 0 auto;
+        }
+        .nav-tabs > li.pull-right {
+          float: none !important;
+          margin-left: auto;
+        }
+        .box-body > table:not(.pr-table):not(.hg-jadwal-table):not(#nilaiRaport):not(.rm-table),
+        .panel-body > table:not(.pr-table):not(.hg-jadwal-table):not(#nilaiRaport):not(.rm-table),
+        .box-body > form > table:not(.pr-table):not(.hg-jadwal-table):not(#nilaiRaport):not(.rm-table) {
+          display: block;
+          width: 100% !important;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        .box-body > table th,
+        .box-body > table td,
+        .table-responsive > table th,
+        .table-responsive > table td {
+          font-size: 12.5px;
+        }
+        .dataTables_wrapper .dataTables_length,
+        .dataTables_wrapper .dataTables_filter,
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate {
+          text-align: center !important;
+          float: none !important;
+          margin-top: 6px;
+        }
+        .dataTables_wrapper .dataTables_filter input {
+          width: 100% !important;
+          margin-left: 0 !important;
+          margin-top: 4px;
+          display: block;
+        }
+        .dataTables_wrapper .pagination {
+          flex-wrap: wrap;
+          justify-content: center;
+          display: flex;
+        }
+        .box-footer .btn {
+          margin-bottom: 5px;
+        }
+      }
     </style>
     <script type="text/javascript" src="plugins/jQuery/jquery-1.12.3.min.js"></script>
     <script language="javascript" type="text/javascript">
@@ -205,6 +469,11 @@ if (isset($_SESSION['id'])) {
       </header>
 
       <aside class="main-sidebar">
+        <div class="mobile-drawer-head">
+          <span class="mobile-drawer-brand"><i class="fa fa-graduation-cap"></i> SISFO AKADEMIK</span>
+          <button type="button" class="mobile-drawer-close" id="btnCloseMobileSidebar" aria-label="Tutup menu">&times;</button>
+        </div>
+        <?php include "application/global_search_widget.php"; ?>
         <?php
         if ($_SESSION['level'] == 'siswa') {
           include "menu-siswa.php";
@@ -234,6 +503,7 @@ if (isset($_SESSION['id'])) {
         }
         ?>
       </aside>
+      <div id="sidebarMobileBackdrop"></div>
 
 
       <div class="content-wrapper">
@@ -249,7 +519,9 @@ if (isset($_SESSION['id'])) {
             } elseif ($_SESSION[level] == 'guru') {
               $_GET['id'] = $_SESSION['id'];
               $_GET['act'] = 'detailguru';
+              echo "<div class='row'>";
               include "application/master_guru.php";
+              echo "</div>";
             } else {
               echo "<div class='row'>";
               include "application/home_admin_row1.php";
@@ -340,6 +612,11 @@ if (isset($_SESSION['id'])) {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/journal_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'kerangkapembelajaran') {
+            cek_session_guru();
+            echo "<div class='row'>";
+            include "application/kerangka_pembelajaran.php";
             echo "</div>";
           } elseif ($_GET[view] == 'kompetensiguru') {
             cek_session_guru();
@@ -590,6 +867,13 @@ if (isset($_SESSION['id'])) {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/refleksi_teman_sejawat.php";
+          } elseif ($_GET[view] == 'refleksimengajar') {
+            echo "<div class='row'>";
+            include "application/refleksi_mengajar_guru.php";
+            echo "</div>";
+          } elseif ($_GET[view] == 'remedial') {
+            echo "<div class='row'>";
+            include "application/remedial.php";
             echo "</div>";
           } elseif ($_GET[view] == 'industrimitra') {
             $_SESSION['is_kurikulum'];
@@ -1454,6 +1738,23 @@ if (isset($_SESSION['id'])) {
     }
     ?>
 
+    <script>
+      // Tutup overlay sidebar mobile saat klik backdrop atau tombol X
+      (function() {
+        function closeMobileSidebar() {
+          document.body.classList.remove('sidebar-open');
+        }
+        var backdrop = document.getElementById('sidebarMobileBackdrop');
+        var closeBtn = document.getElementById('btnCloseMobileSidebar');
+        if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+        document.addEventListener('keydown', function(e) {
+          if (e.keyCode === 27 && window.innerWidth <= 767 && document.body.classList.contains('sidebar-open')) {
+            closeMobileSidebar();
+          }
+        });
+      })();
+    </script>
   </body>
 
   </html>

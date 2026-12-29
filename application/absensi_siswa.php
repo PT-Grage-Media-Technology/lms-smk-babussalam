@@ -245,6 +245,40 @@
   }
 
 
+  // ===== ATURAN KUNCI NILAI BERDASARKAN PILIHAN QUIZ DI AGENDA MENGAJAR =====
+  $quiz_jenis_nilai = isset($j['jenis_nilai_quiz']) ? strtolower(trim((string)$j['jenis_nilai_quiz'])) : '';
+  $quiz_no_instrumen = (isset($j['has_quiz']) && (int)$j['has_quiz'] === 0 && $quiz_jenis_nilai === '');
+  $quiz_lock_keterampilan = ($quiz_jenis_nilai === 'pengetahuan');
+  $quiz_lock_pengetahuan  = ($quiz_jenis_nilai === 'keterampilan');
+
+  if ($quiz_no_instrumen) {
+    $pengetahuan_set = true;
+    $keterampilan_set = true;
+  } elseif ($quiz_lock_keterampilan || $quiz_lock_pengetahuan) {
+    $kodejdwl_q_esc = mysql_real_escape_string($_GET['idjr']);
+    $tgl_q_esc = mysql_real_escape_string($_GET['tgl']);
+    $q_sikap_cek = mysql_query("SELECT SUM(CASE WHEN nilai_sikap IS NOT NULL AND nilai_sikap != '' AND nilai_sikap != 0 THEN 1 ELSE 0 END) AS has_sikap
+                                FROM rb_absensi_siswa
+                                WHERE kodejdwl = '$kodejdwl_q_esc' AND tanggal = '$tgl_q_esc'");
+    if ($q_sikap_cek && ($rs_cek = mysql_fetch_assoc($q_sikap_cek))) {
+      $sikap_set = ($rs_cek['has_sikap'] > 0);
+    }
+    if ($quiz_no_instrumen) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-info-circle'></i> Pertemuan ini tidak menggunakan Instrumen Penilaian / Quiz. Kolom <b>Nilai Pengetahuan</b> dan <b>Nilai Keterampilan</b> disembunyikan.
+            </div>
+          </div>";
+  } elseif ($quiz_lock_keterampilan) {
+      $keterampilan_set = true;
+      $pengetahuan_set = false;
+    }
+    if ($quiz_lock_pengetahuan) {
+      $pengetahuan_set = true;
+      $keterampilan_set = false;
+    }
+  }
+
   echo "
 <div class='col-md-12'>
     <div class='box box-info'>
@@ -261,6 +295,28 @@
   echo "</div>
         <div class='box-body mb-3'>";
 
+  if ($quiz_no_instrumen) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-info-circle'></i> Pertemuan ini tidak menggunakan Instrumen Penilaian / Quiz. Kolom <b>Nilai Pengetahuan</b> dan <b>Nilai Keterampilan</b> disembunyikan.
+            </div>
+          </div>";
+  } elseif ($quiz_lock_keterampilan) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-lock'></i> Pertemuan ini menggunakan Quiz <b>Nilai Pengetahuan</b>. Kolom <b>Nilai Keterampilan</b> dikunci (tidak dapat diisi)." .
+              (!$sikap_set ? " <b>Nilai Sikap</b> masih dapat diisi karena belum dinilai." : " <b>Nilai Sikap</b> sudah dinilai sehingga ikut dikunci.") . "
+            </div>
+          </div>";
+  } elseif ($quiz_lock_pengetahuan) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-lock'></i> Pertemuan ini menggunakan Quiz <b>Nilai Keterampilan</b>. Kolom <b>Nilai Pengetahuan</b> dikunci (tidak dapat diisi)." .
+              (!$sikap_set ? " <b>Nilai Sikap</b> masih dapat diisi karena belum dinilai." : " <b>Nilai Sikap</b> sudah dinilai sehingga ikut dikunci.") . "
+            </div>
+          </div>";
+  }
+
   $cek_sudah_absen = mysql_num_rows(mysql_query("SELECT id_absensi_siswa FROM rb_absensi_siswa WHERE kodejdwl='" . mysql_real_escape_string($_GET['idjr']) . "' AND tanggal='" . mysql_real_escape_string($_GET['tgl']) . "' LIMIT 1"));
 
   if ($is_readonly && $cek_sudah_absen == 0) {
@@ -270,6 +326,9 @@
             </div>
           </div>";
   }
+
+  $materi_list = array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', isset($j['materi']) ? (string)$j['materi'] : '')), 'strlen');
+  $materi_tampil = htmlspecialchars(implode(', ', $materi_list));
 
   echo "    <div class='col-md-12'>
                 <div class='table-responsive'>
@@ -298,7 +357,7 @@
                             </tr>
                             <tr>
                                 <th scope='row'>Materi</th>
-                                <td>$j[materi]</td>
+                                <td>$materi_tampil</td>
                             </tr>
                             <tr>
                                 <th scope='row'>";
@@ -312,10 +371,10 @@
                             </tr>
                         </tbody>
                     </table>
-                     <div class='action-btn-group' style='display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; margin-bottom: 15px;'>
-                       <a class='btn btn-success' title='Tugas dan Remedial' href='index.php?view=bahantugas&act=listbahantugas&jdwl=$j[kodejdwl]&kd=$_GET[kd]&id=$d[kode_kelas]&tgl=$_GET[tgl]&jam=$_GET[jam]&kategori=remedial'>
+                     <div class='action-btn-group' style='display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; margin-bottom: 15px;'>" . (!$quiz_no_instrumen ? "
+                       <a class='btn btn-success' title='Tugas dan Remedial' href='index.php?view=remedial&tab=jawaban_quiz&jdwl=$j[kodejdwl]&id_journal=$j[id_journal]'>
                          <span class='glyphicon glyphicon-th'></span> Tugas dan Remedial
-                       </a>
+                       </a>" : "") . "
 
                        <a class='btn btn-success' title='Refleksi' href='index.php?view=forum&act=detailtopic&jdwl=$j[kodejdwl]&idtopic=$idtopic[id_forum_topic]&id_jawaban=$jawaban_refleksi[id_pertanyaan_penilaian]&id_journal=$_GET[id_journal]'>
                          <span class='glyphicon glyphicon-star'></span> Refleksi
@@ -324,6 +383,17 @@
                        <a class='btn btn-success' title='Rekap SRL' href='index.php?view=rekapsrl&id=$_GET[id]&idjr=$_GET[idjr]'>
                          <span class='glyphicon glyphicon-list-alt'></span> Rekap SRL
                        </a>";
+
+if (!$is_readonly && !empty($_GET['id_journal'])) {
+    $id_j_ref_cek = (int)$_GET['id_journal'];
+    $q_ref_btn = mysql_query("SELECT id_refleksi FROM rb_refleksi_mengajar_guru WHERE id_journal='$id_j_ref_cek' LIMIT 1");
+    $sudah_ref_guru = ($q_ref_btn && mysql_num_rows($q_ref_btn) > 0);
+    $thn_ref_param = !empty($_GET['tahun']) ? '&tahun=' . urlencode($_GET['tahun']) : '';
+    echo "<a class='btn " . ($sudah_ref_guru ? "btn-info" : "btn-primary") . "' title='Refleksi Guru Setelah Pembelajaran' href='index.php?view=refleksimengajar&act=isi&id_journal=$id_j_ref_cek&jdwl=$j[kodejdwl]$thn_ref_param'>
+            <i class='fa " . ($sudah_ref_guru ? "fa-check-square-o" : "fa-book") . "'></i> " . ($sudah_ref_guru ? "Refleksi Guru (Terisi)" : "Refleksi Guru") . "
+          </a>";
+}
+echo " ";
 
 if (!$is_readonly && !($keterampilan_set && $sikap_set && $pengetahuan_set && $j['id_parent_journal'] != null)) {
     echo "<button type='button' class='btn btn-success' data-toggle='modal' data-target='#importModal'>
@@ -714,11 +784,45 @@ function alertBelumSimpanAbsen() {
     for ($i = 1; $i <= $jml_data; $i++) {
       $cek = mysql_query("SELECT * FROM rb_absensi_siswa WHERE kodejdwl='$kodejdwl' AND nisn='" . $nisn[$i] . "' AND tanggal='$tgl'");
       $total = mysql_num_rows($cek);
+      $existing_abs_row = ($total >= 1) ? mysql_fetch_assoc($cek) : null;
 
-      $nilai_sikapInsert = isset($nilai_sikapInput[$i]) ? mysql_real_escape_string($nilai_sikapInput[$i]) : 0;
-      $nilai_pengetahuanInsert = isset($nilai_pengetahuanInput[$i]) ? mysql_real_escape_string($nilai_pengetahuanInput[$i]) : 0;
-      $nilai_keterampilanInsert = isset($nilai_keterampilanInput[$i]) ? mysql_real_escape_string($nilai_keterampilanInput[$i]) : 0;
-      $total_nilai[$i] = ($nilai_sikapInsert + $nilai_pengetahuanInsert + $nilai_keterampilanInsert) / 3;
+      // Kunci nilai sesuai pilihan Jenis Penilaian pada Agenda Mengajar (server-side enforcement)
+      $nilai_sikap_val = isset($nilai_sikapInput[$i]) ? trim((string)$nilai_sikapInput[$i]) : '';
+      $nilai_pengetahuan_val = isset($nilai_pengetahuanInput[$i]) ? trim((string)$nilai_pengetahuanInput[$i]) : '';
+      $nilai_keterampilan_val = isset($nilai_keterampilanInput[$i]) ? trim((string)$nilai_keterampilanInput[$i]) : '';
+
+      if ($quiz_no_instrumen) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-info-circle'></i> Pertemuan ini tidak menggunakan Instrumen Penilaian / Quiz. Kolom <b>Nilai Pengetahuan</b> dan <b>Nilai Keterampilan</b> disembunyikan.
+            </div>
+          </div>";
+  } elseif ($quiz_lock_keterampilan) {
+        $nilai_keterampilan_val = ($existing_abs_row && isset($existing_abs_row['nilai_keterampilan'])) ? (string)$existing_abs_row['nilai_keterampilan'] : '';
+        if ($sikap_set && $existing_abs_row) {
+          $nilai_sikap_val = (string)$existing_abs_row['nilai_sikap'];
+        }
+      } elseif ($quiz_lock_pengetahuan) {
+        $nilai_pengetahuan_val = ($existing_abs_row && isset($existing_abs_row['nilai_pengetahuan'])) ? (string)$existing_abs_row['nilai_pengetahuan'] : '';
+        if ($sikap_set && $existing_abs_row) {
+          $nilai_sikap_val = (string)$existing_abs_row['nilai_sikap'];
+        }
+      }
+
+      $nilai_sikapInsert = ($nilai_sikap_val !== '' && is_numeric($nilai_sikap_val)) ? (float)$nilai_sikap_val : 0;
+      $nilai_pengetahuanInsert = ($nilai_pengetahuan_val !== '' && is_numeric($nilai_pengetahuan_val)) ? (float)$nilai_pengetahuan_val : 0;
+      $nilai_keterampilanInsert = ($nilai_keterampilan_val !== '' && is_numeric($nilai_keterampilan_val)) ? (float)$nilai_keterampilan_val : 0;
+
+      if ($quiz_lock_keterampilan || $quiz_lock_pengetahuan) {
+        // Rata-rata hanya dari komponen yang aktif/terisi agar nilai tidak terpotong nol oleh kolom yang dikunci
+        $parts_q = array();
+        if ($quiz_lock_keterampilan && $nilai_pengetahuan_val !== '' && is_numeric($nilai_pengetahuan_val)) $parts_q[] = $nilai_pengetahuanInsert;
+        if ($quiz_lock_pengetahuan && $nilai_keterampilan_val !== '' && is_numeric($nilai_keterampilan_val)) $parts_q[] = $nilai_keterampilanInsert;
+        if ($nilai_sikap_val !== '' && is_numeric($nilai_sikap_val) && $nilai_sikapInsert > 0) $parts_q[] = $nilai_sikapInsert;
+        $total_nilai[$i] = (count($parts_q) > 0) ? (array_sum($parts_q) / count($parts_q)) : 0;
+      } else {
+        $total_nilai[$i] = ($nilai_sikapInsert + $nilai_pengetahuanInsert + $nilai_keterampilanInsert) / 3;
+      }
       $nilaiJadi = round($total_nilai[$i]);
 
       // ini adalah rata rata
@@ -729,9 +833,9 @@ function alertBelumSimpanAbsen() {
         $updateAbsensiSiswa = mysql_query(
           "UPDATE rb_absensi_siswa 
             SET kode_kehadiran='" . mysql_real_escape_string($a[$i]) . "', 
-                nilai_sikap='" . (isset($nilai_sikapInput[$i]) ? mysql_real_escape_string($nilai_sikapInput[$i]) : '') . "',
-                nilai_pengetahuan='" . (isset($nilai_pengetahuanInput[$i]) ? mysql_real_escape_string($nilai_pengetahuanInput[$i]) : '') . "',
-                nilai_keterampilan='" . (isset($nilai_keterampilanInput[$i]) ? mysql_real_escape_string($nilai_keterampilanInput[$i]) : '') . "', 
+                nilai_sikap='" . mysql_real_escape_string($nilai_sikap_val) . "',
+                nilai_pengetahuan='" . mysql_real_escape_string($nilai_pengetahuan_val) . "',
+                nilai_keterampilan='" . mysql_real_escape_string($nilai_keterampilan_val) . "', 
                 total='" . mysql_real_escape_string(round($total_nilai[$i])) . "',
                 id_tahun_akademik='" . mysql_real_escape_string($tahun_akademik) . "' 
               WHERE nisn='" . $nisn[$i] . "' 
@@ -1193,7 +1297,31 @@ function alertBelumSimpanAbsen() {
     $sikap_set = true;
   }
 
+  $quiz_jenis_nilai = isset($j['jenis_nilai_quiz']) ? strtolower(trim((string)$j['jenis_nilai_quiz'])) : '';
+  $quiz_lock_keterampilan = ($quiz_jenis_nilai === 'pengetahuan');
+  $quiz_lock_pengetahuan  = ($quiz_jenis_nilai === 'keterampilan');
+  if ($quiz_lock_keterampilan || $quiz_lock_pengetahuan) {
+    $kodejdwl_qp_esc = mysql_real_escape_string($_GET['idjr']);
+    $tgl_qp_esc = mysql_real_escape_string($_GET['tgl']);
+    $q_sikap_cekp = mysql_query("SELECT SUM(CASE WHEN nilai_sikap IS NOT NULL AND nilai_sikap != '' AND nilai_sikap != 0 THEN 1 ELSE 0 END) AS has_sikap
+                                 FROM rb_absensi_siswa
+                                 WHERE kodejdwl = '$kodejdwl_qp_esc' AND tanggal = '$tgl_qp_esc'");
+    if ($q_sikap_cekp && ($rs_cekp = mysql_fetch_assoc($q_sikap_cekp))) {
+      $sikap_set = ($rs_cekp['has_sikap'] > 0);
+    }
+    if ($quiz_no_instrumen) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-info-circle'></i> Pertemuan ini tidak menggunakan Instrumen Penilaian / Quiz. Kolom <b>Nilai Pengetahuan</b> dan <b>Nilai Keterampilan</b> disembunyikan.
+            </div>
+          </div>";
+  } elseif ($quiz_lock_keterampilan) { $keterampilan_set = true; $pengetahuan_set = false; }
+    if ($quiz_lock_pengetahuan)  { $pengetahuan_set = true;  $keterampilan_set = false; }
+  }
 
+
+  $materi_list_p = array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', isset($j['materi']) ? (string)$j['materi'] : '')), 'strlen');
+  $materi_tampil_p = htmlspecialchars(implode(', ', $materi_list_p));
   echo "
 <div class='col-md-12'>
     <div class='box box-info'>
@@ -1228,7 +1356,7 @@ function alertBelumSimpanAbsen() {
                             </tr>
                             <tr>
                                 <th scope='row'>Materi</th>
-                                <td>$j[materi]</td>
+                                <td>$materi_tampil_p</td>
                             </tr>
                             <tr>
                                 <th scope='row'>";
@@ -1480,11 +1608,45 @@ function alertBelumSimpanAbsen() {
     for ($i = 1; $i <= $jml_data; $i++) {
       $cek = mysql_query("SELECT * FROM rb_absensi_siswa WHERE kodejdwl='$kodejdwl' AND nisn='" . $nisn[$i] . "' AND tanggal='$tgl'");
       $total = mysql_num_rows($cek);
+      $existing_abs_row = ($total >= 1) ? mysql_fetch_assoc($cek) : null;
 
-      $nilai_sikapInsert = isset($nilai_sikapInput[$i]) ? mysql_real_escape_string($nilai_sikapInput[$i]) : 0;
-      $nilai_pengetahuanInsert = isset($nilai_pengetahuanInput[$i]) ? mysql_real_escape_string($nilai_pengetahuanInput[$i]) : 0;
-      $nilai_keterampilanInsert = isset($nilai_keterampilanInput[$i]) ? mysql_real_escape_string($nilai_keterampilanInput[$i]) : 0;
-      $total_nilai[$i] = ($nilai_sikapInsert + $nilai_pengetahuanInsert + $nilai_keterampilanInsert) / 3;
+      // Kunci nilai sesuai pilihan Jenis Penilaian pada Agenda Mengajar (server-side enforcement)
+      $nilai_sikap_val = isset($nilai_sikapInput[$i]) ? trim((string)$nilai_sikapInput[$i]) : '';
+      $nilai_pengetahuan_val = isset($nilai_pengetahuanInput[$i]) ? trim((string)$nilai_pengetahuanInput[$i]) : '';
+      $nilai_keterampilan_val = isset($nilai_keterampilanInput[$i]) ? trim((string)$nilai_keterampilanInput[$i]) : '';
+
+      if ($quiz_no_instrumen) {
+    echo "<div class='col-md-12' style='margin-top:8px;'>
+            <div class='alert alert-info' style='padding:8px 12px; margin-bottom:10px; font-size:13px;'>
+              <i class='fa fa-info-circle'></i> Pertemuan ini tidak menggunakan Instrumen Penilaian / Quiz. Kolom <b>Nilai Pengetahuan</b> dan <b>Nilai Keterampilan</b> disembunyikan.
+            </div>
+          </div>";
+  } elseif ($quiz_lock_keterampilan) {
+        $nilai_keterampilan_val = ($existing_abs_row && isset($existing_abs_row['nilai_keterampilan'])) ? (string)$existing_abs_row['nilai_keterampilan'] : '';
+        if ($sikap_set && $existing_abs_row) {
+          $nilai_sikap_val = (string)$existing_abs_row['nilai_sikap'];
+        }
+      } elseif ($quiz_lock_pengetahuan) {
+        $nilai_pengetahuan_val = ($existing_abs_row && isset($existing_abs_row['nilai_pengetahuan'])) ? (string)$existing_abs_row['nilai_pengetahuan'] : '';
+        if ($sikap_set && $existing_abs_row) {
+          $nilai_sikap_val = (string)$existing_abs_row['nilai_sikap'];
+        }
+      }
+
+      $nilai_sikapInsert = ($nilai_sikap_val !== '' && is_numeric($nilai_sikap_val)) ? (float)$nilai_sikap_val : 0;
+      $nilai_pengetahuanInsert = ($nilai_pengetahuan_val !== '' && is_numeric($nilai_pengetahuan_val)) ? (float)$nilai_pengetahuan_val : 0;
+      $nilai_keterampilanInsert = ($nilai_keterampilan_val !== '' && is_numeric($nilai_keterampilan_val)) ? (float)$nilai_keterampilan_val : 0;
+
+      if ($quiz_lock_keterampilan || $quiz_lock_pengetahuan) {
+        // Rata-rata hanya dari komponen yang aktif/terisi agar nilai tidak terpotong nol oleh kolom yang dikunci
+        $parts_q = array();
+        if ($quiz_lock_keterampilan && $nilai_pengetahuan_val !== '' && is_numeric($nilai_pengetahuan_val)) $parts_q[] = $nilai_pengetahuanInsert;
+        if ($quiz_lock_pengetahuan && $nilai_keterampilan_val !== '' && is_numeric($nilai_keterampilan_val)) $parts_q[] = $nilai_keterampilanInsert;
+        if ($nilai_sikap_val !== '' && is_numeric($nilai_sikap_val) && $nilai_sikapInsert > 0) $parts_q[] = $nilai_sikapInsert;
+        $total_nilai[$i] = (count($parts_q) > 0) ? (array_sum($parts_q) / count($parts_q)) : 0;
+      } else {
+        $total_nilai[$i] = ($nilai_sikapInsert + $nilai_pengetahuanInsert + $nilai_keterampilanInsert) / 3;
+      }
       $nilaiJadi = round($total_nilai[$i]);
 
       // ini adalah rata rata
@@ -1495,9 +1657,9 @@ function alertBelumSimpanAbsen() {
         $updateAbsensiSiswa = mysql_query(
           "UPDATE rb_absensi_siswa 
             SET kode_kehadiran='" . mysql_real_escape_string($a[$i]) . "', 
-                nilai_sikap='" . (isset($nilai_sikapInput[$i]) ? mysql_real_escape_string($nilai_sikapInput[$i]) : '') . "',
-                nilai_pengetahuan='" . (isset($nilai_pengetahuanInput[$i]) ? mysql_real_escape_string($nilai_pengetahuanInput[$i]) : '') . "',
-                nilai_keterampilan='" . (isset($nilai_keterampilanInput[$i]) ? mysql_real_escape_string($nilai_keterampilanInput[$i]) : '') . "', 
+                nilai_sikap='" . mysql_real_escape_string($nilai_sikap_val) . "',
+                nilai_pengetahuan='" . mysql_real_escape_string($nilai_pengetahuan_val) . "',
+                nilai_keterampilan='" . mysql_real_escape_string($nilai_keterampilan_val) . "', 
                 total='" . mysql_real_escape_string(round($total_nilai[$i])) . "',
                 id_tahun_akademik='" . mysql_real_escape_string($tahun_akademik) . "' 
               WHERE nisn='" . $nisn[$i] . "' 

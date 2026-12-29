@@ -102,6 +102,21 @@
                 $absensiData[$absRow['nisn']][$absRow['tanggal']] = $absRow['total'];
               }
 
+              // Ambil riwayat perbaikan nilai remedial (1 query batch, opsional/read-only)
+              $remedialRiwayatMap = array();
+              $q_rr_srl = @mysql_query("SELECT nisn, absen_sebelum, absen_sesudah, srl_sebelum, srl_sesudah, tanggal_target, created_at
+                                        FROM rb_remedial_riwayat
+                                        WHERE kodejdwl='" . mysql_real_escape_string($_GET['idjr']) . "'
+                                        ORDER BY created_at DESC, id_riwayat DESC");
+              if ($q_rr_srl) {
+                while ($rrw = mysql_fetch_assoc($q_rr_srl)) {
+                  $nk_rr = trim(str_replace(array("\r", "\n"), '', (string)$rrw['nisn']));
+                  if (!isset($remedialRiwayatMap[$nk_rr])) {
+                    $remedialRiwayatMap[$nk_rr] = $rrw;
+                  }
+                }
+              }
+
               while ($r = mysql_fetch_array($tampil)) {
                 $totalAbsensi = 0; // Reset total absensi untuk setiap siswa
                 echo "
@@ -165,16 +180,19 @@
 
                 echo "<td>";
                   $cekNilai = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_srl WHERE kodejdwl='" . mysql_real_escape_string($_GET['idjr']) . "' AND nisn='" . mysql_real_escape_string($r['nisn']) . "'"));
+                  $nisn_rr_key = trim(str_replace(array("\r", "\n"), '', (string)$r['nisn']));
                   if ($cekNilai && $rataRata < $kk['kktp']) {
-                    // var_dump($cekNilai, $cekNilai['nilai']);
-                    // exit;
-                    echo "<a href='#' style='color: red;'>Remedial</a>";
-                  } elseif($cekNilai && $cekNilai['nilai'] >= $kk['kktp']) {
+                    echo "<a href='index.php?view=remedial&tab=beri&jdwl=" . urlencode($_GET['idjr']) . "' style='color: red;'>Remedial</a>";
+                  } elseif ($cekNilai && $cekNilai['nilai'] >= $kk['kktp']) {
                     echo "<span style='color: green;'>Lulus</span>";
-                  }else{
+                  } else {
                     echo "<span style='color: black;'>0</span>";
-
-                }
+                  }
+                  if (isset($remedialRiwayatMap[$nisn_rr_key])) {
+                    $rr_info = $remedialRiwayatMap[$nisn_rr_key];
+                    $rr_tip = "Riwayat perbaikan remedial (" . $rr_info['created_at'] . "): Pertemuan tgl " . $rr_info['tanggal_target'] . ", Nilai TP " . (float)$rr_info['absen_sebelum'] . " -> " . (float)$rr_info['absen_sesudah'];
+                    echo "<div style='margin-top:3px;'><span class='label label-info' style='font-size:10px; font-weight:600;' title='" . htmlspecialchars($rr_tip, ENT_QUOTES) . "'><i class='fa fa-history'></i> Rem: " . (float)$rr_info['absen_sebelum'] . "&rarr;" . (float)$rr_info['absen_sesudah'] . "</span></div>";
+                  }
                 echo "</td>";
 
                 echo "</tr>";

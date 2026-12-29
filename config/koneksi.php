@@ -67,7 +67,8 @@ if (!$dbSel) {
 // Set timezone MySQL ke WIB agar NOW() dan DATETIME sesuai waktu Indonesia
 mysql_query("SET time_zone = '+07:00'", $conn);
 
-// --- Self-healing / Database Migration ---
+// --- Self-healing / Database Migration (dilewati oleh endpoint ringan via SKIP_AUTO_MIGRATE) ---
+if (!defined('SKIP_AUTO_MIGRATE')) {
 $checkTable = mysql_query("SHOW TABLES LIKE 'rb_agenda_guru_piket'", $conn);
 if ($checkTable && mysql_num_rows($checkTable) == 0) {
     mysql_query("CREATE TABLE `rb_agenda_guru_piket` (
@@ -464,6 +465,318 @@ $checkColCatatanWali = mysql_query("SHOW COLUMNS FROM rb_nilai_pengetahuan LIKE 
 if ($checkColCatatanWali && mysql_num_rows($checkColCatatanWali) == 0) {
     mysql_query("ALTER TABLE rb_nilai_pengetahuan ADD COLUMN catatan_walikelas TEXT NULL AFTER deskripsi_terendah;", $conn);
 }
+
+// Migration for Kerangka / Rencana Pembelajaran 1 Semester
+$checkKerangka = mysql_query("SHOW TABLES LIKE 'rb_kerangka_pembelajaran'", $conn);
+if ($checkKerangka && mysql_num_rows($checkKerangka) == 0) {
+    mysql_query("CREATE TABLE `rb_kerangka_pembelajaran` (
+      `id_kerangka` int(11) NOT NULL AUTO_INCREMENT,
+      `id_tahun_akademik` varchar(20) NOT NULL,
+      `tingkat` varchar(10) NOT NULL,
+      `kode_pelajaran` varchar(20) NOT NULL,
+      `nama_mapel` varchar(150) NOT NULL,
+      `nama_mapel_key` varchar(150) NOT NULL,
+      `nip_pembuat` varchar(30) NOT NULL,
+      `status` enum('draft','final') NOT NULL DEFAULT 'draft',
+      `published_at` datetime DEFAULT NULL,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_kerangka`),
+      UNIQUE KEY `uniq_semester_tingkat_mapel` (`id_tahun_akademik`, `tingkat`, `nama_mapel_key`),
+      KEY `idx_nip_pembuat` (`nip_pembuat`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+} else {
+    $kp_cols_cek = array();
+    $q_kpc = mysql_query("DESCRIBE rb_kerangka_pembelajaran", $conn);
+    if ($q_kpc) {
+        while ($c = mysql_fetch_assoc($q_kpc)) {
+            $kp_cols_cek[$c['Field']] = true;
+        }
+    }
+    if (!isset($kp_cols_cek['status'])) {
+        mysql_query("ALTER TABLE rb_kerangka_pembelajaran ADD COLUMN status ENUM('draft','final') NOT NULL DEFAULT 'draft' AFTER nip_pembuat;", $conn);
+    }
+    if (!isset($kp_cols_cek['published_at'])) {
+        mysql_query("ALTER TABLE rb_kerangka_pembelajaran ADD COLUMN published_at DATETIME NULL DEFAULT NULL AFTER status;", $conn);
+    }
+}
+
+$checkKerangkaDetail = mysql_query("SHOW TABLES LIKE 'rb_kerangka_pembelajaran_detail'", $conn);
+if ($checkKerangkaDetail && mysql_num_rows($checkKerangkaDetail) == 0) {
+    mysql_query("CREATE TABLE `rb_kerangka_pembelajaran_detail` (
+      `id_detail` int(11) NOT NULL AUTO_INCREMENT,
+      `id_kerangka` int(11) NOT NULL,
+      `urutan` int(11) NOT NULL DEFAULT 1,
+      `capaian_pembelajaran` text,
+      `indikator` text,
+      `tujuan_pembelajaran` text NOT NULL,
+      `materi` text NOT NULL,
+      `strategi_pembelajaran` text,
+      `kegiatan_pendahuluan` text,
+      `kegiatan_inti` text,
+      `kegiatan_penutup` text,
+      `alat_media` text,
+      `sumber_belajar` text,
+      `alokasi_jam` varchar(50) DEFAULT NULL,
+      `keterangan` text,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_detail`),
+      KEY `idx_kerangka` (`id_kerangka`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+} else {
+    $kpd_cols_cek = array();
+    $q_kpdc = mysql_query("DESCRIBE rb_kerangka_pembelajaran_detail", $conn);
+    if ($q_kpdc) {
+        while ($c = mysql_fetch_assoc($q_kpdc)) {
+            $kpd_cols_cek[$c['Field']] = true;
+        }
+    }
+    $new_kpd_cols = array(
+        'indikator' => "ADD COLUMN indikator TEXT NULL AFTER capaian_pembelajaran",
+        'strategi_pembelajaran' => "ADD COLUMN strategi_pembelajaran TEXT NULL AFTER materi",
+        'kegiatan_pendahuluan' => "ADD COLUMN kegiatan_pendahuluan TEXT NULL AFTER strategi_pembelajaran",
+        'kegiatan_inti' => "ADD COLUMN kegiatan_inti TEXT NULL AFTER kegiatan_pendahuluan",
+        'kegiatan_penutup' => "ADD COLUMN kegiatan_penutup TEXT NULL AFTER kegiatan_inti",
+        'alat_media' => "ADD COLUMN alat_media TEXT NULL AFTER kegiatan_penutup",
+        'sumber_belajar' => "ADD COLUMN sumber_belajar TEXT NULL AFTER alat_media"
+    );
+    foreach ($new_kpd_cols as $col_name => $alter_sql) {
+        if (!isset($kpd_cols_cek[$col_name])) {
+            mysql_query("ALTER TABLE rb_kerangka_pembelajaran_detail $alter_sql;", $conn);
+        }
+    }
+}
+
+$checkColKerangkaDetail = mysql_query("SHOW COLUMNS FROM rb_journal_list LIKE 'id_kerangka_detail'", $conn);
+if ($checkColKerangkaDetail && mysql_num_rows($checkColKerangkaDetail) == 0) {
+    mysql_query("ALTER TABLE rb_journal_list ADD COLUMN id_kerangka_detail INT(11) NULL DEFAULT NULL;", $conn);
+}
+
+// Migration for Konfirmasi Ketidakhadiran Guru pada Agenda Mengajar
+$jl_cols_cek = array();
+$q_jlc = mysql_query("DESCRIBE rb_journal_list", $conn);
+if ($q_jlc) {
+    while ($c = mysql_fetch_assoc($q_jlc)) {
+        $jl_cols_cek[$c['Field']] = true;
+    }
+}
+$new_jl_cols = array(
+    'status_pelaksanaan'        => "ADD COLUMN status_pelaksanaan VARCHAR(25) NULL DEFAULT NULL",
+    'keterangan_tidak_mengajar' => "ADD COLUMN keterangan_tidak_mengajar VARCHAR(30) NULL DEFAULT NULL",
+    'alasan_tidak_mengajar'     => "ADD COLUMN alasan_tidak_mengajar TEXT NULL",
+    'waktu_konfirmasi_absen'    => "ADD COLUMN waktu_konfirmasi_absen DATETIME NULL DEFAULT NULL",
+    'has_quiz'                  => "ADD COLUMN has_quiz TINYINT(1) NOT NULL DEFAULT 0",
+    'id_quiz_ujian'             => "ADD COLUMN id_quiz_ujian INT(11) NULL DEFAULT NULL",
+    'file_instrumen'            => "ADD COLUMN file_instrumen VARCHAR(255) NULL DEFAULT NULL",
+    'jenis_nilai_quiz'          => "ADD COLUMN jenis_nilai_quiz VARCHAR(20) NULL DEFAULT NULL",
+    'waktu_mulai_quiz'          => "ADD COLUMN waktu_mulai_quiz DATETIME NULL DEFAULT NULL",
+    'waktu_selesai_quiz'        => "ADD COLUMN waktu_selesai_quiz DATETIME NULL DEFAULT NULL",
+    'durasi_quiz'               => "ADD COLUMN durasi_quiz INT(11) NOT NULL DEFAULT 30"
+);
+foreach ($new_jl_cols as $col_name => $alter_sql) {
+    if (!isset($jl_cols_cek[$col_name])) {
+        mysql_query("ALTER TABLE rb_journal_list $alter_sql;", $conn);
+    }
+}
+
+// Migration for Fitur Pemberian Tugas Remedial
+$checkRemedial = mysql_query("SHOW TABLES LIKE 'rb_remedial'", $conn);
+if ($checkRemedial && mysql_num_rows($checkRemedial) == 0) {
+    mysql_query("CREATE TABLE `rb_remedial` (
+      `id_remedial` int(11) NOT NULL AUTO_INCREMENT,
+      `kodejdwl` int(11) NOT NULL,
+      `id_tahun_akademik` varchar(20) NOT NULL,
+      `id_quiz_ujian` int(11) DEFAULT NULL,
+      `judul` varchar(200) NOT NULL,
+      `bentuk_tugas` varchar(30) NOT NULL DEFAULT 'tugas',
+      `instruksi` text NOT NULL,
+      `file_lampiran` varchar(255) DEFAULT NULL,
+      `kktp_acuan` int(11) NOT NULL DEFAULT 75,
+      `tanggal_mulai` date DEFAULT NULL,
+      `batas_waktu` datetime DEFAULT NULL,
+      `nip_guru` varchar(30) NOT NULL,
+      `created_at` datetime NOT NULL,
+      PRIMARY KEY (`id_remedial`),
+      KEY `idx_rem_jdwl` (`kodejdwl`),
+      KEY `idx_rem_guru` (`nip_guru`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+$checkRemedialPeserta = mysql_query("SHOW TABLES LIKE 'rb_remedial_peserta'", $conn);
+if ($checkRemedialPeserta && mysql_num_rows($checkRemedialPeserta) == 0) {
+    mysql_query("CREATE TABLE `rb_remedial_peserta` (
+      `id_peserta` int(11) NOT NULL AUTO_INCREMENT,
+      `id_remedial` int(11) NOT NULL,
+      `nisn` varchar(30) NOT NULL,
+      `nilai_awal` float NOT NULL DEFAULT 0,
+      `jawaban_teks` text,
+      `file_jawaban` varchar(255) DEFAULT NULL,
+      `nilai_remedial` float DEFAULT NULL,
+      `status` varchar(25) NOT NULL DEFAULT 'belum',
+      `catatan_guru` text,
+      `waktu_kumpul` datetime DEFAULT NULL,
+      `waktu_nilai` datetime DEFAULT NULL,
+      `is_applied` tinyint(1) NOT NULL DEFAULT 0,
+      `nilai_diterapkan` float DEFAULT NULL,
+      `aturan_nilai` varchar(20) DEFAULT NULL,
+      `tanggal_target` date DEFAULT NULL,
+      `komponen_target` varchar(30) DEFAULT NULL,
+      `absen_sebelum` float DEFAULT NULL,
+      `absen_sesudah` float DEFAULT NULL,
+      `srl_sebelum` float DEFAULT NULL,
+      `srl_sesudah` float DEFAULT NULL,
+      `waktu_apply` datetime DEFAULT NULL,
+      `nip_apply` varchar(30) DEFAULT NULL,
+      PRIMARY KEY (`id_peserta`),
+      UNIQUE KEY `uniq_rem_nisn` (`id_remedial`, `nisn`),
+      KEY `idx_rp_nisn` (`nisn`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+} else {
+    $q_rp_cols = mysql_query("DESCRIBE rb_remedial_peserta", $conn);
+    if ($q_rp_cols) {
+        $rp_existing = array();
+        while ($rpc = mysql_fetch_assoc($q_rp_cols)) {
+            $rp_existing[$rpc['Field']] = true;
+        }
+        $rp_adds = array(
+            'is_applied'       => "tinyint(1) NOT NULL DEFAULT 0",
+            'nilai_diterapkan' => "float DEFAULT NULL",
+            'aturan_nilai'     => "varchar(20) DEFAULT NULL",
+            'tanggal_target'   => "date DEFAULT NULL",
+            'komponen_target'  => "varchar(30) DEFAULT NULL",
+            'absen_sebelum'    => "float DEFAULT NULL",
+            'absen_sesudah'    => "float DEFAULT NULL",
+            'srl_sebelum'      => "float DEFAULT NULL",
+            'srl_sesudah'      => "float DEFAULT NULL",
+            'waktu_apply'      => "datetime DEFAULT NULL",
+            'nip_apply'        => "varchar(30) DEFAULT NULL"
+        );
+        foreach ($rp_adds as $col_name => $col_def) {
+            if (!isset($rp_existing[$col_name])) {
+                mysql_query("ALTER TABLE rb_remedial_peserta ADD COLUMN `$col_name` $col_def", $conn);
+            }
+        }
+    }
+}
+
+$checkRemedialRiwayat = mysql_query("SHOW TABLES LIKE 'rb_remedial_riwayat'", $conn);
+if ($checkRemedialRiwayat && mysql_num_rows($checkRemedialRiwayat) == 0) {
+    mysql_query("CREATE TABLE `rb_remedial_riwayat` (
+      `id_riwayat` int(11) NOT NULL AUTO_INCREMENT,
+      `id_remedial` int(11) NOT NULL,
+      `id_peserta` int(11) NOT NULL,
+      `kodejdwl` int(11) NOT NULL,
+      `id_tahun_akademik` varchar(20) NOT NULL,
+      `nisn` varchar(30) NOT NULL,
+      `tanggal_target` date NOT NULL,
+      `komponen_target` varchar(30) NOT NULL,
+      `aturan_nilai` varchar(20) NOT NULL DEFAULT 'penuh',
+      `nilai_remedial_asli` float NOT NULL DEFAULT 0,
+      `nilai_diterapkan` float NOT NULL DEFAULT 0,
+      `kktp_acuan` int(11) NOT NULL DEFAULT 75,
+      `absen_sebelum` float NOT NULL DEFAULT 0,
+      `absen_sesudah` float NOT NULL DEFAULT 0,
+      `srl_sebelum` float NOT NULL DEFAULT 0,
+      `srl_sesudah` float NOT NULL DEFAULT 0,
+      `nip_guru` varchar(30) NOT NULL,
+      `catatan` varchar(255) DEFAULT NULL,
+      `created_at` datetime NOT NULL,
+      PRIMARY KEY (`id_riwayat`),
+      KEY `idx_rr_jdwl_nisn` (`kodejdwl`, `nisn`),
+      KEY `idx_rr_rem` (`id_remedial`),
+      KEY `idx_rr_tahun` (`id_tahun_akademik`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+$checkCbtPel = mysql_query("SHOW TABLES LIKE 'rb_cbt_pelanggaran'", $conn);
+if ($checkCbtPel && mysql_num_rows($checkCbtPel) == 0) {
+    mysql_query("CREATE TABLE `rb_cbt_pelanggaran` (
+      `id_log` int(11) NOT NULL AUTO_INCREMENT,
+      `id_quiz` int(11) NOT NULL,
+      `kodejdwl` int(11) NOT NULL DEFAULT 0,
+      `nisn` varchar(30) NOT NULL,
+      `jumlah_pelanggaran` int(11) NOT NULL DEFAULT 0,
+      `is_blocked` tinyint(1) NOT NULL DEFAULT 0,
+      `alasan_terakhir` varchar(255) DEFAULT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_log`),
+      UNIQUE KEY `uniq_cbt_pel` (`id_quiz`, `nisn`),
+      KEY `idx_cbt_pel_jdwl` (`kodejdwl`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+// Migration kolom gambar opsional pada soal CBT (PG & Essai)
+$q_chk_obj_g = mysql_query("SHOW COLUMNS FROM rb_pertanyaan_objektif LIKE 'gambar'", $conn);
+if ($q_chk_obj_g && mysql_num_rows($q_chk_obj_g) == 0) {
+    mysql_query("ALTER TABLE rb_pertanyaan_objektif ADD COLUMN `gambar` varchar(255) NULL DEFAULT NULL", $conn);
+}
+$q_chk_ess_g = mysql_query("SHOW COLUMNS FROM rb_pertanyaan_essai LIKE 'gambar'", $conn);
+if ($q_chk_ess_g && mysql_num_rows($q_chk_ess_g) == 0) {
+    mysql_query("ALTER TABLE rb_pertanyaan_essai ADD COLUMN `gambar` varchar(255) NULL DEFAULT NULL", $conn);
+}
+
+// Migration for Refleksi Guru Setelah Pembelajaran
+$checkRefleksiMengajar = mysql_query("SHOW TABLES LIKE 'rb_refleksi_mengajar_guru'", $conn);
+if ($checkRefleksiMengajar && mysql_num_rows($checkRefleksiMengajar) == 0) {
+    mysql_query("CREATE TABLE `rb_refleksi_mengajar_guru` (
+      `id_refleksi` int(11) NOT NULL AUTO_INCREMENT,
+      `id_journal` int(11) DEFAULT NULL,
+      `kodejdwl` int(11) NOT NULL,
+      `id_tahun_akademik` varchar(20) NOT NULL,
+      `nip` varchar(30) NOT NULL,
+      `tanggal` date NOT NULL,
+      `kondisi_pembelajaran` varchar(40) NOT NULL DEFAULT 'Baik',
+      `evaluasi_proses` text NOT NULL,
+      `kendala` text,
+      `perbaikan` text,
+      `created_at` datetime NOT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id_refleksi`),
+      UNIQUE KEY `uniq_journal` (`id_journal`),
+      KEY `idx_nip_tahun` (`nip`, `id_tahun_akademik`),
+      KEY `idx_kodejdwl` (`kodejdwl`),
+      KEY `idx_tanggal` (`tanggal`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+}
+
+// Migration for Predikat Nilai (dynamic range)
+$checkPredikat = mysql_query("SHOW TABLES LIKE 'rb_predikat'", $conn);
+if ($checkPredikat && mysql_num_rows($checkPredikat) == 0) {
+    mysql_query("CREATE TABLE `rb_predikat` (
+      `id_predikat` int(11) NOT NULL AUTO_INCREMENT,
+      `kode_kelas` varchar(10) NOT NULL DEFAULT '0',
+      `nilai_a` int(11) NOT NULL,
+      `nilai_b` int(11) NOT NULL,
+      `grade` varchar(5) NOT NULL,
+      `keterangan` text NOT NULL,
+      PRIMARY KEY (`id_predikat`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
+
+    mysql_query("INSERT INTO `rb_predikat` (`kode_kelas`, `nilai_a`, `nilai_b`, `grade`, `keterangan`) VALUES
+      ('0', 86, 100, 'A', 'Sangat Baik'),
+      ('0', 76, 85, 'B', 'Baik'),
+      ('0', 61, 75, 'C', 'Cukup'),
+      ('0', 0, 60, 'D', 'Kurang');", $conn);
+}
+
+// Migration for Global Sidebar Search Indexes (high-concurrency B-Tree prefix seeks)
+$gs_indexes = array(
+    array('rb_siswa', 'idx_gs_siswa_nama', '(nama(40))'),
+    array('rb_siswa', 'idx_gs_siswa_nisn', '(nisn(20))'),
+    array('rb_siswa', 'idx_gs_siswa_nipd', '(nipd(20))'),
+    array('rb_siswa', 'idx_gs_siswa_kelas', '(kode_kelas)'),
+    array('rb_guru', 'idx_gs_guru_nama', '(nama_guru(40))'),
+    array('rb_kelas', 'idx_gs_kelas_nama', '(nama_kelas(30))'),
+    array('rb_mata_pelajaran', 'idx_gs_mapel_nama', '(namamatapelajaran(40))')
+);
+foreach ($gs_indexes as $gi) {
+    $cek_gi = mysql_query("SHOW INDEX FROM `{$gi[0]}` WHERE Key_name = '{$gi[1]}'", $conn);
+    if ($cek_gi && mysql_num_rows($cek_gi) == 0) {
+        mysql_query("ALTER TABLE `{$gi[0]}` ADD INDEX `{$gi[1]}` {$gi[2]};", $conn);
+    }
+}
+} // end if (!defined('SKIP_AUTO_MIGRATE'))
 
 
 function anti_injection($data)

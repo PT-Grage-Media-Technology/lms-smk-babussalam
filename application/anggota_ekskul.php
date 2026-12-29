@@ -9,7 +9,7 @@
                         href='index.php?view=master_anggota_ekstrakulikuler&act=tambah'>Tambahkan Data</a>
                 <?php } ?>
             </div>
-            <div class="box-body">
+            <div class="box-body table-responsive">
                 <table id="example1" class="table table-bordered table-striped">
                     <thead>
                         <tr>

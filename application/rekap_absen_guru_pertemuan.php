@@ -185,7 +185,11 @@ $tanggal_dipilih = isset($_GET['tanggal']) ? $_GET['tanggal'] : date('j');  // D
                         $pe = mysql_fetch_array($pemberitahuan);
                         echo"
                         <td>"; 
-                            if (isset($r['kode_kehadiran'])) {
+                            if (isset($r['status_pelaksanaan']) && $r['status_pelaksanaan'] === 'tidak_terlaksana') {
+                                $ket_adm = !empty($r['keterangan_tidak_mengajar']) ? htmlspecialchars($r['keterangan_tidak_mengajar']) : 'Tidak Mengajar';
+                                $alasan_adm = !empty($r['alasan_tidak_mengajar']) ? "<br><small><em>" . nl2br(htmlspecialchars($r['alasan_tidak_mengajar'])) . "</em></small>" : "";
+                                echo "<span class='label label-danger'>Tidak Terlaksana ($ket_adm)</span>$alasan_adm";
+                            } elseif (isset($r['kode_kehadiran'])) {
                                 echo "$r[kode_kehadiran]";
                             } else {
 
@@ -287,7 +291,11 @@ $tanggal_dipilih = isset($_GET['tanggal']) ? $_GET['tanggal'] : date('j');  // D
                         $pe = mysql_fetch_array($pemberitahuan);
                         echo"
                         <td>"; 
-                            if (mysql_num_rows($pemberitahuan) > 0) {
+                            if (isset($r['status_pelaksanaan']) && $r['status_pelaksanaan'] === 'tidak_terlaksana') {
+                                $ket_rg = !empty($r['keterangan_tidak_mengajar']) ? htmlspecialchars($r['keterangan_tidak_mengajar']) : 'Tidak Mengajar';
+                                $alasan_rg = !empty($r['alasan_tidak_mengajar']) ? "<br><small><em>" . nl2br(htmlspecialchars($r['alasan_tidak_mengajar'])) . "</em></small>" : "";
+                                echo "<span class='label label-danger'>Tidak Terlaksana ($ket_rg)</span>$alasan_rg";
+                            } elseif (mysql_num_rows($pemberitahuan) > 0) {
                                 echo "$pe[kode_kehadiran]";
                             } else {
                                 echo "Anda Belom Mengisi kehadiran";

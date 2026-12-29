@@ -109,6 +109,123 @@ if (function_exists('cek_penalti_agenda_bulk')) {
     border-radius: 5px;
     font-weight: 600;
 }
+.btn-kp-final {
+    background-color: #5a6268;
+    border-color: #545b62;
+    color: #fff !important;
+}
+.btn-kp-final:hover, .btn-kp-final:focus {
+    background-color: #495057;
+    border-color: #42484e;
+    color: #fff !important;
+}
+@media (max-width: 767px) {
+    .guru-hero-card {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        padding: 15px 16px;
+        gap: 12px;
+    }
+    .guru-hero-info h3 {
+        font-size: 18px;
+    }
+    .guru-hero-info p {
+        font-size: 12.5px;
+    }
+    .guru-badge-poin {
+        width: 100%;
+        padding: 8px 14px;
+    }
+    .guru-badge-poin .poin-num {
+        font-size: 24px;
+    }
+    .box-modern .box-header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 14px;
+    }
+    .box-modern .box-header .pull-right {
+        float: none !important;
+        width: 100%;
+    }
+    .box-modern .box-header select.form-control {
+        width: 100%;
+    }
+    .box-modern .box-title {
+        font-size: 14.5px;
+    }
+    /* Kartu jadwal mengajar di HP (tanpa scroll samping) */
+    .hg-jadwal-table thead {
+        display: none;
+    }
+    .hg-jadwal-table,
+    .hg-jadwal-table tbody,
+    .hg-jadwal-table tr,
+    .hg-jadwal-table td {
+        display: block;
+        width: 100% !important;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row {
+        background: #fff;
+        border: 1px solid #dce4ec;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td {
+        border: 0 !important;
+        padding: 3px 0 !important;
+        text-align: left !important;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td.hg-no-cell {
+        display: none;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td[data-label]:not(.hg-title-cell):not(.btn-action-group)::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: #666;
+        font-size: 12px;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td.hg-title-cell {
+        font-size: 14.5px;
+        padding-bottom: 5px !important;
+        margin-bottom: 4px;
+        border-bottom: 1px dashed #e5e9ee !important;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td.btn-action-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 8px !important;
+        border-top: 1px solid #edf0f3 !important;
+    }
+    .hg-jadwal-table tr.hg-jadwal-row td.btn-action-group .btn {
+        flex: 1 1 46%;
+        padding: 7px 6px;
+        font-size: 11.5px;
+        margin-bottom: 0;
+        white-space: normal;
+        text-align: center;
+    }
+    .hg-jadwal-table tr.sub-hari-row {
+        background: #f3f6f9 !important;
+        border: 1px solid #e2e8ee;
+        border-radius: 6px;
+        padding: 6px 10px;
+        margin: -6px 0 10px 0;
+    }
+    .hg-jadwal-table tr.sub-hari-row td {
+        border: 0 !important;
+        padding: 1px 0 !important;
+        text-align: left !important;
+    }
+    .hg-jadwal-table tr.sub-hari-row td.hg-sub-arrow {
+        display: none;
+    }
+}
 </style>
 
 <!-- Banner Poin Kinerja Guru Modern -->
@@ -242,7 +359,7 @@ if ($q_ag_home && mysql_num_rows($q_ag_home) > 0) {
         </div>
         <div class="box-body" style="padding: 15px;">
             <div class="table-responsive">
-                <table class="table table-bordered table-hover">
+                <table class="table table-bordered table-hover hg-jadwal-table">
                     <thead style="background-color: #f1f3f5;">
                         <tr>
                             <th style='width:30px; text-align:center;'>No</th>
@@ -251,12 +368,27 @@ if ($q_ag_home && mysql_num_rows($q_ag_home) > 0) {
                             <th>Guru Pengampu</th>
                             <th>Tahun</th>
                             <th style='width:80px; text-align:center;'>KKTP</th>
-                            <th style='width:320px; text-align:center;'>Aksi</th>
+                            <th style='width:340px; text-align:center;'>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php
-                    $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, c.nama_guru, t.nama_tahun 
+                    // Preload status kerangka pembelajaran untuk semester yang dipilih
+                    $kerangka_status_map = array();
+                    $thn_dipilih_esc = mysql_real_escape_string($tahun_dipilih);
+                    $q_kp_map = mysql_query("SELECT kp.tingkat, kp.nama_mapel_key, kp.nip_pembuat, kp.status, g.nama_guru AS nama_pembuat,
+                                                    (SELECT COUNT(*) FROM rb_kerangka_pembelajaran_detail d WHERE d.id_kerangka = kp.id_kerangka) AS jml_item
+                                             FROM rb_kerangka_pembelajaran kp
+                                             LEFT JOIN rb_guru g ON kp.nip_pembuat = g.nip
+                                             WHERE kp.id_tahun_akademik = '$thn_dipilih_esc'");
+                    if ($q_kp_map) {
+                        while ($km = mysql_fetch_assoc($q_kp_map)) {
+                            $mkey = $km['tingkat'] . '|' . $km['nama_mapel_key'];
+                            $kerangka_status_map[$mkey] = $km;
+                        }
+                    }
+
+                    $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.tingkat AS mapel_tingkat, c.nama_guru, t.nama_tahun 
                         FROM rb_jadwal_pelajaran a 
                         JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                         JOIN rb_guru c ON a.nip=c.nip 
@@ -272,14 +404,56 @@ if ($q_ag_home && mysql_num_rows($q_ag_home) > 0) {
                                                     LEFT JOIN rb_ruangan d ON a.kode_ruangan=d.kode_ruangan
                                                     WHERE a.kodejdwl='$r[kodejdwl]'");
 
-                        echo "<tr style='background-color:#ffffff;'>
-                        <td style='text-align:center;'>$no</td>
-                        <td><b>$r[namamatapelajaran]</b></td>
-                        <td><span class='label label-default'>$r[nama_kelas]</span></td>
-                        <td>$r[nama_guru]</td>
-                        <td>$r[nama_tahun]</td>
-                        <td style='text-align:center;'>
-                            <form method='POST' action='' class='kktp-inline-form' style='margin:0;'>
+                        $kp_tkt = function_exists('extract_tingkat_kelas') ? extract_tingkat_kelas($r['nama_kelas'], $r['mapel_tingkat']) : $r['mapel_tingkat'];
+                        $kp_nm_key = function_exists('normalize_mapel_key') ? normalize_mapel_key($r['namamatapelajaran']) : strtolower(trim($r['namamatapelajaran']));
+                        $kp_info = isset($kerangka_status_map[$kp_tkt . '|' . $kp_nm_key]) ? $kerangka_status_map[$kp_tkt . '|' . $kp_nm_key] : null;
+                        $kp_has_header = ($kp_info !== null);
+                        $kp_status_row = $kp_has_header && isset($kp_info['status']) ? $kp_info['status'] : '';
+                        $kp_jml_item = $kp_has_header ? (int)$kp_info['jml_item'] : 0;
+                        $kp_is_owner_row = ($kp_has_header && $kp_info['nip_pembuat'] == $_SESSION['id']);
+                        $kp_pembuat_label = ($kp_has_header && !empty($kp_info['nama_pembuat'])) ? $kp_info['nama_pembuat'] : ($kp_has_header ? $kp_info['nip_pembuat'] : '');
+
+                        // Tombol Kerangka Pembelajaran SELALU tampil (warna & status menyesuaikan):
+                        // - Belum dibuat (di semester aktif): kuning -> Kerangka Pembelajaran
+                        // - Draft (guru pembuat): merah -> Lanjutkan Kerangka (X)
+                        // - Draft (guru lain): abu-abu terang -> Kerangka (Draft) [read-only]
+                        // - Final (guru pembuat): abu-abu gelap -> Kerangka (Final) [terkunci, bisa buka kembali ke Draft]
+                        // - Final (guru lain): abu-abu terang -> Kerangka (Final) [read-only]
+                        $kp_btn_icon = 'fa-list-alt';
+                        if (!$kp_has_header) {
+                            $kp_btn_class = 'btn btn-warning btn-xs';
+                            $kp_btn_text = 'Kerangka Pembelajaran';
+                            $kp_btn_title = "Belum diisi di semester ini - klik untuk membuat kerangka kelas " . htmlspecialchars($kp_tkt, ENT_QUOTES);
+                        } elseif ($kp_status_row === 'draft' && $kp_is_owner_row) {
+                            $kp_btn_class = 'btn btn-danger btn-xs';
+                            $kp_btn_icon = 'fa-pencil-square-o';
+                            $kp_btn_text = "Lanjutkan Kerangka ($kp_jml_item)";
+                            $kp_btn_title = "Masih Draft ($kp_jml_item item) - klik untuk melanjutkan lalu terbitkan";
+                        } elseif ($kp_status_row === 'draft') {
+                            $kp_btn_class = 'btn btn-default btn-xs';
+                            $kp_btn_icon = 'fa-hourglass-half';
+                            $kp_btn_text = 'Kerangka (Draft)';
+                            $kp_btn_title = "Sedang disusun (Draft) oleh " . htmlspecialchars($kp_pembuat_label, ENT_QUOTES) . " - hanya dapat dilihat";
+                        } elseif ($kp_is_owner_row) {
+                            $kp_btn_class = 'btn btn-kp-final btn-xs';
+                            $kp_btn_icon = 'fa-check-circle';
+                            $kp_btn_text = 'Kerangka (Final)';
+                            $kp_btn_title = "Sudah Final - klik untuk melihat atau buka kembali ke Draft untuk revisi";
+                        } else {
+                            $kp_btn_class = 'btn btn-default btn-xs';
+                            $kp_btn_icon = 'fa-lock';
+                            $kp_btn_text = 'Kerangka (Final)';
+                            $kp_btn_title = "Sudah Final oleh " . htmlspecialchars($kp_pembuat_label, ENT_QUOTES) . " - hanya dapat dilihat";
+                        }
+
+                        echo "<tr class='hg-jadwal-row' style='background-color:#ffffff;'>
+                        <td class='hg-no-cell' style='text-align:center;'>$no</td>
+                        <td class='hg-title-cell'><b>$r[namamatapelajaran]</b></td>
+                        <td data-label='Kelas'><span class='label label-default'>$r[nama_kelas]</span></td>
+                        <td data-label='Guru'>$r[nama_guru]</td>
+                        <td data-label='Tahun'>$r[nama_tahun]</td>
+                        <td data-label='KKTP' style='text-align:center;'>
+                            <form method='POST' action='' class='kktp-inline-form' style='margin:0; display:inline-block;'>
                                 <input type='hidden' name='kodejdwl' value='$r[kodejdwl]'>
                                 <input style='width:55px; text-align:center; border:1px solid #ccc; border-radius:4px; padding:2px;' name='kktp' type='number' value='$r[kktp]' onchange='submitFormWithAlert(this)'/>   
                             </form>
@@ -293,7 +467,11 @@ if ($q_ag_home && mysql_num_rows($q_ag_home) > 0) {
                         </a>";
                         echo " <a class='btn btn-primary btn-xs' href='index.php?view=raport&act=siswa&jdwl=$r[kodejdwl]&kd=$r[kode_pelajaran]&id=$r[kode_kelas]&tahun=$r[id_tahun_akademik]'>
                             <i class='fa fa-calculator'></i> Nilai Raport
-                        </a>
+                        </a>";
+                        echo " <a class='$kp_btn_class' title='$kp_btn_title' href='index.php?view=kerangkapembelajaran&jdwl=$r[kodejdwl]&tahun=$r[id_tahun_akademik]'>
+                            <i class='fa $kp_btn_icon'></i> $kp_btn_text
+                        </a>";
+                        echo "
                         </td>
                         </tr>";
 
@@ -301,7 +479,7 @@ if ($q_ag_home && mysql_num_rows($q_ag_home) > 0) {
                             while ($j = mysql_fetch_array($jadwal_hari)) {
                                 $nama_ruangan_view = !empty($j['nama_ruangan']) ? $j['nama_ruangan'] : '-';
                                 echo "<tr class='sub-hari-row'>
-                                    <td style='text-align:center; color:#999;'><i class='fa fa-level-up fa-rotate-90'></i></td>
+                                    <td class='hg-sub-arrow' style='text-align:center; color:#999;'><i class='fa fa-level-up fa-rotate-90'></i></td>
                                     <td><span class='label label-primary'>$j[hari]</span></td>
                                     <td colspan='2'><small><b>Mulai:</b> $j[jam_mulai] &nbsp;|&nbsp; <b>Selesai:</b> $j[jam_selesai]</small></td>
                                     <td colspan='3'><small><b>Ruangan:</b> $nama_ruangan_view</small></td>

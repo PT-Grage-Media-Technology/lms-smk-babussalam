@@ -5,8 +5,9 @@
         $kelas = mysql_fetch_array("SELECT * FROM rb_kelas where kode_kelas = $_GET[kode_kelas]");
 
         ?>
-        <h2>Rekap Absen Per Pertemuan Kelas <?= $kelas['nama_kelas'] ?> - <?= $mapel['namamatapelajaran']?> </h2>
-        <table id="example1" class="table table-bordered table-striped">
+        <h2 style="font-size:18px; margin-top:4px; margin-bottom:12px;">Rekap Absen Per Pertemuan Kelas <?= $kelas['nama_kelas'] ?> - <?= $mapel['namamatapelajaran']?> </h2>
+        <div class="table-responsive" style="-webkit-overflow-scrolling:touch;">
+        <table id="example1" class="table table-bordered table-striped" style="min-width:780px;">
             <thead>
                 <tr>
                     <th style='width:20px'>No</th>
@@ -126,5 +127,6 @@
                 ?>
             </tbody>
         </table>
+        </div>
     </div>
 </div>

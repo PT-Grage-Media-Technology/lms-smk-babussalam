@@ -203,41 +203,71 @@ $xlsx_path = file_exists(__DIR__ . '/../Classes/xlsxwriter.class.php')
     ? __DIR__ . '/../Classes/xlsxwriter.class.php'
     : (file_exists('Classes/xlsxwriter.class.php') ? 'Classes/xlsxwriter.class.php' : '../Classes/xlsxwriter.class.php');
 
+$exp_jenis_nilai = isset($j['jenis_nilai_quiz']) ? strtolower(trim((string)$j['jenis_nilai_quiz'])) : '';
+$exp_no_instrumen = (isset($j['has_quiz']) && (int)$j['has_quiz'] === 0 && $exp_jenis_nilai === '');
+
 if (class_exists('ZipArchive') && file_exists($xlsx_path)) {
     try {
         require_once $xlsx_path;
         $writer = new XLSXWriter();
         $writer->setAuthor('Sistem Akademik');
 
-        $header = array(
-            'Kode Jadwal'        => 'string',
-            'Tanggal'            => 'string',
-            'NISN'               => 'string',
-            'Nama'               => 'string',
-            'Kehadiran'          => 'string',
-            'Nilai Pengetahuan'  => 'integer',
-            'Nilai Keterampilan' => 'integer',
-            'Nilai Sikap'        => 'integer',
-            'Total'              => 'integer'
-        );
-
-        $writer->writeSheetHeader('Data Absensi', $header, array(
-            'widths' => array(14, 14, 16, 30, 14, 20, 20, 15, 12),
-            'font-style' => 'bold'
-        ));
-
-        foreach ($rows as $r) {
-            $writer->writeSheetRow('Data Absensi', array(
-                $r['kodejdwl'],
-                $r['tanggal'],
-                $r['nisn'],
-                $r['nama'],
-                $r['kode_kehadiran'],
-                $r['nilai_pengetahuan'],
-                $r['nilai_keterampilan'],
-                $r['nilai_sikap'],
-                $r['total']
+        if ($exp_no_instrumen) {
+            $header = array(
+                'Kode Jadwal' => 'string',
+                'Tanggal'     => 'string',
+                'NISN'        => 'string',
+                'Nama'        => 'string',
+                'Kehadiran'   => 'string',
+                'Nilai Sikap' => 'integer',
+                'Total'       => 'integer'
+            );
+            $writer->writeSheetHeader('Data Absensi', $header, array(
+                'widths' => array(14, 14, 16, 30, 14, 15, 12),
+                'font-style' => 'bold'
             ));
+            foreach ($rows as $r) {
+                $writer->writeSheetRow('Data Absensi', array(
+                    $r['kodejdwl'],
+                    $r['tanggal'],
+                    $r['nisn'],
+                    $r['nama'],
+                    $r['kode_kehadiran'],
+                    $r['nilai_sikap'],
+                    $r['total']
+                ));
+            }
+        } else {
+            $header = array(
+                'Kode Jadwal'        => 'string',
+                'Tanggal'            => 'string',
+                'NISN'               => 'string',
+                'Nama'               => 'string',
+                'Kehadiran'          => 'string',
+                'Nilai Pengetahuan'  => 'integer',
+                'Nilai Keterampilan' => 'integer',
+                'Nilai Sikap'        => 'integer',
+                'Total'              => 'integer'
+            );
+
+            $writer->writeSheetHeader('Data Absensi', $header, array(
+                'widths' => array(14, 14, 16, 30, 14, 20, 20, 15, 12),
+                'font-style' => 'bold'
+            ));
+
+            foreach ($rows as $r) {
+                $writer->writeSheetRow('Data Absensi', array(
+                    $r['kodejdwl'],
+                    $r['tanggal'],
+                    $r['nisn'],
+                    $r['nama'],
+                    $r['kode_kehadiran'],
+                    $r['nilai_pengetahuan'],
+                    $r['nilai_keterampilan'],
+                    $r['nilai_sikap'],
+                    $r['total']
+                ));
+            }
         }
 
         while (ob_get_level()) {
@@ -285,9 +315,9 @@ if (!$exported) {
             <th>Tanggal</th>
             <th>NISN</th>
             <th>Nama</th>
-            <th>Kehadiran</th>
+            <th>Kehadiran</th>" . (!$exp_no_instrumen ? "
             <th>Nilai Pengetahuan</th>
-            <th>Nilai Keterampilan</th>
+            <th>Nilai Keterampilan</th>" : "") . "
             <th>Nilai Sikap</th>
             <th>Total</th>
         </tr>

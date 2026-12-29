@@ -47,7 +47,7 @@
         </li>
 
         <li
-            class="treeview <?php echo ($_GET['view'] == 'datarating' || $_GET['view'] == 'kelompokmapel' || $_GET['view'] == 'matapelajaran' || $_GET['view'] == 'jadwalpelajaran' || $_GET['view'] == 'penilaiandiri' || $_GET['view'] == 'pertanyaanrefleksi' || $_GET['view'] == 'penilaianteman' || $_GET['view'] == 'persentasebobotrapot') ? 'active' : ''; ?>">
+            class="treeview <?php echo ($_GET['view'] == 'datarating' || $_GET['view'] == 'kelompokmapel' || $_GET['view'] == 'matapelajaran' || $_GET['view'] == 'jadwalpelajaran' || $_GET['view'] == 'penilaiandiri' || $_GET['view'] == 'pertanyaanrefleksi' || $_GET['view'] == 'penilaianteman' || $_GET['view'] == 'persentasebobotrapot' || $_GET['view'] == 'predikat') ? 'active' : ''; ?>">
             <a href="#"><i class="fa fa-tag"></i> <span>Data Akademik</span><i
                     class="fa fa-angle-left pull-right"></i></a>
             <ul class="treeview-menu">
@@ -58,7 +58,8 @@
                 </li>
                 <li><a href="index.php?view=pertanyaanrefleksi"><i class="fa fa-circle-o"></i> Data Pertanyaan
                         Refleksi</a></li>
-                <li><a href="index.php?view=persentasebobotrapot"><i class="fa fa-circle-o"></i>Bobot Nilai Raport</a></li>
+                <li><a href="index.php?view=persentasebobotrapot"><i class="fa fa-circle-o"></i> Bobot Nilai Raport</a></li>
+                <li><a href="index.php?view=predikat"><i class="fa fa-circle-o"></i> Predikat Nilai</a></li>
                 <!-- <li><a href="index.php?view=penilaiandiri"><i class="fa fa-circle-o"></i> Data Penilaian Diri</a></li> -->
                 <!-- <li><a href="index.php?view=penilaianteman"><i class="fa fa-circle-o"></i> Data Penilaian Teman</a></li> -->
             </ul>
@@ -123,8 +124,13 @@
         <!-- menu kurikulum di mutu -->
         <li><a href="index.php?view=aktivitaspembelajaran"><i class="glyphicon glyphicon-align-justify"></i>
                 <span>Aktivitas Pembelajaran</span></a></li>
-        <li><a href="index.php?view=refleksiguru"><i class="fa fa-thumbs-up" aria-hidden="true"></i><span>Hasil
-                    Refleksi</span></a></li>
+        <li class="treeview <?php echo (isset($_GET['view']) && ($_GET['view'] == 'refleksiguru' || $_GET['view'] == 'refleksimengajar')) ? 'active' : ''; ?>">
+            <a href="#"><i class="fa fa-thumbs-up" aria-hidden="true"></i> <span>Refleksi</span><i class="fa fa-angle-left pull-right"></i></a>
+            <ul class="treeview-menu">
+                <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'refleksiguru') ? 'active' : ''; ?>"><a href="index.php?view=refleksiguru"><i class="fa fa-circle-o"></i> Hasil Refleksi</a></li>
+                <li class="<?php echo (isset($_GET['view']) && $_GET['view'] == 'refleksimengajar') ? 'active' : ''; ?>"><a href="index.php?view=refleksimengajar"><i class="fa fa-circle-o"></i> Refleksi Mengajar Guru</a></li>
+            </ul>
+        </li>
         <li class="<?php echo ($_GET['view'] == 'dokumentasi') ? 'active' : ''; ?>"><a
                 href="index.php?view=dokumentasi"><i class="fa fa-book"></i> <span>Documentation</span></a></li>
     </ul>

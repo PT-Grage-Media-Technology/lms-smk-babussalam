@@ -676,50 +676,39 @@ if ($_GET['act'] == '') {
                                             LEFT JOIN rb_status_pernikahan h ON a.id_status_pernikahan=h.id_status_pernikahan
                                               where a.nip='$_GET[id]'");
   $s = mysql_fetch_array($detail);
-  echo "<div class='container'>
-                  <div class='row'>
-                    <div class='col-12'>
-                      <div class='box box-info'>
-                        <div class='box-header with-border'>
-                          <h3 class='box-title'>Detail Data Guru</h3>
-                        </div>
-                        
-                        <div class='box-body'>
-
-                          <form method='POST' class='form-horizontal' action='' enctype='multipart/form-data'>
-                            <div class='row'>
-                              <div class='col-md-7 col-sm-12'>
-                                <div class='table-responsive'>
-                                  <table class='table table-condensed table-bordered'>
-                                    <tbody>
-                                      <input type='hidden' name='id' value='$s[nip]'>
-                                      
-                                      <!-- Image for Mobile View -->
-                                      <tr class='d-md-none'> <!-- Hanya tampil di perangkat mobile -->
-                                      <center>
-                                        <th style='background-color:#E7EAEC; text-align: center;' colspan='2'>
-                                          ";
-  if (trim($s[foto]) == '') {
-    echo "<img class='img-thumbnail img-fluid w-100' src='foto_siswa/no-image.jpg'>";
-  } else {
-    echo "<img class='img-thumbnail img-fluid w-100' src='foto_pegawai/$s[foto]'>";
-  }
-  echo "</th>
-                                                      </center>
-                                      </tr>
-
-                      <!-- Image for Desktop View -->
-                      <tr class='d-none d-md-table-row'> <!-- Hanya tampil di perangkat desktop -->
-                        ";
+  echo "<div class='col-xs-12'>
+                  <div class='box box-info'>
+                    <div class='box-header with-border'>
+                      <h3 class='box-title'>Detail Data Guru</h3>
+                    </div>
+                    
+                    <div class='box-body'>
+                      <div style='display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;'>";
   if ($_SESSION[level] != 'kepala' && $_SESSION[level] != 'superuser' && $_SESSION[is_kurikulum] == false && $_SESSION[is_kesiswaan] == false && $_SESSION[is_penjamin_mutu] == false) {
-    echo "<a href='index.php?view=guru&act=izin' class='btn btn-primary btn-block'>Izin</a>";
+    echo "<a href='index.php?view=guru&act=izin' class='btn btn-primary btn-sm' style='flex:1; min-width:120px;'><i class='fa fa-calendar-minus-o'></i> Izin</a>";
   }
-  echo "<a href='index.php?view=guru&act=editguru&id=$_GET[id]' class='btn btn-success btn-block'>Edit Profile</a>";
-  echo "
-                      </tr>
+  echo "<a href='index.php?view=guru&act=editguru&id=$_GET[id]' class='btn btn-success btn-sm' style='flex:1; min-width:120px;'><i class='fa fa-pencil'></i> Edit Profile</a>
+                      </div>
+
+                      <form method='POST' class='form-horizontal' action='' enctype='multipart/form-data'>
+                        <div class='row'>
+                          <div class='col-md-7 col-xs-12'>
+                            <div class='table-responsive'>
+                              <table class='table table-condensed table-bordered' style='margin-bottom:12px;'>
+                                <tbody>
+                                  <input type='hidden' name='id' value='$s[nip]'>
+                                  <tr>
+                                    <th style='background-color:#E7EAEC; text-align:center;' colspan='2'>";
+  if (trim($s[foto]) == '') {
+    echo "<img class='img-thumbnail' style='max-width:140px; max-height:160px; object-fit:cover; border-radius:6px;' src='foto_siswa/no-image.jpg'>";
+  } else {
+    echo "<img class='img-thumbnail' style='max-width:140px; max-height:160px; object-fit:cover; border-radius:6px;' src='foto_pegawai/$s[foto]'>";
+  }
+  echo "                            </th>
+                                  </tr>
 
                       <!-- Data Tabel -->
-                      <tr><th width='120px' scope='row'>Nip</th> <td>$s[nip]</td></tr>
+                      <tr><th width='38%' scope='row'>Nip</th> <td style='word-break:break-word;'>$s[nip]</td></tr>
                       <tr><th scope='row'>Password</th> <td>$s[password]</td></tr>
                       <tr><th scope='row'>Nama Lengkap</th> <td>$s[nama_guru]</td></tr>
                       <tr><th scope='row'>Tempat Lahir</th> <td>$s[tempat_lahir]</td></tr>
@@ -887,10 +876,7 @@ WHERE nip = '$nip' AND status = 1") or die("Query Error: " . mysql_error());
           </form>
         </div>
       </div>
-    </div>
-  </div>
-
-  </div>";
+    </div>";
 } elseif ($_GET[act] == 'izin') {
   echo "<div class='col-md-12'>
   <div class='box box-info'>

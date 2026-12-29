@@ -5,6 +5,38 @@ if (function_exists('cek_penalti_agenda_bulk') && isset($_SESSION['id'])) {
     cek_penalti_agenda_bulk($_SESSION['id'], $id_ta_aktif);
 }
 if ($_GET['act'] == '') { ?>
+  <style>
+    @media (max-width: 767px) {
+      .pk-table { border: 0 !important; background: transparent !important; }
+      .pk-table thead { display: none; }
+      .pk-table tbody { display: block; width: 100%; }
+      .pk-table tr {
+        display: block;
+        background: #fff !important;
+        border: 1px solid #dce4ec;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      }
+      .pk-table td {
+        display: block;
+        width: 100% !important;
+        border: 0 !important;
+        padding: 2px 0 !important;
+        text-align: left !important;
+      }
+      .pk-table td.pk-no, .pk-table td.pk-aksi { display: none; }
+      .pk-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: #6b7b86;
+        font-size: 11px;
+        text-transform: uppercase;
+      }
+      .pk-table td center { text-align: left !important; }
+    }
+  </style>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
@@ -13,7 +45,7 @@ if ($_GET['act'] == '') { ?>
       </div>
       <div class="box-body">
         <div class="table-responsive">
-          <table id="example1" class="table table-bordered table-striped">
+          <table id="example1" class="table table-bordered table-striped pk-table">
             <thead>
               <tr>
                 <th style='width:40px'>No</th>
@@ -49,14 +81,14 @@ if ($_GET['act'] == '') { ?>
                 }
 
                 echo "<tr>
-                        <td>$no</td>
-                        <td>" . date('d M Y H:i', strtotime($r['created_at'])) . "</td>
-                        <td>$r[nama_kegiatan]</td>
-                        <td>$r[nilai_poin]</td>
-                        <td>$r[nama_tahun]</td>
-                        <td>$r[tipe_input]</td>
-                        <td><center>$status_label</center></td>
-                        <td><center>
+                        <td class='pk-no'>$no</td>
+                        <td data-label='Tanggal'>" . date('d M Y H:i', strtotime($r['created_at'])) . "</td>
+                        <td data-label='Kegiatan'><b>$r[nama_kegiatan]</b></td>
+                        <td data-label='Poin'><b>$r[nilai_poin]</b></td>
+                        <td data-label='Tahun'>$r[nama_tahun]</td>
+                        <td data-label='Tipe'>$r[tipe_input]</td>
+                        <td data-label='Status'><center>$status_label</center></td>
+                        <td class='pk-aksi'><center>
                           -
                         </center></td>
                       </tr>";
