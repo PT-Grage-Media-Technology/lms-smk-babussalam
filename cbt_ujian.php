@@ -458,7 +458,7 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>CBT Ujian — <?php echo htmlspecialchars($mapel_lbl); ?></title>
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.4.0/css/font-awesome.min.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -484,7 +484,7 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       z-index: 50;
       background: #ffffff;
       color: #0f172a;
-      padding: 12px 20px;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 20px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -532,8 +532,12 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       align-items: center;
       gap: 6px;
     }
-    .cbt-pill-timer { background: rgba(255,255,255,0.16); color: #fff; font-variant-numeric: tabular-nums; }
-    .cbt-pill-timer.low { background: #dc2626; animation: pulse 1s infinite; }
+    .cbt-pill-timer { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-variant-numeric: tabular-nums; }
+    .cbt-pill-timer.low { background: #dc2626; color: #fff; border-color: #b91c1c; animation: pulse 1s infinite; }
+    .cbt-pill-clock { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-variant-numeric: tabular-nums; }
+    .cbt-pill-battery { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-variant-numeric: tabular-nums; }
+    .cbt-pill-battery.mid { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .cbt-pill-battery.low { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
     .cbt-pill-warn { background: #fef3c7; color: #92400e; }
     .cbt-pill-warn.danger { background: #fee2e2; color: #b91c1c; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
@@ -736,8 +740,207 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       color: #334155;
       line-height: 1.55;
     }
+    /* Layar putih instan saat terdeteksi screenshot / tarik notifikasi / print */
+    #whiteShield {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: #ffffff;
+      display: none;
+    }
+    .cbt-textarea.vk-active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.20);
+      background: #ffffff;
+    }
+    .cbt-vk-trigger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cbt-vk-hint {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .cbt-vk-open-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cbt-vk-open-btn:hover { background: #e2e8f0; }
+
+    /* Built-in CBT Virtual Keyboard (bebas clipboard / emoji / translate / toolbar OS) */
+    body.vk-open { padding-bottom: 310px; }
+    .cbt-vk {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9000;
+      background: #dde3ec;
+      border-top: 1px solid #cbd5e1;
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.14);
+      padding: 6px 6px max(8px, env(safe-area-inset-bottom, 8px));
+      display: none;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .cbt-vk.open { display: block; }
+    .cbt-vk-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 6px 6px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .cbt-vk-preview {
+      flex: 1;
+      min-width: 0;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cbt-vk-caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 13px;
+      background: #2563eb;
+      vertical-align: -2px;
+      margin-left: 1px;
+      animation: vkBlink 0.9s steps(1) infinite;
+    }
+    @keyframes vkBlink { 50% { opacity: 0; } }
+    .cbt-vk-meta {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cbt-vk-close {
+      background: #334155;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cbt-vk-rows {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cbt-vk-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+    .cbt-vk-key {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border: 0;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      box-shadow: 0 1px 0 #94a3b8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .cbt-vk-key:active {
+      background: #cbd5e1;
+      transform: translateY(1px);
+    }
+    .cbt-vk-key.num {
+      height: 33px;
+      font-size: 14px;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    .cbt-vk-key.fn {
+      flex: 1.45;
+      background: #cbd5e1;
+      color: #0f172a;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .cbt-vk-key.fn.active {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 1px 0 #1d4ed8;
+    }
+    .cbt-vk-key.fn.caps-lock {
+      background: #1e3a8a;
+      color: #fff;
+      box-shadow: 0 1px 0 #0f172a;
+    }
+    .cbt-vk-key.space {
+      flex: 4.5;
+      font-size: 13px;
+      color: #475569;
+    }
+    .cbt-vk-key.enter {
+      flex: 1.7;
+      background: #2563eb;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 1px 0 #1d4ed8;
+    }
+    .cbt-vk-key.del {
+      flex: 1.5;
+      background: #e2e8f0;
+      color: #b91c1c;
+      font-size: 16px;
+    }
+    .cbt-vk-row.indent { padding: 0 4.5%; }
     @media (max-width: 600px) {
-      .cbt-topbar { padding: 10px 12px; }
+      .cbt-vk-key { height: 42px; font-size: 15.5px; border-radius: 6px; }
+      .cbt-vk-key.num { height: 34px; font-size: 13.5px; }
+      .cbt-vk-row { gap: 3px; }
+      body.vk-open { padding-bottom: 300px; }
+    }
+    @media print {
+      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      body > * { display: none !important; visibility: hidden !important; }
+    }
+    @media (hover: none) and (pointer: coarse) {
+      .cbt-topbar { padding-top: max(30px, env(safe-area-inset-top, 30px)); }
+    }
+    @media (max-width: 600px) {
+      .cbt-topbar { padding: max(28px, env(safe-area-inset-top, 28px)) 12px 10px; }
       .cbt-brand-title, .cbt-brand-sub { max-width: 100%; }
       .cbt-card { padding: 16px; }
       .cbt-q-text { font-size: 15px; }
@@ -746,6 +949,9 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
   </style>
 </head>
 <body>
+
+  <!-- Tirai putih polos saat terdeteksi screenshot / tarik notifikasi / pindah fokus -->
+  <div id="whiteShield" aria-hidden="true"></div>
 
   <!-- Overlay Mulai Ujian (ExamBro) -->
   <div class="cbt-overlay" id="startOverlay">
@@ -792,8 +998,10 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       <div class="cbt-brand-sub"><?php echo htmlspecialchars($siswa['nama']); ?> · <?php echo htmlspecialchars($quiz_title); ?></div>
     </div>
     <div class="cbt-status-row">
+      <span class="cbt-pill cbt-pill-clock" id="clockBadge" title="Jam sekarang"><i class="fa fa-clock-o"></i> <span id="clockText">--:--</span></span>
+      <span class="cbt-pill cbt-pill-battery" id="batteryBadge" title="Baterai perangkat"><i class="fa fa-battery-half" id="batteryIcon"></i> <span id="batteryText">--%</span></span>
       <span class="cbt-pill cbt-pill-warn" id="warnBadge"><i class="fa fa-shield"></i> Peringatan: <span id="warnBadgeNum">0</span>/3</span>
-      <span class="cbt-pill cbt-pill-timer" id="timerBadge"><i class="fa fa-clock-o"></i> <span id="timerText">--:--</span></span>
+      <span class="cbt-pill cbt-pill-timer" id="timerBadge" title="Sisa waktu ujian"><i class="fa fa-hourglass-half"></i> <span id="timerText">--:--</span></span>
     </div>
   </div>
 
@@ -804,7 +1012,7 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
         <span id="progressLabel">Soal 1 dari <?php echo $total_q; ?></span>
         <div style="display:flex; align-items:center; gap:10px;">
           <span id="answeredLabel">Terjawab: 0 / <?php echo $total_q; ?></span>
-          <button type="button" id="btnToggleDaftarSoal" onclick="var d=document.getElementById('daftarSoalModal'); d.style.display=(d.style.display==='flex'?'none':'flex');" style="background:#4f46e5; color:#fff; border:0; border-radius:6px; padding:5px 11px; font-size:12px; font-weight:600; cursor:pointer;">
+          <button type="button" id="btnToggleDaftarSoal" onclick="var vk=document.getElementById('cbtVirtualKeyboard');if(vk)vk.classList.remove('open');document.body.classList.remove('vk-open');var d=document.getElementById('daftarSoalModal'); d.style.display=(d.style.display==='flex'?'none':'flex');" style="background:#4f46e5; color:#fff; border:0; border-radius:6px; padding:5px 11px; font-size:12px; font-weight:600; cursor:pointer;">
             &#9783; Daftar Soal
           </button>
         </div>
@@ -869,7 +1077,11 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
           <?php else:
             $cur_es = isset($saved_es[$q['id']]) ? $saved_es[$q['id']] : '';
           ?>
-            <textarea class="cbt-textarea" name="essai[<?php echo $q['id']; ?>]" placeholder="Tuliskan jawaban essay Anda di sini..."><?php echo htmlspecialchars($cur_es); ?></textarea>
+            <textarea class="cbt-textarea" name="essai[<?php echo $q['id']; ?>]" placeholder="Ketuk di sini untuk menulis jawaban dengan Keyboard CBT..."><?php echo htmlspecialchars($cur_es); ?></textarea>
+            <div class="cbt-vk-trigger-row">
+              <span class="cbt-vk-hint"><i class="fa fa-keyboard-o"></i> Ketik menggunakan Keyboard CBT bawaan ujian</span>
+              <button type="button" class="cbt-vk-open-btn" data-open-vk="1"><i class="fa fa-keyboard-o"></i> Buka Keyboard CBT</button>
+            </div>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>
@@ -891,6 +1103,16 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
     </form>
   </div>
 
+  <!-- Built-in CBT Virtual Keyboard -->
+  <div class="cbt-vk" id="cbtVirtualKeyboard" aria-label="Keyboard Virtual CBT">
+    <div class="cbt-vk-bar">
+      <div class="cbt-vk-preview" id="vkPreviewWrap"><span id="vkPreview"></span><span class="cbt-vk-caret"></span></div>
+      <span class="cbt-vk-meta" id="vkCharCount">0 kar</span>
+      <button type="button" class="cbt-vk-close" id="vkBtnClose"><i class="fa fa-angle-down"></i> Tutup</button>
+    </div>
+    <div class="cbt-vk-rows" id="vkRows"></div>
+  </div>
+
   <script>
   (function() {
     var totalQ = <?php echo (int)$total_q; ?>;
@@ -899,10 +1121,48 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
     var curIdx = 0;
     var examStarted = false;
     var submitting = false;
-    var warnCount = 0;
+    var warnCount = <?php echo (int)$init_warn_count; ?>;
     var lastWarnAt = 0;
     var warnOpen = false;
     var timerInterval = null;
+    var whiteShield = document.getElementById('whiteShield');
+    var shieldTimer = null;
+
+    function showWhiteShield(holdMs) {
+      if (!whiteShield) return;
+      whiteShield.style.display = 'block';
+      if (shieldTimer) {
+        clearTimeout(shieldTimer);
+        shieldTimer = null;
+      }
+      if (holdMs && holdMs > 0) {
+        shieldTimer = setTimeout(function() {
+          shieldTimer = null;
+          if (document.visibilityState === 'visible' && document.hasFocus()) {
+            whiteShield.style.display = 'none';
+          }
+        }, holdMs);
+      }
+    }
+
+    function hideWhiteShieldIfFocused() {
+      if (!whiteShield) return;
+      if (document.visibilityState === 'visible' && document.hasFocus()) {
+        if (shieldTimer) {
+          clearTimeout(shieldTimer);
+          shieldTimer = null;
+        }
+        whiteShield.style.display = 'none';
+      }
+    }
+
+    function blankClipboard() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('').catch(function() {});
+        }
+      } catch (e) {}
+    }
 
     var cards = document.querySelectorAll('.cbt-card');
     var dots = document.querySelectorAll('.cbt-dot');
@@ -968,6 +1228,7 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
 
     function showQuestion(idx) {
       if (idx < 0 || idx >= totalQ) return;
+      if (typeof closeVK === 'function') closeVK();
       curIdx = idx;
       for (var i = 0; i < cards.length; i++) {
         cards[i].classList.toggle('active', i === idx);
@@ -1015,8 +1276,307 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       tas[ti].addEventListener('input', updateProgress);
     }
 
+    // ===== BUILT-IN CBT VIRTUAL KEYBOARD (Pengganti keyboard OS pada soal essay) =====
+    var isTouchDevice = false;
+    try {
+      isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+                      ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+    } catch (e) {}
+
+    var vkEl = document.getElementById('cbtVirtualKeyboard');
+    var vkRows = document.getElementById('vkRows');
+    var vkPreview = document.getElementById('vkPreview');
+    var vkCharCount = document.getElementById('vkCharCount');
+    var vkBtnClose = document.getElementById('vkBtnClose');
+    var activeTa = null;
+    var vkMode = 'alpha'; // 'alpha' | 'sym'
+    var vkShift = 0;      // 0: lower, 1: single upper, 2: caps lock
+    var lastShiftTap = 0;
+    var delHoldTimer = null;
+    var delRepeatTimer = null;
+
+    var VK_NUMS = ['1','2','3','4','5','6','7','8','9','0'];
+    var VK_ALPHA_1 = ['q','w','e','r','t','y','u','i','o','p'];
+    var VK_ALPHA_2 = ['a','s','d','f','g','h','j','k','l'];
+    var VK_ALPHA_3 = ['z','x','c','v','b','n','m'];
+    var VK_SYM_1 = ['+','-','=','×','÷','(',')','[',']','%'];
+    var VK_SYM_2 = ['@','#','&','_',':',';','"','\'','/','\\'];
+    var VK_SYM_3 = ['!','?','<','>','^','*','~'];
+
+    function syncVKPreview() {
+      if (!activeTa || !vkPreview || !vkCharCount) return;
+      var val = activeTa.value || '';
+      vkCharCount.textContent = val.length + ' kar';
+      var pos = (typeof activeTa.selectionStart === 'number') ? activeTa.selectionStart : val.length;
+      var head = val.slice(0, pos).replace(/\n/g, ' ↵ ');
+      if (head.length > 48) head = '...' + head.slice(-48);
+      vkPreview.textContent = head;
+      var wrap = document.getElementById('vkPreviewWrap');
+      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+    }
+
+    function commitTAChange(ta) {
+      updateProgress();
+      if (typeof saveDraftAnswers === 'function') saveDraftAnswers();
+      syncVKPreview();
+    }
+
+    function insertTextAtCursor(text) {
+      if (!activeTa) return;
+      var ta = activeTa;
+      var val = ta.value || '';
+      var start = (typeof ta.selectionStart === 'number') ? ta.selectionStart : val.length;
+      var end = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : val.length;
+      ta.value = val.slice(0, start) + text + val.slice(end);
+      var newPos = start + text.length;
+      try { ta.setSelectionRange(newPos, newPos); } catch (e) {}
+      if (vkShift === 1) {
+        vkShift = 0;
+        renderVK();
+      }
+      commitTAChange(ta);
+    }
+
+    function deleteAtCursor() {
+      if (!activeTa) return;
+      var ta = activeTa;
+      var val = ta.value || '';
+      var start = (typeof ta.selectionStart === 'number') ? ta.selectionStart : val.length;
+      var end = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : val.length;
+      if (start !== end) {
+        ta.value = val.slice(0, start) + val.slice(end);
+        try { ta.setSelectionRange(start, start); } catch (e) {}
+      } else if (start > 0) {
+        ta.value = val.slice(0, start - 1) + val.slice(end);
+        var newPos = start - 1;
+        try { ta.setSelectionRange(newPos, newPos); } catch (e) {}
+      }
+      commitTAChange(ta);
+    }
+
+    function stopDelRepeat() {
+      if (delHoldTimer) { clearTimeout(delHoldTimer); delHoldTimer = null; }
+      if (delRepeatTimer) { clearInterval(delRepeatTimer); delRepeatTimer = null; }
+    }
+
+    function makeKey(label, cls, onPress, isDelete) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cbt-vk-key' + (cls ? ' ' + cls : '');
+      btn.textContent = label;
+      btn.setAttribute('tabindex', '-1');
+
+      if (isDelete) {
+        var startDel = function(e) {
+          e.preventDefault();
+          stopDelRepeat();
+          deleteAtCursor();
+          delHoldTimer = setTimeout(function() {
+            delRepeatTimer = setInterval(deleteAtCursor, 65);
+          }, 420);
+        };
+        if (window.PointerEvent) {
+          btn.addEventListener('pointerdown', startDel);
+          btn.addEventListener('pointerup', stopDelRepeat);
+          btn.addEventListener('pointercancel', stopDelRepeat);
+          btn.addEventListener('pointerleave', stopDelRepeat);
+        } else {
+          btn.addEventListener('touchstart', startDel);
+          btn.addEventListener('touchend', stopDelRepeat);
+          btn.addEventListener('touchcancel', stopDelRepeat);
+          btn.addEventListener('mousedown', startDel);
+          btn.addEventListener('mouseup', stopDelRepeat);
+          btn.addEventListener('mouseleave', stopDelRepeat);
+        }
+      } else {
+        var pressFn = function(e) {
+          e.preventDefault();
+          onPress();
+        };
+        if (window.PointerEvent) {
+          btn.addEventListener('pointerdown', pressFn);
+        } else {
+          btn.addEventListener('touchstart', pressFn);
+          btn.addEventListener('mousedown', pressFn);
+        }
+      }
+      return btn;
+    }
+
+    function renderVK() {
+      if (!vkRows) return;
+      vkRows.innerHTML = '';
+
+      // Baris 0: Angka 1-0
+      var r0 = document.createElement('div');
+      r0.className = 'cbt-vk-row';
+      for (var ni = 0; ni < VK_NUMS.length; ni++) {
+        (function(ch) {
+          r0.appendChild(makeKey(ch, 'num', function() { insertTextAtCursor(ch); }));
+        })(VK_NUMS[ni]);
+      }
+      vkRows.appendChild(r0);
+
+      if (vkMode === 'alpha') {
+        var r1 = document.createElement('div');
+        r1.className = 'cbt-vk-row';
+        for (var i1 = 0; i1 < VK_ALPHA_1.length; i1++) {
+          (function(base) {
+            var ch = vkShift > 0 ? base.toUpperCase() : base;
+            r1.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_ALPHA_1[i1]);
+        }
+        vkRows.appendChild(r1);
+
+        var r2 = document.createElement('div');
+        r2.className = 'cbt-vk-row indent';
+        for (var i2 = 0; i2 < VK_ALPHA_2.length; i2++) {
+          (function(base) {
+            var ch = vkShift > 0 ? base.toUpperCase() : base;
+            r2.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_ALPHA_2[i2]);
+        }
+        vkRows.appendChild(r2);
+
+        var r3 = document.createElement('div');
+        r3.className = 'cbt-vk-row';
+        var shiftCls = 'fn' + (vkShift === 1 ? ' active' : (vkShift === 2 ? ' caps-lock' : ''));
+        var shiftLbl = (vkShift === 2) ? '⇪ CAPS' : '⇧';
+        r3.appendChild(makeKey(shiftLbl, shiftCls, function() {
+          var now = Date.now();
+          if (vkShift === 2) {
+            vkShift = 0;
+          } else if (now - lastShiftTap < 360) {
+            vkShift = 2;
+          } else {
+            vkShift = (vkShift === 0) ? 1 : 0;
+          }
+          lastShiftTap = now;
+          renderVK();
+        }));
+        for (var i3 = 0; i3 < VK_ALPHA_3.length; i3++) {
+          (function(base) {
+            var ch = vkShift > 0 ? base.toUpperCase() : base;
+            r3.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_ALPHA_3[i3]);
+        }
+        r3.appendChild(makeKey('⌫', 'del', null, true));
+        vkRows.appendChild(r3);
+      } else {
+        var s1 = document.createElement('div');
+        s1.className = 'cbt-vk-row';
+        for (var j1 = 0; j1 < VK_SYM_1.length; j1++) {
+          (function(ch) {
+            s1.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_SYM_1[j1]);
+        }
+        vkRows.appendChild(s1);
+
+        var s2 = document.createElement('div');
+        s2.className = 'cbt-vk-row';
+        for (var j2 = 0; j2 < VK_SYM_2.length; j2++) {
+          (function(ch) {
+            s2.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_SYM_2[j2]);
+        }
+        vkRows.appendChild(s2);
+
+        var s3 = document.createElement('div');
+        s3.className = 'cbt-vk-row';
+        s3.appendChild(makeKey('ABC', 'fn', function() { vkMode = 'alpha'; renderVK(); }));
+        for (var j3 = 0; j3 < VK_SYM_3.length; j3++) {
+          (function(ch) {
+            s3.appendChild(makeKey(ch, '', function() { insertTextAtCursor(ch); }));
+          })(VK_SYM_3[j3]);
+        }
+        s3.appendChild(makeKey('⌫', 'del', null, true));
+        vkRows.appendChild(s3);
+      }
+
+      // Baris 4: Mode, Koma, Spasi, Titik, Enter
+      var r4 = document.createElement('div');
+      r4.className = 'cbt-vk-row';
+      r4.appendChild(makeKey(vkMode === 'alpha' ? '?123' : 'ABC', 'fn', function() {
+        vkMode = (vkMode === 'alpha') ? 'sym' : 'alpha';
+        renderVK();
+      }));
+      r4.appendChild(makeKey(',', '', function() { insertTextAtCursor(','); }));
+      r4.appendChild(makeKey('Spasi', 'space', function() { insertTextAtCursor(' '); }));
+      r4.appendChild(makeKey('.', '', function() { insertTextAtCursor('.'); }));
+      r4.appendChild(makeKey('↵ Enter', 'enter', function() { insertTextAtCursor('\n'); }));
+      vkRows.appendChild(r4);
+    }
+
+    function openVK(ta) {
+      if (!ta || !vkEl) return;
+      if (activeTa && activeTa !== ta) activeTa.classList.remove('vk-active');
+      activeTa = ta;
+      activeTa.classList.add('vk-active');
+      if (!vkRows.hasChildNodes()) renderVK();
+      vkEl.classList.add('open');
+      document.body.classList.add('vk-open');
+      syncVKPreview();
+      setTimeout(function() {
+        try {
+          activeTa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+      }, 60);
+    }
+
+    function closeVK() {
+      stopDelRepeat();
+      if (activeTa) {
+        activeTa.classList.remove('vk-active');
+        activeTa = null;
+      }
+      if (vkEl) vkEl.classList.remove('open');
+      document.body.classList.remove('vk-open');
+    }
+
+    if (vkBtnClose) {
+      vkBtnClose.addEventListener('click', closeVK);
+    }
+
+    // Pasang proteksi keyboard virtual pada seluruh textarea essay
+    for (var tvi = 0; tvi < tas.length; tvi++) {
+      (function(ta) {
+        if (isTouchDevice) {
+          // Matikan keyboard OS di HP/Tablet (tidak ada toolbar/clipboard/translate OS)
+          ta.setAttribute('inputmode', 'none');
+          ta.setAttribute('readonly', 'readonly');
+          ta.setAttribute('autocomplete', 'off');
+          ta.setAttribute('autocorrect', 'off');
+          ta.setAttribute('autocapitalize', 'off');
+          ta.setAttribute('spellcheck', 'false');
+          ta.addEventListener('click', function() {
+            openVK(ta);
+            syncVKPreview();
+          });
+          ta.addEventListener('focus', function() {
+            try { ta.blur(); } catch (e) {}
+            openVK(ta);
+          });
+        } else {
+          ta.addEventListener('input', function() {
+            if (activeTa === ta) syncVKPreview();
+          });
+        }
+      })(tas[tvi]);
+    }
+
+    // Tombol manual "Buka Keyboard CBT" (berguna di desktop maupun tablet)
+    var vkOpenBtns = document.querySelectorAll('[data-open-vk="1"]');
+    for (var vbi = 0; vbi < vkOpenBtns.length; vbi++) {
+      vkOpenBtns[vbi].addEventListener('click', function() {
+        var card = this.closest('.cbt-card');
+        var ta = card ? card.querySelector('.cbt-textarea') : null;
+        if (ta) openVK(ta);
+      });
+    }
+
     function forceSubmit(reason) {
       if (submitting) return;
+      if (typeof closeVK === 'function') closeVK();
       submitting = true;
       examStarted = false;
       if (timerInterval) clearInterval(timerInterval);
@@ -1025,6 +1585,7 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
     }
 
     btnFinish.addEventListener('click', function() {
+      if (typeof closeVK === 'function') closeVK();
       var ans = updateProgress();
       var left = totalQ - ans;
       var msg = left > 0
@@ -1064,11 +1625,25 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
     }
 
-    function triggerViolation(reasonText) {
+    function triggerViolation(reasonText, withWhiteShield) {
       if (!examStarted || submitting) return;
+      if (typeof closeVK === 'function') closeVK();
+      if (withWhiteShield) {
+        showWhiteShield(650);
+      }
       var now = Date.now();
-      if (now - lastWarnAt < 1500) return; // cegah double-trigger blur + visibilitychange
+      if (now - lastWarnAt < 1500) return; // cegah double-trigger blur + visibilitychange + server log ganda
       lastWarnAt = now;
+
+      try {
+        var fd = new FormData();
+        fd.append('reason', reasonText || 'Pelanggaran ujian');
+        fetch('cbt_ujian.php?action=log_violation&idsoal=' + encodeURIComponent(<?php echo (int)$idsoal; ?>) + '&jdwl=' + encodeURIComponent(<?php echo (int)$jdwl; ?>), {
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin'
+        });
+      } catch (e) {}
 
       warnCount++;
       warnBadgeNum.textContent = warnCount;
@@ -1097,6 +1672,48 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       return (h > 0 ? pad(h) + ':' : '') + pad(m) + ':' + pad(s);
     }
 
+    function updateLiveClock() {
+      var el = document.getElementById('clockText');
+      if (!el) return;
+      var d = new Date();
+      var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+      el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+
+    // Indikator Baterai Perangkat (Battery Status API — Android Chrome/Edge/dll)
+    (function initBattery() {
+      var badge = document.getElementById('batteryBadge');
+      var txt = document.getElementById('batteryText');
+      var icon = document.getElementById('batteryIcon');
+      if (!badge || !txt || !icon) return;
+      if (!navigator.getBattery) {
+        txt.textContent = 'N/A';
+        icon.className = 'fa fa-battery-half';
+        badge.title = 'Persentase baterai hanya tersedia di Chrome/Edge (HTTPS)';
+        return;
+      }
+      navigator.getBattery().then(function(bat) {
+        function renderBat() {
+          var pct = Math.round((bat.level || 0) * 100);
+          badge.style.display = 'inline-flex';
+          txt.textContent = pct + '%' + (bat.charging ? ' ⚡' : '');
+          badge.classList.remove('mid', 'low');
+          if (pct <= 20 && !bat.charging) badge.classList.add('low');
+          else if (pct <= 50 && !bat.charging) badge.classList.add('mid');
+          if (pct >= 85) icon.className = 'fa fa-battery-full';
+          else if (pct >= 60) icon.className = 'fa fa-battery-three-quarters';
+          else if (pct >= 35) icon.className = 'fa fa-battery-half';
+          else if (pct >= 15) icon.className = 'fa fa-battery-quarter';
+          else icon.className = 'fa fa-battery-empty';
+        }
+        renderBat();
+        bat.addEventListener('levelchange', renderBat);
+        bat.addEventListener('chargingchange', renderBat);
+      }).catch(function() {});
+    })();
+
     function startTimer() {
       timerText.textContent = formatTime(remaining);
       timerInterval = setInterval(function() {
@@ -1122,8 +1739,15 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
     document.getElementById('btnResumeExam').addEventListener('click', function() {
       warnOpen = false;
       warnOverlay.style.display = 'none';
+      hideWhiteShieldIfFocused();
       requestFS();
     });
+
+    // Tampilkan jumlah pelanggaran awal dari server
+    if (warnCount > 0) {
+      warnBadgeNum.textContent = warnCount;
+      if (warnCount >= 2) warnBadge.classList.add('danger');
+    }
 
     // Anti Back-Button ringan (1 state saja, aman untuk perangkat low-spec)
     try {
@@ -1200,21 +1824,59 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
       }
     });
 
-    // Kirim log pelanggaran ke server agar permanen & bisa di-unblokir guru
-    var origTriggerViolation = triggerViolation;
-    triggerViolation = function(reasonText) {
+    // Deteksi tarik panel notifikasi dari tepi atas layar & gestur screenshot 3+ jari (Mobile/Tablet)
+    var topSwipeStartY = null;
+    var topSwipeActive = false;
+    document.addEventListener('touchstart', function(e) {
       if (!examStarted || submitting) return;
-      try {
-        var fd = new FormData();
-        fd.append('reason', reasonText || 'Pelanggaran ujian');
-        fetch('cbt_ujian.php?action=log_violation&idsoal=' + encodeURIComponent(<?php echo (int)$idsoal; ?>) + '&jdwl=' + encodeURIComponent(<?php echo (int)$jdwl; ?>), {
-          method: 'POST',
-          body: fd,
-          credentials: 'same-origin'
-        });
-      } catch (e) {}
-      origTriggerViolation(reasonText);
-    };
+      if (e.touches && e.touches.length >= 3) {
+        showWhiteShield(1200);
+        blankClipboard();
+        triggerViolation('Terdeteksi gestur screenshot (3 jari atau lebih)!', false);
+        return;
+      }
+      if (e.touches && e.touches.length === 1) {
+        var y = e.touches[0].clientY;
+        if (y <= 38) {
+          topSwipeStartY = y;
+          topSwipeActive = true;
+        } else {
+          topSwipeStartY = null;
+          topSwipeActive = false;
+        }
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('touchmove', function(e) {
+      if (!examStarted || submitting || !topSwipeActive || topSwipeStartY === null) return;
+      if (e.touches && e.touches.length >= 1) {
+        var curY = e.touches[0].clientY;
+        if (curY - topSwipeStartY >= 24) {
+          topSwipeActive = false;
+          topSwipeStartY = null;
+          showWhiteShield(1000);
+          triggerViolation('Terdeteksi menarik panel notifikasi dari atas layar!', false);
+        }
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('touchend', function() {
+      topSwipeActive = false;
+      topSwipeStartY = null;
+    }, { passive: true });
+
+    // Pantauan fokus ringan (400ms) untuk menangkap tarik notifikasi / overlay screenshot yang tidak memicu blur
+    setInterval(function() {
+      if (!examStarted || submitting) return;
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) {
+        showWhiteShield(0);
+        if (!warnOpen) {
+          triggerViolation('Terdeteksi keluar fokus (menarik notifikasi / overlay / screenshot)!', false);
+        }
+      } else if (!shieldTimer) {
+        hideWhiteShieldIfFocused();
+      }
+    }, 400);
 
     // Deteksi Floating Window / Split Screen di Mobile
     var initScreenW = window.innerWidth;
@@ -1253,24 +1915,82 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
 
     // ExamBro monitoring events
     document.addEventListener('visibilitychange', function() {
-      if (examStarted && document.visibilityState !== 'visible') {
-        triggerViolation('Terdeteksi berpindah tab / meminimalkan browser!');
+      if (!examStarted) return;
+      if (document.visibilityState !== 'visible') {
+        showWhiteShield(0);
+        triggerViolation('Terdeteksi berpindah tab / meminimalkan browser / membuka notifikasi!', false);
+      } else {
+        hideWhiteShieldIfFocused();
       }
     });
     window.addEventListener('blur', function() {
-      if (examStarted && !warnOpen) {
-        triggerViolation('Terdeteksi keluar dari jendela ujian!');
+      if (!examStarted || submitting) return;
+      showWhiteShield(0);
+      if (!warnOpen) {
+        triggerViolation('Terdeteksi keluar dari jendela ujian (notifikasi / screenshot / pindah aplikasi)!', false);
       }
+    });
+    window.addEventListener('focus', function() {
+      if (!examStarted) return;
+      hideWhiteShieldIfFocused();
     });
     ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function(ev) {
       document.addEventListener(ev, function() {
         if (examStarted && !isFullscreen() && !submitting) {
-          triggerViolation('Terdeteksi keluar dari mode layar penuh (un-fullscreen)!');
+          triggerViolation('Terdeteksi keluar dari mode layar penuh (un-fullscreen)!', true);
         }
       });
     });
 
-    // Blokir klik kanan, copy/cut/paste, shortcut DevTools / tab baru
+    // Blokir PrintScreen, shortcut screenshot OS, Print, DevTools, dan tab baru
+    function handleForbiddenKeys(e) {
+      if (!examStarted) return;
+      var k = e.key || '';
+      var kl = k.toLowerCase();
+      var code = e.keyCode || e.which || 0;
+      var ctrl = e.ctrlKey || e.metaKey;
+
+      if (k === 'PrintScreen' || code === 44) {
+        e.preventDefault();
+        showWhiteShield(1500);
+        blankClipboard();
+        triggerViolation('Terdeteksi menekan tombol PrintScreen / Screenshot!', false);
+        return;
+      }
+      if ((ctrl && e.shiftKey && (kl === 's' || kl === '3' || kl === '4' || kl === '5')) || (e.metaKey && e.shiftKey && /^[345s]$/i.test(k))) {
+        e.preventDefault();
+        showWhiteShield(1500);
+        blankClipboard();
+        triggerViolation('Terdeteksi shortcut screenshot layar!', false);
+        return;
+      }
+      if (ctrl && kl === 'p') {
+        e.preventDefault();
+        showWhiteShield(1200);
+        triggerViolation('Mencetak / Print halaman soal dilarang selama ujian!', false);
+        return;
+      }
+      if (k === 'F12' || (ctrl && e.shiftKey && /^[ijc]$/i.test(k))) {
+        e.preventDefault();
+        triggerViolation('Membuka Developer Tools dilarang selama ujian!');
+        return;
+      }
+      if (ctrl && /^[twnru]$/i.test(k)) {
+        e.preventDefault();
+        triggerViolation('Shortcut keyboard terlarang terdeteksi (Ctrl+' + k.toUpperCase() + ')!');
+      }
+    }
+    window.addEventListener('keydown', handleForbiddenKeys, true);
+    window.addEventListener('keyup', function(e) {
+      if (!examStarted) return;
+      if ((e.key || '') === 'PrintScreen' || (e.keyCode || e.which || 0) === 44) {
+        showWhiteShield(1500);
+        blankClipboard();
+        triggerViolation('Terdeteksi menekan tombol PrintScreen / Screenshot!', false);
+      }
+    }, true);
+
+    // Blokir klik kanan, copy/cut/paste, drag gambar
     ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(function(ev) {
       document.addEventListener(ev, function(e) {
         if (!examStarted) return;
@@ -1283,19 +2003,6 @@ $kelas_lbl = !empty($quiz['nama_kelas']) ? $quiz['nama_kelas'] : '';
         e.preventDefault();
       }, true);
     });
-
-    window.addEventListener('keydown', function(e) {
-      if (!examStarted) return;
-      var k = e.key || '';
-      var ctrl = e.ctrlKey || e.metaKey;
-      if (ctrl && /^[twnruc]$/i.test(k)) {
-        e.preventDefault();
-        triggerViolation('Shortcut keyboard terlarang terdeteksi (Ctrl+' + k.toUpperCase() + ')!');
-      } else if (k === 'F12' || (ctrl && e.shiftKey && /^[IJC]$/i.test(k))) {
-        e.preventDefault();
-        triggerViolation('Membuka Developer Tools dilarang selama ujian!');
-      }
-    }, true);
 
     updateProgress();
   })();

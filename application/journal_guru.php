@@ -711,18 +711,20 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
         $file_instrumen_path = $saved_files[0];
       }
 
-      // Kewajiban soal sesuai pilihan Jenis Soal
-      if ($jenis_soal === 'pg' && count($pg_valid) === 0) {
-        show_sweetalert_warning('Soal Pilihan Ganda Wajib Diisi', 'Silakan unggah file Excel template Pilihan Ganda atau tambahkan minimal 1 soal Pilihan Ganda.');
-        exit;
-      }
-      if ($jenis_soal === 'essai' && count($essai_valid) === 0) {
-        show_sweetalert_warning('Soal Essay Wajib Diisi', 'Silakan unggah file Excel template Essay atau tambahkan minimal 1 soal Essay.');
-        exit;
-      }
-      if ($jenis_soal === 'keduanya' && (count($pg_valid) === 0 || count($essai_valid) === 0)) {
-        show_sweetalert_warning('Kedua Jenis Soal Wajib Diisi', 'Karena memilih Keduanya (Pilihan Ganda & Essay), wajib ada minimal 1 soal Pilihan Ganda DAN 1 soal Essay.');
-        exit;
+      // Kewajiban soal sesuai pilihan Jenis Soal (hanya untuk Nilai Pengetahuan)
+      if ($jenis_nilai_quiz !== 'keterampilan') {
+        if ($jenis_soal === 'pg' && count($pg_valid) === 0) {
+          show_sweetalert_warning('Soal Pilihan Ganda Wajib Diisi', 'Silakan unggah file Excel template Pilihan Ganda atau tambahkan minimal 1 soal Pilihan Ganda.');
+          exit;
+        }
+        if ($jenis_soal === 'essai' && count($essai_valid) === 0) {
+          show_sweetalert_warning('Soal Essay Wajib Diisi', 'Silakan unggah file Excel template Essay atau tambahkan minimal 1 soal Essay.');
+          exit;
+        }
+        if ($jenis_soal === 'keduanya' && (count($pg_valid) === 0 || count($essai_valid) === 0)) {
+          show_sweetalert_warning('Kedua Jenis Soal Wajib Diisi', 'Karena memilih Keduanya (Pilihan Ganda & Essay), wajib ada minimal 1 soal Pilihan Ganda DAN 1 soal Essay.');
+          exit;
+        }
       }
 
       // Buat record rb_quiz_ujian otomatis (kategori = 1 / Ulangan Harian, judul mencantumkan Pengetahuan/Keterampilan, durasi default 60 menit)
@@ -797,6 +799,16 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
     $waktu_mulai_q_sql = (isset($waktu_mulai_sql_val) && $waktu_mulai_sql_val !== '') ? "'" . mysql_real_escape_string($waktu_mulai_sql_val) . "'" : "NULL";
     $waktu_selesai_q_sql = (isset($waktu_selesai_sql_val) && $waktu_selesai_sql_val !== '') ? "'" . mysql_real_escape_string($waktu_selesai_sql_val) . "'" : "NULL";
     $durasi_q_sql = (isset($durasi_quiz_val) && (int)$durasi_quiz_val > 0) ? (int)$durasi_quiz_val : 30;
+    $aspek_ket_arr = array();
+    if ($upload_quiz_flag == 1 && strtolower(trim((string)$jenis_nilai_quiz)) === 'keterampilan' && isset($_POST['keterampilan_materi']) && is_array($_POST['keterampilan_materi'])) {
+      foreach ($_POST['keterampilan_materi'] as $km_item) {
+        $km_trim = trim((string)$km_item);
+        if ($km_trim !== '') {
+          $aspek_ket_arr[] = $km_trim;
+        }
+      }
+    }
+    $aspek_ket_sql = !empty($aspek_ket_arr) ? "'" . mysql_real_escape_string(json_encode($aspek_ket_arr)) . "'" : "NULL";
 
     // Auto-link parent journal jika TP sama sudah pernah diajarkan di jadwal ini
     if ($id_parent_raw === '' && trim($tujuan_raw) !== '') {
@@ -813,7 +825,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
     $id_parent_journal = ($id_parent_raw === '') ? "NULL" : "'" . mysql_real_escape_string($id_parent_raw) . "'";
 
     $query = "INSERT INTO rb_journal_list
-      (kodejdwl, hari, tanggal, jam_ke, sampai_jam_ke, materi, tujuan_pembelajaran, file, waktu_input, users, pengganti, id_parent_journal, id_kerangka_detail, has_quiz, id_quiz_ujian, file_instrumen, jenis_nilai_quiz, waktu_mulai_quiz, waktu_selesai_quiz, durasi_quiz)
+      (kodejdwl, hari, tanggal, jam_ke, sampai_jam_ke, materi, tujuan_pembelajaran, file, waktu_input, users, pengganti, id_parent_journal, id_kerangka_detail, has_quiz, id_quiz_ujian, file_instrumen, jenis_nilai_quiz, waktu_mulai_quiz, waktu_selesai_quiz, durasi_quiz, aspek_keterampilan)
       VALUES(
         '$kodejdwl',
         '$hari',
@@ -834,7 +846,8 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
         $jenis_nilai_sql,
         $waktu_mulai_q_sql,
         $waktu_selesai_q_sql,
-        '$durasi_q_sql'
+        '$durasi_q_sql',
+        $aspek_ket_sql
       )";
 
     mysql_query("INSERT INTO rb_forum_topic VALUES (NULL,'$kodejdwl','$materi','$materi','" . date('Y-m-d H:i:s') . "')");
@@ -1066,13 +1079,19 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                                       </td>
                                       </tr>";
 
-  // ===== PETA JENIS PENILAIAN TERPAKAI PER MATERI (1 materi = 1x pengetahuan, 1x keterampilan) =====
+  // ===== PETA JENIS PENILAIAN TERPAKAI PER CAPAIAN PEMBELAJARAN (CP) & MATERI =====
   $used_quiz_by_materi = array();
+  $used_quiz_by_cp = array();
   $jdwl_um_esc = mysql_real_escape_string($_GET['id']);
-  $q_um_list = mysql_query("SELECT materi, jenis_nilai_quiz FROM rb_journal_list WHERE kodejdwl='$jdwl_um_esc' AND has_quiz=1 AND jenis_nilai_quiz IN ('pengetahuan','keterampilan')");
+  $q_um_list = mysql_query("SELECT id_kerangka_detail, materi, jenis_nilai_quiz FROM rb_journal_list WHERE kodejdwl='$jdwl_um_esc' AND has_quiz=1 AND jenis_nilai_quiz IN ('pengetahuan','keterampilan')");
   if ($q_um_list) {
     while ($umr = mysql_fetch_assoc($q_um_list)) {
       $jn_u = strtolower(trim((string)$umr['jenis_nilai_quiz']));
+      $kd_u = !empty($umr['id_kerangka_detail']) ? (string)(int)$umr['id_kerangka_detail'] : '';
+      if ($kd_u !== '') {
+        if (!isset($used_quiz_by_cp[$kd_u])) $used_quiz_by_cp[$kd_u] = array('pengetahuan' => false, 'keterampilan' => false);
+        $used_quiz_by_cp[$kd_u][$jn_u] = true;
+      }
       $lines_u = array_filter(array_map(function($s) { return strtolower(trim($s)); }, preg_split('/\r\n|\r|\n/', (string)$umr['materi'])), 'strlen');
       foreach ($lines_u as $lu) {
         if (!isset($used_quiz_by_materi[$lu])) $used_quiz_by_materi[$lu] = array('pengetahuan' => false, 'keterampilan' => false);
@@ -1081,14 +1100,40 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
     }
   }
   $used_quiz_json = json_encode($used_quiz_by_materi);
+  $used_quiz_cp_json = json_encode($used_quiz_by_cp);
+
+  // Cek apakah Nilai Sikap sudah penuh untuk seluruh siswa aktif per CP
+  $sikap_full_by_cp = array();
+  $kode_kls_sk = !empty($_GET['kode_kelas']) ? $_GET['kode_kelas'] : (isset($d['kode_kelas']) ? $d['kode_kelas'] : '');
+  $kode_kls_sk_esc = mysql_real_escape_string($kode_kls_sk);
+  $q_cnt_sw_sk = mysql_query("SELECT COUNT(*) AS jml FROM rb_siswa WHERE kode_kelas='$kode_kls_sk_esc' AND status_siswa='Aktif'");
+  $r_cnt_sw_sk = $q_cnt_sw_sk ? mysql_fetch_assoc($q_cnt_sw_sk) : array('jml' => 0);
+  $total_sw_sk = (int)$r_cnt_sw_sk['jml'];
+  if ($total_sw_sk > 0) {
+    $q_sk_cp_cnt = mysql_query("SELECT jl.id_kerangka_detail, COUNT(DISTINCT TRIM(a.nisn)) AS jml_dinilai
+                                FROM rb_absensi_siswa a
+                                JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                                WHERE jl.kodejdwl='$jdwl_um_esc'
+                                  AND jl.id_kerangka_detail IS NOT NULL AND jl.id_kerangka_detail > 0
+                                  AND a.nilai_sikap IS NOT NULL AND a.nilai_sikap != '' AND a.nilai_sikap != 0
+                                GROUP BY jl.id_kerangka_detail");
+    if ($q_sk_cp_cnt) {
+      while ($rskc = mysql_fetch_assoc($q_sk_cp_cnt)) {
+        if ((int)$rskc['jml_dinilai'] >= $total_sw_sk) {
+          $sikap_full_by_cp[(string)(int)$rskc['id_kerangka_detail']] = true;
+        }
+      }
+    }
+  }
+  $sikap_full_cp_json = json_encode($sikap_full_by_cp);
 
   // ===== DROPDOWN UPLOAD QUIZ / INSTRUMEN PENILAIAN (CBT) =====
   echo "<tr>
           <th scope='row'>Upload Quiz / Instrumen Penilaian?</th>
           <td>
-            <select name='upload_quiz' id='pilih_upload_quiz' class='form-control' style='max-width:340px;'>
-              <option value='tidak'>Tidak</option>
-              <option value='iya'>Iya — Upload Quiz (CBT) / Instrumen Penilaian</option>
+            <select name='upload_quiz' id='pilih_upload_quiz' class='form-control' style='max-width:420px;'>
+              <option value='tidak'>Tidak — Hanya Absensi &amp; Nilai Sikap</option>
+              <option value='iya'>Iya — Penilaian Pengetahuan (CBT) / Keterampilan</option>
             </select>
             <small id='note_quiz_materi_lock' class='help-block' style='margin-top:4px; margin-bottom:0; color:#d97706; display:none;'></small>
             <small class='help-block' style='margin-top:4px; margin-bottom:0; color:#666;'>
@@ -1097,41 +1142,55 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
             <script>
             (function() {
               var usedMap = $used_quiz_json || {};
+              var usedCpMap = $used_quiz_cp_json || {};
+              var sikapFullCpMap = $sikap_full_cp_json || {};
               function refreshQuizMateriLock() {
                 var selUp = document.getElementById('pilih_upload_quiz');
                 var selJn = document.getElementById('pilih_jenis_nilai');
+                var selCp = document.getElementById('pilih_kerangka_detail');
                 var noteEl = document.getElementById('note_quiz_materi_lock');
                 if (!selUp || !selJn) return;
 
-                var chosen = [];
-                var cbs = document.querySelectorAll('input[type=\"checkbox\"][name=\"materi_pilih[]\"]:checked, .chk-materi:checked');
-                for (var i = 0; i < cbs.length; i++) {
-                  var v = (cbs[i].value || '').toLowerCase().trim();
-                  if (v) chosen.push(v);
-                }
-                if (chosen.length === 0) {
-                  var mf = document.querySelector('textarea[name=\"f\"], input[name=\"f\"]');
-                  if (mf && mf.value) {
-                    var lines = mf.value.split(/\\r?\\n/);
-                    for (var j = 0; j < lines.length; j++) {
-                      var lv = lines[j].toLowerCase().trim();
-                      if (lv) chosen.push(lv);
+                var usedP = false, usedK = false;
+                var cpId = (selCp && selCp.value) ? String(selCp.value) : '';
+                if (cpId !== '' && usedCpMap[cpId]) {
+                  if (usedCpMap[cpId].pengetahuan) usedP = true;
+                  if (usedCpMap[cpId].keterampilan) usedK = true;
+                } else {
+                  var chosen = [];
+                  var cbs = document.querySelectorAll('input[type=\"checkbox\"][name=\"materi_pilih[]\"]:checked, .chk-materi:checked');
+                  for (var i = 0; i < cbs.length; i++) {
+                    var v = (cbs[i].value || '').toLowerCase().trim();
+                    if (v) chosen.push(v);
+                  }
+                  if (chosen.length === 0) {
+                    var mf = document.querySelector('textarea[name=\"f\"], input[name=\"f\"]');
+                    if (mf && mf.value) {
+                      var lines = mf.value.split(/\\r?\\n/);
+                      for (var j = 0; j < lines.length; j++) {
+                        var lv = lines[j].toLowerCase().trim();
+                        if (lv) chosen.push(lv);
+                      }
+                    }
+                  }
+                  for (var k = 0; k < chosen.length; k++) {
+                    var info = usedMap[chosen[k]];
+                    if (info) {
+                      if (info.pengetahuan) usedP = true;
+                      if (info.keterampilan) usedK = true;
                     }
                   }
                 }
 
-                var usedP = false, usedK = false;
-                for (var k = 0; k < chosen.length; k++) {
-                  var info = usedMap[chosen[k]];
-                  if (info) {
-                    if (info.pengetahuan) usedP = true;
-                    if (info.keterampilan) usedK = true;
-                  }
-                }
-
+                var optTidak = selUp.querySelector('option[value=\"tidak\"]');
                 var optIya = selUp.querySelector('option[value=\"iya\"]');
                 var optP = selJn.querySelector('option[value=\"pengetahuan\"]');
                 var optK = selJn.querySelector('option[value=\"keterampilan\"]');
+
+                var sikapFull = (cpId !== '' && !!sikapFullCpMap[cpId]);
+                if (optTidak) {
+                  optTidak.textContent = sikapFull ? 'Tidak — Hanya Absensi' : 'Tidak — Hanya Absensi & Nilai Sikap';
+                }
 
                 if (optP) {
                   optP.disabled = usedP;
@@ -1149,7 +1208,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                   if (panel) panel.style.display = 'none';
                   if (noteEl) {
                     noteEl.style.display = 'block';
-                    noteEl.innerHTML = '<i class=\"fa fa-lock\"></i> Semua jenis penilaian (<b>Pengetahuan &amp; Keterampilan</b>) untuk materi ini sudah digunakan. Pertemuan ini hanya untuk <b>absen saja</b>.';
+                    noteEl.innerHTML = '<i class=\"fa fa-lock\"></i> Semua aspek penilaian (<b>Pengetahuan &amp; Keterampilan</b>) untuk <b>Capaian Pembelajaran (CP)</b> ini sudah dinilai/digunakan. Pertemuan ini hanya untuk <b>' + (sikapFull ? 'absensi saja' : 'absensi &amp; nilai sikap') + '</b>.';
                   }
                 } else {
                   if (optIya) optIya.disabled = false;
@@ -1197,7 +1256,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                     <option value='keterampilan'>Nilai Keterampilan</option>
                   </select>
                 </div>
-                <div class='col-sm-6 col-xs-12' style='margin-bottom:10px;'>
+                <div class='col-sm-6 col-xs-12' style='margin-bottom:10px;' id='wrap_jenis_soal_field'>
                   <label style='font-size:12px;'>Jenis Soal <span style='color:red;'>*</span></label>
                   <select name='quiz_jenis_soal' id='pilih_jenis_soal' class='form-control input-sm'>
                     <option value='pg'>Pilihan Ganda</option>
@@ -1205,25 +1264,27 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                     <option value='keduanya'>Keduanya (Pilihan Ganda &amp; Essay)</option>
                   </select>
                 </div>
-                <div class='col-sm-4 col-xs-12' style='margin-bottom:10px;'>
+                <div class='col-sm-4 col-xs-12 quiz-pengetahuan-only' style='margin-bottom:10px;'>
                   <label style='font-size:12px;'>Waktu Mulai Soal <small class='text-muted'>(jam isi sendiri)</small></label>
                   <div style='display:flex; gap:4px;'>
                     <input type='date' name='quiz_tanggal_mulai' id='input_quiz_tanggal_mulai' class='form-control input-sm' value='" . date('Y-m-d') . "' style='flex:1.2;'>
                     <input type='time' name='quiz_jam_mulai' id='input_quiz_jam_mulai' class='form-control input-sm' style='flex:1;'>
                   </div>
                 </div>
-                <div class='col-sm-4 col-xs-12' style='margin-bottom:10px;'>
+                <div class='col-sm-4 col-xs-12 quiz-pengetahuan-only' style='margin-bottom:10px;'>
                   <label style='font-size:12px;'>Waktu Tutup Soal <small class='text-muted'>(tidak bisa diakses lagi)</small></label>
                   <div style='display:flex; gap:4px;'>
                     <input type='date' name='quiz_tanggal_selesai' id='input_quiz_tanggal_selesai' class='form-control input-sm' value='" . date('Y-m-d') . "' style='flex:1.2;'>
                     <input type='time' name='quiz_jam_selesai' id='input_quiz_jam_selesai' class='form-control input-sm' style='flex:1;'>
                   </div>
                 </div>
-                <div class='col-sm-4 col-xs-12' style='margin-bottom:10px;'>
+                <div class='col-sm-4 col-xs-12 quiz-pengetahuan-only' style='margin-bottom:10px;'>
                   <label style='font-size:12px;'>Waktu Pengerjaan (Menit) <span style='color:red;'>*</span></label>
                   <input type='number' name='quiz_durasi' id='input_quiz_durasi' class='form-control input-sm' value='30' min='1' max='300'>
                 </div>
               </div>
+
+              <div id='wrap_quiz_pengetahuan'>
 
               <!-- Panel Upload Template Excel Pilihan Ganda -->
               <div id='panel_excel_pg' style='background:#fff; border:1px solid #cfe7d5; border-radius:6px; padding:10px 12px; margin-bottom:10px;'>
@@ -1265,6 +1326,26 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                   </div>
                 </div>
                 <div id='quiz_builder_list'></div>
+              </div>
+              </div>
+
+              <!-- Panel Materi / Kriteria Penilaian Keterampilan -->
+              <div id='wrap_instrumen_keterampilan' style='display:none; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px;'>
+                <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;'>
+                  <label style='margin:0; font-size:12.5px; color:#1e293b;'><i class='fa fa-list-ul'></i> <b>Materi / Aspek Penilaian Keterampilan</b></label>
+                  <button type='button' id='btn_add_keterampilan_item' class='btn btn-success btn-xs'>
+                    <i class='fa fa-plus'></i> Tambah Materi / Aspek
+                  </button>
+                </div>
+                <div id='keterampilan_items_list'>
+                  <div class='input-group input-group-sm keterampilan-item-row' style='margin-bottom:6px;'>
+                    <input type='text' name='keterampilan_materi[]' class='form-control' placeholder='Contoh: Praktik membuat jurnal penyesuaian...'>
+                    <span class='input-group-btn'>
+                      <button type='button' class='btn btn-danger btn-hapus-keterampilan-item' title='Hapus'><i class='fa fa-trash'></i></button>
+                    </span>
+                  </div>
+                </div>
+                <small class='help-block' style='margin:4px 0 0 0; color:#64748b;'>Tambahkan satu atau lebih materi/aspek praktik sesuai kebutuhan penilaian keterampilan.</small>
               </div>
             </div>
           </td>
@@ -1470,6 +1551,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                           <span style='flex:1; display:flex;'>$btnHapus</span>
                         </div>
                         $quizDropdownHtml
+                        <a class='btn btn-default btn-xs' style='width:100%; font-weight:600;' title='Rekap Semua Nilai (Sikap, Pengetahuan, Keterampilan)' href='index.php?view=journalguru&act=rekapnilai&jdwl={$_GET['id']}&id_journal={$r['id_journal']}&tahun={$thn_akd}&kode_kelas={$kode_kls}'><i class='fa fa-bar-chart'></i> Rekap Nilai</a>
                       </div>
                   </td>";
           }
@@ -1699,6 +1781,189 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
       .ka-radio-btn.active-ket i { color: #fff !important; }
     </style>";
   }
+} elseif ($_GET['act'] == 'rekapnilai') {
+  $jdwl_rn = isset($_GET['jdwl']) ? (int)$_GET['jdwl'] : 0;
+  $id_j_rn = isset($_GET['id_journal']) ? (int)$_GET['id_journal'] : 0;
+  $thn_rn  = isset($_GET['tahun']) ? trim((string)$_GET['tahun']) : '';
+  $kls_rn  = isset($_GET['kode_kelas']) ? trim((string)$_GET['kode_kelas']) : '';
+
+  $q_jd = mysql_query("SELECT a.*, b.nama_kelas, c.namamatapelajaran, d.nama_guru
+                       FROM rb_jadwal_pelajaran a
+                       LEFT JOIN rb_kelas b ON a.kode_kelas = b.kode_kelas
+                       LEFT JOIN rb_mata_pelajaran c ON a.kode_pelajaran = c.kode_pelajaran
+                       LEFT JOIN rb_guru d ON a.nip = d.nip
+                       WHERE a.kodejdwl = '$jdwl_rn' LIMIT 1");
+  $jd = $q_jd ? mysql_fetch_assoc($q_jd) : array();
+  if ($kls_rn === '' && !empty($jd['kode_kelas'])) $kls_rn = $jd['kode_kelas'];
+  if ($thn_rn === '' && !empty($jd['id_tahun_akademik'])) $thn_rn = $jd['id_tahun_akademik'];
+
+  $q_jp = mysql_query("SELECT jl.*, kpd.capaian_pembelajaran AS kp_cp
+                       FROM rb_journal_list jl
+                       LEFT JOIN rb_kerangka_pembelajaran_detail kpd ON jl.id_kerangka_detail = kpd.id_detail
+                       WHERE jl.id_journal = '$id_j_rn' LIMIT 1");
+  $jp = $q_jp ? mysql_fetch_assoc($q_jp) : array();
+  $tp_lbl = !empty($jp['tujuan_pembelajaran']) ? $jp['tujuan_pembelajaran'] : '-';
+  $cp_lbl = !empty($jp['kp_cp']) ? $jp['kp_cp'] : '-';
+
+  // Kumpulkan seluruh tanggal pertemuan dalam grup sub-header (parent + sub-pertemuan / CP sama)
+  $tgl_list_rn = array();
+  $id_kd_rn = !empty($jp['id_kerangka_detail']) ? (int)$jp['id_kerangka_detail'] : 0;
+  if ($id_kd_rn > 0) {
+    $q_tg = mysql_query("SELECT DISTINCT tanggal FROM rb_journal_list WHERE kodejdwl='$jdwl_rn' AND (id_kerangka_detail='$id_kd_rn' OR id_journal='$id_j_rn' OR id_parent_journal='$id_j_rn')");
+  } else {
+    $q_tg = mysql_query("SELECT DISTINCT tanggal FROM rb_journal_list WHERE kodejdwl='$jdwl_rn' AND (id_journal='$id_j_rn' OR id_parent_journal='$id_j_rn')");
+  }
+  if ($q_tg) {
+    while ($rtg = mysql_fetch_assoc($q_tg)) {
+      if (!empty($rtg['tanggal'])) $tgl_list_rn[] = "'" . mysql_real_escape_string($rtg['tanggal']) . "'";
+    }
+  }
+
+  $nilai_map_rn = array();
+  if (!empty($tgl_list_rn)) {
+    $in_tgl = implode(',', $tgl_list_rn);
+    $q_ab = mysql_query("SELECT TRIM(nisn) AS nisn_k, nilai_sikap, nilai_pengetahuan, nilai_keterampilan
+                         FROM rb_absensi_siswa
+                         WHERE kodejdwl='$jdwl_rn' AND tanggal IN ($in_tgl)");
+    if ($q_ab) {
+      while ($rab = mysql_fetch_assoc($q_ab)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rab['nisn_k']));
+        if ($nk === '') continue;
+        if (!isset($nilai_map_rn[$nk])) {
+          $nilai_map_rn[$nk] = array('sikap' => array(), 'pengetahuan' => array(), 'keterampilan' => array());
+        }
+        if ($rab['nilai_sikap'] !== '' && $rab['nilai_sikap'] !== null && is_numeric($rab['nilai_sikap']) && (float)$rab['nilai_sikap'] > 0) {
+          $nilai_map_rn[$nk]['sikap'][] = (float)$rab['nilai_sikap'];
+        }
+        if ($rab['nilai_pengetahuan'] !== '' && $rab['nilai_pengetahuan'] !== null && is_numeric($rab['nilai_pengetahuan']) && (float)$rab['nilai_pengetahuan'] > 0) {
+          $nilai_map_rn[$nk]['pengetahuan'][] = (float)$rab['nilai_pengetahuan'];
+        }
+        if ($rab['nilai_keterampilan'] !== '' && $rab['nilai_keterampilan'] !== null && is_numeric($rab['nilai_keterampilan']) && (float)$rab['nilai_keterampilan'] > 0) {
+          $nilai_map_rn[$nk]['keterampilan'][] = (float)$rab['nilai_keterampilan'];
+        }
+      }
+    }
+  }
+
+  $back_url_rn = "index.php?view=journalguru&act=lihat&id=" . urlencode($jdwl_rn) . "&tahun=" . urlencode($thn_rn) . "&kode_kelas=" . urlencode($kls_rn);
+  echo "<div class='col-xs-12'>
+          <div class='box box-primary'>
+            <div class='box-header with-border' style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;'>
+              <h3 class='box-title'><i class='fa fa-bar-chart'></i> Rekap Nilai (Sikap, Pengetahuan &amp; Keterampilan)</h3>
+              <div style='display:flex; gap:6px;'>
+                <button type='button' class='btn btn-danger btn-sm' id='btnExportRekapPDF'><i class='fa fa-file-pdf-o'></i> Export PDF</button>
+                <a href='$back_url_rn' class='btn btn-warning btn-sm'><i class='fa fa-arrow-left'></i> Kembali</a>
+              </div>
+            </div>
+            <div class='box-body'>
+              <table class='table table-condensed table-bordered' style='margin-bottom:14px;'>
+                <tr><th style='width:200px;'>Mata Pelajaran</th><td>" . htmlspecialchars(isset($jd['namamatapelajaran']) ? $jd['namamatapelajaran'] : '-') . "</td></tr>
+                <tr><th>Kelas</th><td>" . htmlspecialchars(isset($jd['nama_kelas']) ? $jd['nama_kelas'] : '-') . "</td></tr>
+                <tr><th>Capaian Pembelajaran (CP)</th><td>" . htmlspecialchars($cp_lbl) . "</td></tr>
+                <tr><th>Tujuan Pembelajaran</th><td>" . htmlspecialchars($tp_lbl) . "</td></tr>
+              </table>
+              <div class='table-responsive'>
+                <table id='tblRekapNilaiPDF' class='table table-bordered table-striped table-hover'>
+                  <thead>
+                    <tr style='background:#f4f6f9;'>
+                      <th style='width:45px; text-align:center;'>No</th>
+                      <th style='width:120px;'>NISN</th>
+                      <th>Nama Siswa</th>
+                      <th style='width:130px; text-align:center;'>Nilai Sikap</th>
+                      <th style='width:150px; text-align:center;'>Nilai Pengetahuan</th>
+                      <th style='width:150px; text-align:center;'>Nilai Keterampilan</th>
+                      <th style='width:130px; text-align:center;'>Nilai Akhir</th>
+                    </tr>
+                  </thead>
+                  <tbody>";
+  $kls_esc = mysql_real_escape_string($kls_rn);
+  $q_sw_rn = mysql_query("SELECT nisn, nama FROM rb_siswa WHERE kode_kelas='$kls_esc' AND status_siswa='Aktif' ORDER BY nama ASC");
+  $no_rn = 1;
+  if ($q_sw_rn && mysql_num_rows($q_sw_rn) > 0) {
+    while ($sw = mysql_fetch_assoc($q_sw_rn)) {
+      $nk = trim(str_replace(array("\r", "\n"), '', (string)$sw['nisn']));
+      $m = isset($nilai_map_rn[$nk]) ? $nilai_map_rn[$nk] : array('sikap' => array(), 'pengetahuan' => array(), 'keterampilan' => array());
+      $avg_sk = !empty($m['sikap']) ? round(array_sum($m['sikap']) / count($m['sikap'])) : null;
+      $avg_pg = !empty($m['pengetahuan']) ? round(array_sum($m['pengetahuan']) / count($m['pengetahuan'])) : null;
+      $avg_kt = !empty($m['keterampilan']) ? round(array_sum($m['keterampilan']) / count($m['keterampilan'])) : null;
+      $parts = array();
+      if ($avg_sk !== null) $parts[] = $avg_sk;
+      if ($avg_pg !== null) $parts[] = $avg_pg;
+      if ($avg_kt !== null) $parts[] = $avg_kt;
+      $avg_all = !empty($parts) ? round(array_sum($parts) / count($parts)) : null;
+
+      echo "<tr>
+              <td style='text-align:center;'>$no_rn</td>
+              <td>" . htmlspecialchars($sw['nisn']) . "</td>
+              <td>" . htmlspecialchars($sw['nama']) . "</td>
+              <td style='text-align:center;'>" . ($avg_sk !== null ? $avg_sk : '-') . "</td>
+              <td style='text-align:center;'>" . ($avg_pg !== null ? $avg_pg : '-') . "</td>
+              <td style='text-align:center;'>" . ($avg_kt !== null ? $avg_kt : '-') . "</td>
+              <td style='text-align:center; font-weight:700;'>" . ($avg_all !== null ? $avg_all : '-') . "</td>
+            </tr>";
+      $no_rn++;
+    }
+  } else {
+    echo "<tr><td colspan='7' style='text-align:center;'>Tidak ada data siswa.</td></tr>";
+  }
+  echo "          </tbody>
+                </table>
+              </div>
+              <small class='help-block' style='margin-bottom:0; color:#64748b;'><b>Keterangan:</b> Nilai Akhir dihitung dari rata-rata komponen yang sudah terisi (Sikap, Pengetahuan, dan Keterampilan).</small>
+            </div>
+          </div>
+        </div>
+        <script src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'></script>
+        <script src='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'></script>
+        <script>
+        (function(){
+          var btn = document.getElementById('btnExportRekapPDF');
+          if (!btn) return;
+          btn.addEventListener('click', function(){
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+              alert('Library PDF belum selesai dimuat. Coba beberapa detik lagi.');
+              return;
+            }
+            var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            var mapel = " . json_encode(isset($jd['namamatapelajaran']) ? $jd['namamatapelajaran'] : '-') . ";
+            var kelas = " . json_encode(isset($jd['nama_kelas']) ? $jd['nama_kelas'] : '-') . ";
+            var cp    = " . json_encode($cp_lbl) . ";
+            var tp    = " . json_encode($tp_lbl) . ";
+
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.text('Rekap Nilai (Sikap, Pengetahuan & Keterampilan)', 14, 15);
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.text('Mata Pelajaran', 14, 23);
+            doc.text(': ' + mapel, 58, 23);
+            doc.text('Kelas', 14, 28);
+            doc.text(': ' + kelas, 58, 28);
+            doc.text('Capaian Pembelajaran', 14, 33);
+            doc.text(': ' + cp, 58, 33, { maxWidth: 138 });
+            doc.text('Tujuan Pembelajaran', 14, 38);
+            doc.text(': ' + tp, 58, 38, { maxWidth: 138 });
+
+            doc.autoTable({
+              html: '#tblRekapNilaiPDF',
+              startY: 44,
+              theme: 'grid',
+              styles: { fontSize: 8.5, cellPadding: 2.2 },
+              headStyles: { fillColor: [44, 62, 80], textColor: 255, halign: 'center' },
+              columnStyles: {
+                0: { halign: 'center', cellWidth: 10 },
+                3: { halign: 'center' },
+                4: { halign: 'center' },
+                5: { halign: 'center' },
+                6: { halign: 'center', fontStyle: 'bold' }
+              }
+            });
+
+            var fname = ('Rekap_Nilai_' + mapel + '_' + kelas).replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
+            doc.save(fname);
+          });
+        })();
+        </script>";
 } elseif ($_GET[act] == 'tambah') {
   if (isset($_POST['tambah'])) {
     if (empty($_POST['d']) || trim($_POST['d']) == '') {
@@ -2606,8 +2871,45 @@ $(document).ready(function(){
   $(document).on('change', '#pilih_upload_quiz', function() {
     if ($(this).val() === 'iya') {
       $('#row_panel_upload_quiz').slideDown(180);
+      toggleJenisPenilaianUI();
     } else {
       $('#row_panel_upload_quiz').slideUp(180);
+    }
+  });
+
+  function toggleJenisPenilaianUI() {
+    var jn = $('#pilih_jenis_nilai').val();
+    if (jn === 'keterampilan') {
+      $('#wrap_jenis_soal_field').hide();
+      $('.quiz-pengetahuan-only').hide();
+      $('#wrap_quiz_pengetahuan').hide();
+      $('#wrap_instrumen_keterampilan').show();
+    } else {
+      $('#wrap_jenis_soal_field').show();
+      $('.quiz-pengetahuan-only').show();
+      $('#wrap_quiz_pengetahuan').show();
+      $('#wrap_instrumen_keterampilan').hide();
+    }
+  }
+  $(document).on('change', '#pilih_jenis_nilai', toggleJenisPenilaianUI);
+
+  $(document).on('click', '#btn_add_keterampilan_item', function() {
+    var rowHtml =
+      "<div class='input-group input-group-sm keterampilan-item-row' style='margin-bottom:6px;'>" +
+      "  <input type='text' name='keterampilan_materi[]' class='form-control' placeholder='Masukkan materi / aspek keterampilan...'>" +
+      "  <span class='input-group-btn'>" +
+      "    <button type='button' class='btn btn-danger btn-hapus-keterampilan-item' title='Hapus'><i class='fa fa-trash'></i></button>" +
+      "  </span>" +
+      "</div>";
+    $('#keterampilan_items_list').append(rowHtml);
+  });
+
+  $(document).on('click', '.btn-hapus-keterampilan-item', function() {
+    var list = $('#keterampilan_items_list');
+    if (list.find('.keterampilan-item-row').length > 1) {
+      $(this).closest('.keterampilan-item-row').remove();
+    } else {
+      $(this).closest('.keterampilan-item-row').find('input').val('');
     }
   });
 
@@ -2686,7 +2988,8 @@ $(document).ready(function(){
   // Tampilkan SweetAlert Loading saat form disimpan/diupdate jika valid
     $('form').on('submit', function(e) {
       var uqSelect = $(this).find('#pilih_upload_quiz');
-      if (uqSelect.length > 0 && uqSelect.val() === 'iya') {
+      var jnSelect = $(this).find('#pilih_jenis_nilai');
+      if (uqSelect.length > 0 && uqSelect.val() === 'iya' && jnSelect.val() !== 'keterampilan') {
         var jSoal = $(this).find('#pilih_jenis_soal').val() || 'pg';
         var filledPg = 0;
         var filledEs = 0;

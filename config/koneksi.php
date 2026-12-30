@@ -15,9 +15,9 @@ date_default_timezone_set('Asia/Jakarta');
 
 // PRODUCTION VPS
 $server2   = "127.0.0.1";
-$username2 = "lms-babussalam";
-$password2 = "babussalam@123smk";
-$database2 = "lms-babussalam";
+$username2 = "smkbabussalam_lms";
+$password2 = "^z4d73Um6LrIabpy";
+$database2 = "smkbabussalam_lms";
 
 // DEV VPS
 $server3   = "127.0.0.1";
@@ -34,7 +34,7 @@ $databasedocker = getenv('DB_NAME') ?: (file_exists('/.dockerenv') ? "diponegoro
 // ================= PILIH MODE =================
 // opsi: "prod-vps", "dev", "docker"
 $mode = "prod-vps";
-
+    
 if ($mode == "prod-vps") {
     $conn  = mysql_connect($server2, $username2, $password2);
     $label = "PRODUCTION VPS";
@@ -572,12 +572,32 @@ $new_jl_cols = array(
     'jenis_nilai_quiz'          => "ADD COLUMN jenis_nilai_quiz VARCHAR(20) NULL DEFAULT NULL",
     'waktu_mulai_quiz'          => "ADD COLUMN waktu_mulai_quiz DATETIME NULL DEFAULT NULL",
     'waktu_selesai_quiz'        => "ADD COLUMN waktu_selesai_quiz DATETIME NULL DEFAULT NULL",
-    'durasi_quiz'               => "ADD COLUMN durasi_quiz INT(11) NOT NULL DEFAULT 30"
+    'durasi_quiz'               => "ADD COLUMN durasi_quiz INT(11) NOT NULL DEFAULT 30",
+    'aspek_keterampilan'        => "ADD COLUMN aspek_keterampilan TEXT NULL DEFAULT NULL"
 );
 foreach ($new_jl_cols as $col_name => $alter_sql) {
     if (!isset($jl_cols_cek[$col_name])) {
         mysql_query("ALTER TABLE rb_journal_list $alter_sql;", $conn);
     }
+}
+
+// Migration for Nilai Keterampilan per Aspek / Materi
+$checkNilaiKetAspek = mysql_query("SHOW TABLES LIKE 'rb_nilai_keterampilan_aspek'", $conn);
+if ($checkNilaiKetAspek && mysql_num_rows($checkNilaiKetAspek) == 0) {
+    mysql_query("CREATE TABLE `rb_nilai_keterampilan_aspek` (
+      `id` int(11) NOT NULL AUTO_INCREMENT,
+      `id_journal` int(11) NOT NULL,
+      `kodejdwl` int(11) NOT NULL,
+      `tanggal` date NOT NULL,
+      `nisn` varchar(30) NOT NULL,
+      `aspek_index` int(11) NOT NULL DEFAULT 0,
+      `nama_aspek` varchar(255) NOT NULL,
+      `nilai` float DEFAULT NULL,
+      `updated_at` datetime DEFAULT NULL,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uniq_nka` (`id_journal`, `nisn`, `aspek_index`),
+      KEY `idx_nka_jdwl_tgl` (`kodejdwl`, `tanggal`)
+    ) ENGINE=MyISAM DEFAULT CHARSET=latin1;", $conn);
 }
 
 // Migration for Fitur Pemberian Tugas Remedial

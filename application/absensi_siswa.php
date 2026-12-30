@@ -75,7 +75,61 @@
                 ORDER BY a.hari DESC");
 
                 if ($tampil) {
-                  $no = 1;
+                  $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
+  $no = 1;
                   while ($r = mysql_fetch_array($tampil)) {
                     echo "<tr><td>$no</td>
                                     <td>$r[namamatapelajaran]</td>
@@ -240,7 +294,7 @@
     if ($check_nilai_q && $res_nilai = mysql_fetch_assoc($check_nilai_q)) {
       $keterampilan_set = ($res_nilai['has_keterampilan'] > 0);
       $pengetahuan_set  = ($res_nilai['has_pengetahuan'] > 0);
-      $sikap_set        = ($res_nilai['has_sikap'] > 0);
+      $sikap_set        = false; // dikunci per-siswa per-CP lewat $sikap_sudah_per_cp
     }
   }
 
@@ -257,11 +311,15 @@
   } elseif ($quiz_lock_keterampilan || $quiz_lock_pengetahuan) {
     $kodejdwl_q_esc = mysql_real_escape_string($_GET['idjr']);
     $tgl_q_esc = mysql_real_escape_string($_GET['tgl']);
-    $q_sikap_cek = mysql_query("SELECT SUM(CASE WHEN nilai_sikap IS NOT NULL AND nilai_sikap != '' AND nilai_sikap != 0 THEN 1 ELSE 0 END) AS has_sikap
+    $sudah_pengetahuan_tgl = false;
+    $q_sikap_cek = mysql_query("SELECT
+                                  SUM(CASE WHEN nilai_sikap IS NOT NULL AND nilai_sikap != '' AND nilai_sikap != 0 THEN 1 ELSE 0 END) AS has_sikap,
+                                  SUM(CASE WHEN nilai_pengetahuan IS NOT NULL AND nilai_pengetahuan != '' AND nilai_pengetahuan != 0 THEN 1 ELSE 0 END) AS has_pengetahuan
                                 FROM rb_absensi_siswa
                                 WHERE kodejdwl = '$kodejdwl_q_esc' AND tanggal = '$tgl_q_esc'");
     if ($q_sikap_cek && ($rs_cek = mysql_fetch_assoc($q_sikap_cek))) {
-      $sikap_set = ($rs_cek['has_sikap'] > 0);
+      $sikap_set = false; // diatur per-siswa per-CP di bawah agar siswa yang belum dinilai tetap bisa diisi
+      $sudah_pengetahuan_tgl = ($rs_cek['has_pengetahuan'] > 0);
     }
     if ($quiz_no_instrumen) {
     echo "<div class='col-md-12' style='margin-top:8px;'>
@@ -271,10 +329,11 @@
           </div>";
   } elseif ($quiz_lock_keterampilan) {
       $keterampilan_set = true;
-      $pengetahuan_set = false;
+      $pengetahuan_set = $sudah_pengetahuan_tgl;
     }
     if ($quiz_lock_pengetahuan) {
       $pengetahuan_set = true;
+      $sikap_set = true;
       $keterampilan_set = false;
     }
   }
@@ -611,8 +670,38 @@ function alertBelumSimpanAbsen() {
                 <input type='hidden' name='kelas' value='$_GET[id]'>
                 <input type='hidden' name='pelajaran' value='$_GET[kd]'>
                 <input type='hidden' name='jdwl' value='$_GET[idjr]'>
-                <input type='hidden' name='kodejdwl' value='$_GET[idjr]'>
-<div class='col-md-12'>
+                <input type='hidden' name='kodejdwl' value='$_GET[idjr]'>";
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
+  echo "
+          <div class='col-md-12'>
   <div class='table-responsive'>
     <table class='table table-condensed table-bordered table-striped'>
       <thead>
@@ -624,13 +713,68 @@ function alertBelumSimpanAbsen() {
           <th style='position: sticky; left: 0; background: #fff; z-index: 12;'>Nama Siswa</th>
           <th style='position: sticky; left: 150px; background: #fff; z-index: 11;' width='120px'>Kehadiran</th>
           <th " . ($pengetahuan_set ? 'hidden' : '') . ">Nilai Pengetahuan</th>
-          <th " . ($keterampilan_set ? 'hidden' : '') . ">Nilai Keterampilan</th>
+          $aspek_ket_th
+          <th " . ($keterampilan_set ? 'hidden' : '') . " style='text-align:center;'>Nilai Keterampilan</th>
           <th " . ($sikap_set ? 'hidden' : '') . ">Nilai Sikap</th>
-          <th " . ($j['id_parent_journal'] ? 'hidden' : '') . ">Total</th>
+          <th " . (($j['id_parent_journal'] || $has_aspek_ket) ? 'hidden' : '') . ">Total</th>
         </tr>
       </thead>
       <tbody>
 ";
+
+  $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
 
   $no = 1;
   $tugas = mysql_query("SELECT * FROM rb_elearning WHERE 
@@ -701,22 +845,36 @@ function alertBelumSimpanAbsen() {
     if ($pengetahuan_set) {
       echo "<td hidden><input type='number' value='$val_pengetahuan' name='nilai_pengetahuan[$no]' style='width:50px;' $readonly_attr></td>";
     } else {
-      echo "<td><input type='number' value='$val_pengetahuan' name='nilai_pengetahuan[$no]' style='width:50px;' $readonly_attr></td>";
+      echo "<td><input type='number' min='0' max='100' value='$val_pengetahuan' name='nilai_pengetahuan[$no]' style='width:55px;' $readonly_attr></td>";
     }
 
-    if ($keterampilan_set) {
+    if ($has_aspek_ket) {
+      $nisn_nka_k = trim(str_replace(array("\r", "\n"), '', (string)$r['nisn']));
+      foreach ($aspek_keterampilan_list as $ak_idx => $ak_lbl) {
+        $ak_val = isset($nka_saved_map[$nisn_nka_k][$ak_idx]) ? htmlspecialchars((string)$nka_saved_map[$nisn_nka_k][$ak_idx], ENT_QUOTES) : '';
+        echo "<td style='text-align:center;'><input type='number' min='0' max='100' class='ket-aspek-input' data-row='$no' value='$ak_val' name='keterampilan_aspek[$no][$ak_idx]' style='width:55px;' $readonly_attr></td>";
+      }
+      echo "<td style='text-align:center;'><input type='number' id='ket_avg_$no' value='$val_keterampilan' name='nilai_keterampilan[$no]' style='width:60px; background:#f1f5f9; font-weight:700; text-align:center; cursor:not-allowed;' readonly></td>";
+    } elseif ($keterampilan_set) {
       echo "<td hidden><input type='number' value='$val_keterampilan' name='nilai_keterampilan[$no]' style='width:50px;' $readonly_attr></td>";
     } else {
-      echo "<td><input type='number' value='$val_keterampilan' name='nilai_keterampilan[$no]' style='width:50px;' $readonly_attr></td>";
+      echo "<td><input type='number' min='0' max='100' value='$val_keterampilan' name='nilai_keterampilan[$no]' style='width:55px;' $readonly_attr></td>";
     }
 
+    $nisn_sk_key = trim(str_replace(array("\r", "\n"), '', (string)$r['nisn']));
     if ($sikap_set) {
       echo "<td hidden><input type='number' value='$val_sikap' name='nilai_sikap[$no]' style='width:50px;' $readonly_attr></td>";
+    } elseif (isset($sikap_sudah_per_cp[$nisn_sk_key])) {
+      $locked_sikap_val = htmlspecialchars($sikap_sudah_per_cp[$nisn_sk_key], ENT_QUOTES);
+      echo "<td style='text-align:center; vertical-align:middle;'>
+              <span class='label label-success' style='font-size:12px; padding:4px 8px;' title='Nilai Sikap sudah diisi pada Capaian Pembelajaran (CP) ini'><i class='fa fa-lock'></i> $locked_sikap_val</span>
+              <input type='hidden' name='nilai_sikap[$no]' value='$locked_sikap_val'>
+            </td>";
     } else {
-      echo "<td><input type='number' value='$val_sikap' name='nilai_sikap[$no]' style='width:50px;' $readonly_attr></td>";
+      echo "<td><input type='number' min='0' max='100' value='$val_sikap' name='nilai_sikap[$no]' style='width:55px;' $readonly_attr></td>";
     }
 
-    if (!$j['id_parent_journal']) {
+    if (!$j['id_parent_journal'] && !$has_aspek_ket) {
       echo "<td>" . (isset($a['total']) && $a['total'] !== '' ? $a['total'] : 0) . "</td>";
     }
 
@@ -725,6 +883,31 @@ function alertBelumSimpanAbsen() {
   }
 
   echo "</tbody></table></div></div>";
+  if ($has_aspek_ket) {
+    echo "<script>
+    (function(){
+      document.addEventListener('input', function(e){
+        var el = e.target;
+        if (!el || !el.classList || !el.classList.contains('ket-aspek-input')) return;
+        var row = el.getAttribute('data-row');
+        if (!row) return;
+        var inputs = document.querySelectorAll('.ket-aspek-input[data-row=\"' + row + '\"]');
+        var sum = 0, cnt = 0;
+        for (var i = 0; i < inputs.length; i++) {
+          var v = parseFloat(inputs[i].value);
+          if (!isNaN(v)) {
+            if (v < 0) v = 0;
+            if (v > 100) v = 100;
+            sum += v;
+            cnt++;
+          }
+        }
+        var out = document.getElementById('ket_avg_' + row);
+        if (out) out.value = cnt > 0 ? Math.round(sum / cnt) : '';
+      });
+    })();
+    </script>";
+  }
 
 
   if ($_SESSION['level'] != 'kepala' && !$is_readonly) {
@@ -739,7 +922,58 @@ function alertBelumSimpanAbsen() {
 
   echo "
     </form>
-  </div>";
+  </div>
+  <script>
+  (function(){
+    document.addEventListener('input', function(e) {
+      var el = e.target;
+      if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+      var nm = el.name || '';
+      if (nm.indexOf('nilai_sikap[') === 0 || nm.indexOf('nilai_pengetahuan[') === 0 || nm.indexOf('nilai_keterampilan[') === 0 || nm.indexOf('keterampilan_aspek[') === 0) {
+        if (el.value === '') return;
+        var v = parseFloat(el.value);
+        if (!isNaN(v)) {
+          if (v > 100) el.value = 100;
+          if (v < 0) el.value = 0;
+        }
+      }
+    });
+    function showSavingSwal() {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: 'Menyimpan Data...',
+          text: 'Mohon tunggu sebentar, absensi & nilai sedang disimpan.',
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          showConfirmButton: false,
+          didOpen: function() {
+            Swal.showLoading();
+          }
+        });
+      }
+    }
+    var savingLock = false;
+    document.addEventListener('click', function(e) {
+      var t = e.target && e.target.closest ? e.target.closest('button[name=\"simpann\"], input[name=\"simpann\"]') : null;
+      if (!t || savingLock) return;
+      var form = t.form;
+      if (!form || typeof Swal === 'undefined') return;
+      e.preventDefault();
+      savingLock = true;
+      showSavingSwal();
+      if (!form.querySelector('input[type=\"hidden\"][name=\"simpann\"]')) {
+        var h = document.createElement('input');
+        h.type = 'hidden';
+        h.name = 'simpann';
+        h.value = '1';
+        form.appendChild(h);
+      }
+      setTimeout(function() {
+        HTMLFormElement.prototype.submit.call(form);
+      }, 100);
+    });
+  })();
+  </script>";
 
   if (isset($_POST['simpann']) && !$is_readonly) {
     $jml_data = count($_POST['nisn']);
@@ -790,6 +1024,30 @@ function alertBelumSimpanAbsen() {
       $nilai_sikap_val = isset($nilai_sikapInput[$i]) ? trim((string)$nilai_sikapInput[$i]) : '';
       $nilai_pengetahuan_val = isset($nilai_pengetahuanInput[$i]) ? trim((string)$nilai_pengetahuanInput[$i]) : '';
       $nilai_keterampilan_val = isset($nilai_keterampilanInput[$i]) ? trim((string)$nilai_keterampilanInput[$i]) : '';
+      if ($has_aspek_ket && isset($_POST['keterampilan_aspek'][$i]) && is_array($_POST['keterampilan_aspek'][$i]) && $id_journal_nka > 0) {
+        $ak_sum = 0;
+        $ak_cnt = 0;
+        $nisn_ak_esc = mysql_real_escape_string(trim(str_replace(array("\r", "\n"), '', (string)$nisn[$i])));
+        $tgl_ak_esc = mysql_real_escape_string($_GET['tgl']);
+        $jdwl_ak_int = (int)$_GET['idjr'];
+        foreach ($aspek_keterampilan_list as $ak_idx => $ak_lbl) {
+          $raw_ak = isset($_POST['keterampilan_aspek'][$i][$ak_idx]) ? trim((string)$_POST['keterampilan_aspek'][$i][$ak_idx]) : '';
+          $ak_lbl_esc = mysql_real_escape_string($ak_lbl);
+          if ($raw_ak !== '' && is_numeric($raw_ak)) {
+            $ak_num = (float)$raw_ak;
+            if ($ak_num < 0) $ak_num = 0;
+            if ($ak_num > 100) $ak_num = 100;
+            $ak_sum += $ak_num;
+            $ak_cnt++;
+            mysql_query("INSERT INTO rb_nilai_keterampilan_aspek (id_journal, kodejdwl, tanggal, nisn, aspek_index, nama_aspek, nilai, updated_at)
+                         VALUES ('$id_journal_nka', '$jdwl_ak_int', '$tgl_ak_esc', '$nisn_ak_esc', '$ak_idx', '$ak_lbl_esc', '$ak_num', NOW())
+                         ON DUPLICATE KEY UPDATE nama_aspek='$ak_lbl_esc', nilai='$ak_num', updated_at=NOW()");
+          }
+        }
+        if ($ak_cnt > 0) {
+          $nilai_keterampilan_val = (string)round($ak_sum / $ak_cnt);
+        }
+      }
 
       if ($quiz_no_instrumen) {
     echo "<div class='col-md-12' style='margin-top:8px;'>
@@ -1124,7 +1382,24 @@ function alertBelumSimpanAbsen() {
     // var_dump($tahun_akademik);
     // echo "index.php?view=rekapsrl&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "&tahun=" . $tahun_akademik . "&id_journal=" . $_GET['id_journal'] . "&absen=" . 'true' . "'";
     // exit;
-    echo "<script>document.location='index.php?view=rekapsrl&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "&tahun=" . $tahun_akademik . "&id_journal=" . $_GET['id_journal'] . "&absen=" . 'true' . "';</script>";
+    $redir_srl_url = "index.php?view=rekapsrl&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "&tahun=" . $tahun_akademik . "&id_journal=" . $_GET['id_journal'] . "&absen=true";
+    echo "<script>
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil!',
+          text: 'Data absensi & nilai berhasil disimpan.',
+          confirmButtonColor: '#00a65a',
+          confirmButtonText: 'OK',
+          timer: 1800,
+          timerProgressBar: true
+        }).then(function() {
+          document.location = " . json_encode($redir_srl_url) . ";
+        });
+      } else {
+        document.location = " . json_encode($redir_srl_url) . ";
+      }
+    </script>";
     // echo "<script>document.location='index.php?view=absensiswa&act=tampilabsen&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "';</script>";
   }
 } elseif ($_GET[act] == 'tampilabsen_pertemuan') {
@@ -1396,6 +1671,60 @@ function alertBelumSimpanAbsen() {
                             </thead>
                             <tbody>";
 
+  $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
   $no = 1;
   $tugas = mysql_query("SELECT * FROM rb_elearning WHERE 
                         kodejdwl='$_GET[idjr]' AND 
@@ -1570,7 +1899,58 @@ function alertBelumSimpanAbsen() {
   // </div>
   echo "
     </form>
-  </div>";
+  </div>
+  <script>
+  (function(){
+    document.addEventListener('input', function(e) {
+      var el = e.target;
+      if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+      var nm = el.name || '';
+      if (nm.indexOf('nilai_sikap[') === 0 || nm.indexOf('nilai_pengetahuan[') === 0 || nm.indexOf('nilai_keterampilan[') === 0 || nm.indexOf('keterampilan_aspek[') === 0) {
+        if (el.value === '') return;
+        var v = parseFloat(el.value);
+        if (!isNaN(v)) {
+          if (v > 100) el.value = 100;
+          if (v < 0) el.value = 0;
+        }
+      }
+    });
+    function showSavingSwal() {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: 'Menyimpan Data...',
+          text: 'Mohon tunggu sebentar, absensi & nilai sedang disimpan.',
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          showConfirmButton: false,
+          didOpen: function() {
+            Swal.showLoading();
+          }
+        });
+      }
+    }
+    var savingLock = false;
+    document.addEventListener('click', function(e) {
+      var t = e.target && e.target.closest ? e.target.closest('button[name=\"simpann\"], input[name=\"simpann\"]') : null;
+      if (!t || savingLock) return;
+      var form = t.form;
+      if (!form || typeof Swal === 'undefined') return;
+      e.preventDefault();
+      savingLock = true;
+      showSavingSwal();
+      if (!form.querySelector('input[type=\"hidden\"][name=\"simpann\"]')) {
+        var h = document.createElement('input');
+        h.type = 'hidden';
+        h.name = 'simpann';
+        h.value = '1';
+        form.appendChild(h);
+      }
+      setTimeout(function() {
+        HTMLFormElement.prototype.submit.call(form);
+      }, 100);
+    });
+  })();
+  </script>";
 
   if (isset($_POST['simpann'])) {
     $jml_data = count($_POST['nisn']);
@@ -1614,6 +1994,30 @@ function alertBelumSimpanAbsen() {
       $nilai_sikap_val = isset($nilai_sikapInput[$i]) ? trim((string)$nilai_sikapInput[$i]) : '';
       $nilai_pengetahuan_val = isset($nilai_pengetahuanInput[$i]) ? trim((string)$nilai_pengetahuanInput[$i]) : '';
       $nilai_keterampilan_val = isset($nilai_keterampilanInput[$i]) ? trim((string)$nilai_keterampilanInput[$i]) : '';
+      if ($has_aspek_ket && isset($_POST['keterampilan_aspek'][$i]) && is_array($_POST['keterampilan_aspek'][$i]) && $id_journal_nka > 0) {
+        $ak_sum = 0;
+        $ak_cnt = 0;
+        $nisn_ak_esc = mysql_real_escape_string(trim(str_replace(array("\r", "\n"), '', (string)$nisn[$i])));
+        $tgl_ak_esc = mysql_real_escape_string($_GET['tgl']);
+        $jdwl_ak_int = (int)$_GET['idjr'];
+        foreach ($aspek_keterampilan_list as $ak_idx => $ak_lbl) {
+          $raw_ak = isset($_POST['keterampilan_aspek'][$i][$ak_idx]) ? trim((string)$_POST['keterampilan_aspek'][$i][$ak_idx]) : '';
+          $ak_lbl_esc = mysql_real_escape_string($ak_lbl);
+          if ($raw_ak !== '' && is_numeric($raw_ak)) {
+            $ak_num = (float)$raw_ak;
+            if ($ak_num < 0) $ak_num = 0;
+            if ($ak_num > 100) $ak_num = 100;
+            $ak_sum += $ak_num;
+            $ak_cnt++;
+            mysql_query("INSERT INTO rb_nilai_keterampilan_aspek (id_journal, kodejdwl, tanggal, nisn, aspek_index, nama_aspek, nilai, updated_at)
+                         VALUES ('$id_journal_nka', '$jdwl_ak_int', '$tgl_ak_esc', '$nisn_ak_esc', '$ak_idx', '$ak_lbl_esc', '$ak_num', NOW())
+                         ON DUPLICATE KEY UPDATE nama_aspek='$ak_lbl_esc', nilai='$ak_num', updated_at=NOW()");
+          }
+        }
+        if ($ak_cnt > 0) {
+          $nilai_keterampilan_val = (string)round($ak_sum / $ak_cnt);
+        }
+      }
 
       if ($quiz_no_instrumen) {
     echo "<div class='col-md-12' style='margin-top:8px;'>
@@ -1939,7 +2343,24 @@ function alertBelumSimpanAbsen() {
     // Redirect setelah semua proses selesai
     // $kelas = $_POST['kelas'];
     // $kd = $_POST['kelas'];
-    echo "<script>document.location='index.php?view=rekapsrl&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "&tahun=" . $tahun_akademik . "&id_journal=" . $_GET['id_journal'] . "&absen=" . 'true' . "';</script>";
+    $redir_srl_url = "index.php?view=rekapsrl&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "&tahun=" . $tahun_akademik . "&id_journal=" . $_GET['id_journal'] . "&absen=true";
+    echo "<script>
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil!',
+          text: 'Data absensi & nilai berhasil disimpan.',
+          confirmButtonColor: '#00a65a',
+          confirmButtonText: 'OK',
+          timer: 1800,
+          timerProgressBar: true
+        }).then(function() {
+          document.location = " . json_encode($redir_srl_url) . ";
+        });
+      } else {
+        document.location = " . json_encode($redir_srl_url) . ";
+      }
+    </script>";
     // echo "<script>document.location='index.php?view=absensiswa&act=tampilabsen&id=" . $_POST['kelas'] . "&kd=" . $_POST['pelajaran'] . "&idjr=" . $_POST['jdwl'] . "&tgl=" . $_GET['tgl'] . "&jam=" . $_GET['jam'] . "';</script>";
   }
 } elseif ($_GET[act] == 'detailabsenguru') { ?>
@@ -2008,7 +2429,61 @@ function alertBelumSimpanAbsen() {
                   JOIN rb_kelas e ON a.kode_kelas=e.kode_kelas 
                   where a.nip='$_SESSION[id]' AND a.id_tahun_akademik LIKE '" . date('Y') . "%' ORDER BY a.hari DESC");
               }
-              $no = 1;
+              $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
+  $no = 1;
               while ($r = mysql_fetch_array($tampil)) {
                 echo "<tr><td>$no</td>
                   <td>$r[namamatapelajaran]</td>
@@ -2056,6 +2531,60 @@ function alertBelumSimpanAbsen() {
                                             JOIN rb_mata_pelajaran b ON a.kodepelajaran=b.kodepelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
                                                 JOIN rb_kelas d ON a.kodekelas=d.kodekelas where a.kodekelas='$iden[kodekelas]' AND a.semester='1' ORDER BY a.hari DESC");
+  $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
   $no = 1;
   while ($r = mysql_fetch_array($tampil)) {
     echo "<tr><td>$no</td>
@@ -2090,6 +2619,60 @@ function alertBelumSimpanAbsen() {
                                             JOIN rb_mata_pelajaran b ON a.kodepelajaran=b.kodepelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
                                                 JOIN rb_kelas d ON a.kodekelas=d.kodekelas where a.kodekelas='$iden[kodekelas]' AND a.semester='2' ORDER BY a.hari DESC");
+  $sikap_sudah_per_cp = array();
+  $kd_jdwl_cp = isset($_GET['idjr']) ? (int)$_GET['idjr'] : 0;
+  $id_kd_cur_cp = (!empty($j['id_kerangka_detail'])) ? (int)$j['id_kerangka_detail'] : 0;
+  if ($kd_jdwl_cp > 0 && $id_kd_cur_cp > 0) {
+    $tgl_cur_cp_esc = isset($_GET['tgl']) ? mysql_real_escape_string($_GET['tgl']) : '';
+    $q_sk_cp = mysql_query("SELECT TRIM(a.nisn) AS nisn_k, a.nilai_sikap
+                            FROM rb_absensi_siswa a
+                            JOIN rb_journal_list jl ON a.kodejdwl = jl.kodejdwl AND a.tanggal = jl.tanggal
+                            WHERE jl.kodejdwl = '$kd_jdwl_cp'
+                              AND jl.id_kerangka_detail = '$id_kd_cur_cp'
+                              AND a.tanggal != '$tgl_cur_cp_esc'
+                              AND a.nilai_sikap IS NOT NULL
+                              AND a.nilai_sikap != ''
+                              AND a.nilai_sikap != 0
+                            ORDER BY a.tanggal DESC, a.id_absensi_siswa DESC");
+    if ($q_sk_cp) {
+      while ($rsk = mysql_fetch_assoc($q_sk_cp)) {
+        $nk = trim(str_replace(array("\r", "\n"), '', (string)$rsk['nisn_k']));
+        if ($nk !== '' && !isset($sikap_sudah_per_cp[$nk])) {
+          $sikap_sudah_per_cp[$nk] = $rsk['nilai_sikap'];
+        }
+      }
+    }
+  }
+
+  $aspek_keterampilan_list = array();
+  if ($quiz_lock_pengetahuan && !empty($j['aspek_keterampilan'])) {
+    $ak_dec = json_decode($j['aspek_keterampilan'], true);
+    if (is_array($ak_dec)) {
+      foreach ($ak_dec as $ak_v) {
+        $ak_t = trim((string)$ak_v);
+        if ($ak_t !== '') $aspek_keterampilan_list[] = $ak_t;
+      }
+    }
+  }
+  $has_aspek_ket = (count($aspek_keterampilan_list) > 0);
+  $nka_saved_map = array();
+  $id_journal_nka = isset($j['id_journal']) ? (int)$j['id_journal'] : 0;
+  if ($has_aspek_ket && $id_journal_nka > 0) {
+    $q_nka = mysql_query("SELECT TRIM(nisn) AS nisn_k, aspek_index, nilai FROM rb_nilai_keterampilan_aspek WHERE id_journal='$id_journal_nka'");
+    if ($q_nka) {
+      while ($rnka = mysql_fetch_assoc($q_nka)) {
+        $nk_n = trim(str_replace(array("\r", "\n"), '', (string)$rnka['nisn_k']));
+        $nka_saved_map[$nk_n][(int)$rnka['aspek_index']] = $rnka['nilai'];
+      }
+    }
+  }
+  $aspek_ket_th = '';
+  if ($has_aspek_ket) {
+    foreach ($aspek_keterampilan_list as $ak_lbl) {
+      $aspek_ket_th .= "<th style='min-width:95px; text-align:center;'>" . htmlspecialchars($ak_lbl) . "</th>";
+    }
+  }
+
   $no = 1;
   while ($r = mysql_fetch_array($tampil)) {
 
