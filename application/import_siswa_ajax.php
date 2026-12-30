@@ -986,6 +986,17 @@ if ($action === 'execute') {
         }
     }
 
+    // Ambil daftar tahun_angkatan yang sudah ada di rb_angkatan
+    $existingAngkatanMap = array();
+    $qAngk = mysql_query("SELECT tahun_angkatan FROM rb_angkatan");
+    if ($qAngk) {
+        while ($ra = mysql_fetch_assoc($qAngk)) {
+            $ta = trim((string)$ra['tahun_angkatan']);
+            if ($ta !== '') $existingAngkatanMap[$ta] = true;
+        }
+    }
+    $addedAngkatan = array();
+
     $batchNisn = array();
     $batchNipd = array();
     $inserted = 0;
@@ -1082,6 +1093,14 @@ if ($action === 'execute') {
             $inserted++;
             $batchNisn[$nisn] = true;
             if ($nipd !== '') $batchNipd[$nipd] = true;
+            // Otomatis tambahkan angkatan baru ke rb_angkatan jika belum terdaftar
+            if ($angkatan !== '' && !isset($existingAngkatanMap[$angkatan])) {
+                $angkEsc = mysql_real_escape_string($angkatan);
+                if (mysql_query("INSERT INTO rb_angkatan (tahun_angkatan) VALUES ('" . $angkEsc . "')")) {
+                    $existingAngkatanMap[$angkatan] = true;
+                    $addedAngkatan[] = $angkatan;
+                }
+            }
         } else {
             $skipped++;
             $errors[] = "Baris {$item['excel_row']} ({$nama}): Gagal simpan DB - " . mysql_error();
@@ -1093,10 +1112,11 @@ if ($action === 'execute') {
     unset($_SESSION['isb_import_mode']);
 
     isb_json_out(array(
-        'ok'       => true,
-        'inserted' => $inserted,
-        'skipped'  => $skipped,
-        'errors'   => $errors
+        'ok'             => true,
+        'inserted'       => $inserted,
+        'skipped'        => $skipped,
+        'added_angkatan' => $addedAngkatan,
+        'errors'         => $errors
     ));
 }
 

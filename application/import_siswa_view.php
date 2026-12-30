@@ -996,6 +996,9 @@ cek_session_admin();
         if (res.skipped > 0) {
           html += ' Dilewati/ditolak: <strong>' + res.skipped + '</strong> siswa.';
         }
+        if (res.added_angkatan && res.added_angkatan.length) {
+          html += '<br><span class="text-success"><i class="fa fa-calendar-plus-o"></i> Tahun angkatan baru otomatis ditambahkan ke <code>rb_angkatan</code>: <strong>' + escHtml(res.added_angkatan.join(', ')) + '</strong></span>';
+        }
         if (res.errors && res.errors.length) {
           html += '<ul style="margin:6px 0 0 18px; font-size:12px;">';
           for (var i = 0; i < Math.min(res.errors.length, 20); i++) {
@@ -1011,6 +1014,9 @@ cek_session_admin();
 
         if (typeof Swal !== 'undefined') {
           var swalBody = 'Berhasil menambahkan <b>' + res.inserted + ' siswa</b> baru ke LMS.';
+          if (res.added_angkatan && res.added_angkatan.length) {
+            swalBody += '<br>Tahun angkatan baru otomatis ditambahkan ke <code>rb_angkatan</code>: <b>' + escHtml(res.added_angkatan.join(', ')) + '</b>.';
+          }
           if (res.skipped > 0) {
             swalBody += '<br>Dilewati / ditolak: <b>' + res.skipped + ' siswa</b> (lihat detail pada ringkasan di bawah).';
           }
