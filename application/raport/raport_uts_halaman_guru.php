@@ -3,7 +3,7 @@
     <div class="box-header">
       <h3 class="box-title">
         <?php
-        if (isset($_GET[tahun])) {
+        if (isset($_GET['tahun'])) {
           echo "Input Nilai Raport STS";
         } else {
           echo "Input Nilai Raport STS Anda " . date('Y');
@@ -18,7 +18,7 @@
           echo "<option value=''>- Pilih Tahun Akademik -</option>";
           $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
           while ($k = mysql_fetch_array($tahun)) {
-            if ($_GET[tahun] == $k[id_tahun_akademik]) {
+            if ($_GET['tahun'] == $k[id_tahun_akademik]) {
               echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
             } else {
               echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -46,7 +46,7 @@
               <th>Ruangan</th>
               <th>Semester</th>
               <?php
-              if (isset($_GET[tahun])) {
+              if (isset($_GET['tahun'])) {
                 echo "<th>Action</th>";
               }
               ?>
@@ -54,7 +54,7 @@
           </thead>
           <tbody>
             <?php
-            if (isset($_GET[tahun])) {
+            if (isset($_GET['tahun'])) {
               $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                         JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                         JOIN rb_guru c ON a.nip=c.nip 
@@ -80,7 +80,7 @@
                           <td>$r[jam_selesai]</td>
                           <td>$r[nama_ruangan]</td>
                           <td>$r[id_tahun_akademik]</td>";
-              if (isset($_GET[tahun])) {
+              if (isset($_GET['tahun'])) {
                 echo "<td style='width:70px !important'><center>
                                     <a class='btn btn-success btn-xs' title='Lihat Siswa' href='index.php?view=raportuts&act=listsiswa&jdwl=$r[kodejdwl]&kd=$r[kode_pelajaran]&id=$r[kode_kelas]&tahun=$_GET[tahun]'>
                                       <span class='glyphicon glyphicon-th-list'></span> Input Nilai

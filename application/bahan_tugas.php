@@ -1,11 +1,11 @@
 <?php
-if ($_GET[act] == '') {
+if ($_GET['act'] == '') {
   cek_session_admin();
   ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
-        <h3 class="box-title"><?php if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+        <h3 class="box-title"><?php if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
           echo "Jadwal Pelajaran";
         } else {
           echo "Jadwal Pelajaran Pada Tahun " . date('Y');
@@ -17,7 +17,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET[tahun] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -30,7 +30,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET[kelas] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k[kode_kelas]) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -61,7 +61,7 @@ if ($_GET[act] == '') {
             </thead>
             <tbody>
               <?php
-              if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+              if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
                 $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                               JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                                 JOIN rb_guru c ON a.nip=c.nip 
@@ -95,14 +95,14 @@ if ($_GET[act] == '') {
         </div><!-- /.table-responsive -->
       </div><!-- /.box-body -->
       <?php
-      if ($_GET[kelas] == '' and $_GET[tahun] == '') {
+      if ($_GET['kelas'] == '' and $_GET['tahun'] == '') {
         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
       }
       ?>
     </div>
   </div>
   <?php
-} elseif ($_GET[act] == 'listbahantugas') {
+} elseif ($_GET['act'] == 'listbahantugas') {
   cek_session_guru();
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
   $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));
@@ -259,7 +259,7 @@ if ($_GET[act] == '') {
               </form>
             </div>";
 
-} elseif ($_GET[act] == 'bahantugassiswa') {
+} elseif ($_GET['act'] == 'bahantugassiswa') {
   cek_session_siswa();
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
   $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));
@@ -346,7 +346,7 @@ if ($_GET[act] == '') {
 </div>
 </form>
 </div>";
-} elseif ($_GET[act] == 'lihat') {
+} elseif ($_GET['act'] == 'lihat') {
   cek_session_siswa();
 
   echo "<div class='col-md-12'>
@@ -374,7 +374,7 @@ if ($_GET[act] == '') {
   echo "<a class='btn btn-info btn-xs' title='Download Bahan dan Tugas' href='download.php?file=$_GET[file]'><span class='glyphicon glyphicon-download'></span> Download</a>
               <a class='btn btn-success btn-xs' title='Kirim Bahan dan Tugas' href='index.php?view=bahantugas&act=kirim&jdwl=$_GET[jdwl]&id=$_GET[id]&kd=$_GET[kd]&ide=$_GET[ide]'><span class='glyphicon glyphicon-upload'></span> Kirim Tugas</a>
               </div>";
-} elseif ($_GET[act] == 'tambah') {
+} elseif ($_GET['act'] == 'tambah') {
   cek_session_guru();
   if (isset($_POST['tambah'])) {
     // Tampilkan semua data POST untuk debug
@@ -508,9 +508,9 @@ if ($_GET[act] == '') {
                   </div>
                   </div>";
 
-} elseif ($_GET[act] == 'edit') {
+} elseif ($_GET['act'] == 'edit') {
   cek_session_guru();
-  if (isset($_POST[update])) {
+  if (isset($_POST['update'])) {
     // var_dump($_POST);
     // exit;
     $dir_gambar = 'files/';
@@ -533,7 +533,7 @@ if ($_GET[act] == '') {
                                                tanggal_selesai       = '$_POST[e]',
                                                status                = '$_POST[g]',
                                                keterangan            = '$_POST[f]' where id_elearning='$_GET[edit]'");
-        echo "<script>document.location='index.php?view=bahantugas&act=listbahantugas&jdwl=" . $_GET[jdwl] . "&id=" . $_GET[id] . "&kd=" . $_GET[kd] . "';</script>";
+        echo "<script>document.location='index.php?view=bahantugas&act=listbahantugas&jdwl=" . $_GET['jdwl'] . "&id=" . $_GET['id'] . "&kd=" . $_GET['kd'] . "';</script>";
       } else {
         show_sweetalert_error('Gagal!', 'Gagal Update Data Bahan dan Tugas.');
       }
@@ -545,7 +545,7 @@ if ($_GET[act] == '') {
                                                tanggal_selesai       = '$_POST[e]',
                                                status                = '$_POST[g]',
                                                keterangan            = '$_POST[f]' where id_elearning='$_GET[edit]'");
-      echo "<script>document.location='index.php?view=bahantugas&act=listbahantugas&jdwl=" . $_GET[jdwl] . "&id=" . $_GET[id] . "&kd=" . $_GET[kd] . "';</script>";
+      echo "<script>document.location='index.php?view=bahantugas&act=listbahantugas&jdwl=" . $_GET['jdwl'] . "&id=" . $_GET['id'] . "&kd=" . $_GET['kd'] . "';</script>";
     }
   }
 
@@ -607,13 +607,13 @@ if ($_GET[act] == '') {
                   </div>
               </form>
             </div>";
-} elseif ($_GET[act] == 'listbahantugasguru') {
+} elseif ($_GET['act'] == 'listbahantugasguru') {
   cek_session_guru();
   ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
-        <h3 class="box-title"><?php if (isset($_GET[tahun])) {
+        <h3 class="box-title"><?php if (isset($_GET['tahun'])) {
           echo "Bahan dan Tugas";
         } else {
           echo "Bahan dan Tugas Pada " . date('Y');
@@ -626,7 +626,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET[tahun] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -657,7 +657,7 @@ if ($_GET[act] == '') {
           </thead>
           <tbody>
             <?php
-            if (isset($_GET[tahun])) {
+            if (isset($_GET['tahun'])) {
               $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                             JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
@@ -700,7 +700,7 @@ if ($_GET[act] == '') {
   </div>
 
   <?php
-} elseif ($_GET[act] == 'listbahantugassiswa') {
+} elseif ($_GET['act'] == 'listbahantugassiswa') {
   cek_session_siswa();
   ?>
   <div class="col-xs-12">
@@ -807,7 +807,7 @@ if ($_GET[act] == '') {
   </div>
 
   <?php
-} elseif ($_GET[act] == 'kirim') {
+} elseif ($_GET['act'] == 'kirim') {
   cek_session_siswa();
   $cek = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_elearning_jawab where id_elearning='$_GET[ide]' AND nisn='$iden[nisn]'"));
   // var_dump($iden['nisn']);
@@ -878,7 +878,7 @@ if ($_GET[act] == '') {
               </form>
             </div>";
   }
-} elseif ($_GET[act] == 'kirimjawaban') {
+} elseif ($_GET['act'] == 'kirimjawaban') {
   cek_session_guru();
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
   $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));

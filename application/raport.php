@@ -1,5 +1,5 @@
 <?php
-if ($_GET[act] == '') {
+if ($_GET['act'] == '') {
   // cek_session_admin();
 ?>
   <div class="col-xs-12">
@@ -190,24 +190,24 @@ href='index.php?view=raport&act=listsiswaadmin&jdwl=$r[kodejdwl]&kd=$r[kode_pela
 
 
 <?php
-} elseif ($_GET[act] == 'listsiswa') {
+} elseif ($_GET['act'] == 'listsiswa') {
   cek_walikelas();
   // cek_session_guru();
   include "raport/raport_nilai_pengetahuan.php";
-} elseif ($_GET[act] == 'listsiswaadmin') {
+} elseif ($_GET['act'] == 'listsiswaadmin') {
   cek_session_adminkhusus();
   // cek_session_guru();
   include "raport/raport_nilai_pengetahuan_admin.php";
-} elseif ($_GET[act] == 'siswa') {
+} elseif ($_GET['act'] == 'siswa') {
   cek_session_guru();
   include "raport/raport_nilai_pengetahuan_mapel.php";
-} elseif ($_GET[act] == 'listsiswaketerampilan') {
+} elseif ($_GET['act'] == 'listsiswaketerampilan') {
   cek_session_guru();
   include "raport/raport_nilai_keterampilan.php";
-} elseif ($_GET[act] == 'detailguru') {
+} elseif ($_GET['act'] == 'detailguru') {
   cek_session_guru();
   include "raport/raport_halaman_guru.php";
-} elseif ($_GET[act] == 'detailsiswa') {
+} elseif ($_GET['act'] == 'detailsiswa') {
   cek_session_siswa();
   include "raport/raport_halaman_siswa.php";
 } elseif ($_GET['act'] == 'listsiswasikap') {

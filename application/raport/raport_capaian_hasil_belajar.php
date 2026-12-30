@@ -1,6 +1,6 @@
 <?php 
-if ($_GET[act]==''){ 
-    if (isset($_POST[simpan])){
+if ($_GET['act']==''){ 
+    if (isset($_POST['simpan'])){
         $juml = mysql_num_rows(mysql_query("SELECT * FROM rb_siswa where kode_kelas='$_GET[kelas]'"));
         for ($ia=1; $ia<=$juml; $ia++){
           $a   = $_POST['a'.$ia];
@@ -17,7 +17,7 @@ if ($_GET[act]==''){
             }
           } 
         }
-        echo "<script>document.location='index.php?view=capaianhasilbelajar&tahun=".$_POST[tahun]."&kelas=".$_POST[kelas]."';</script>";
+        echo "<script>document.location='index.php?view=capaianhasilbelajar&tahun=".$_POST['tahun']."&kelas=".$_POST['kelas']."';</script>";
     }
 ?> 
             <div class="col-xs-12">  
@@ -31,7 +31,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -44,7 +44,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Filter Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET[kelas]==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k[kode_kelas]){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -57,8 +57,8 @@ if ($_GET[act]==''){
                 </div><!-- /.box-header -->
                 <div class="box-body">
                 <form action='' method='POST'>
-                <input type="hidden" name='tahun' value='<?php echo $_GET[tahun]; ?>'>
-                <input type="hidden" name='kelas' value='<?php echo $_GET[kelas]; ?>'>
+                <input type="hidden" name='tahun' value='<?php echo $_GET['tahun']; ?>'>
+                <input type="hidden" name='kelas' value='<?php echo $_GET['kelas']; ?>'>
                 <div class="table-responsive"> <!-- Tambahkan div ini untuk responsif -->
                   <?php 
                     echo "<table id='example' class='table table-bordered table-striped'>
@@ -78,7 +78,7 @@ if ($_GET[act]==''){
                       </thead>
                       <tbody>";
 
-                  if ($_GET[kelas] != '' AND $_GET[tahun] != ''){
+                  if ($_GET['kelas'] != '' AND $_GET['tahun'] != ''){
                     $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan 
@@ -103,7 +103,7 @@ if ($_GET[act]==''){
                   </table>
                 </div><!-- /.box-body -->
                 <?php 
-                    if ($_GET[kelas] == '' AND $_GET[tahun] == ''){
+                    if ($_GET['kelas'] == '' AND $_GET['tahun'] == ''){
                         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
                     }
                 ?>

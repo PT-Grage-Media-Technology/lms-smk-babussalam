@@ -47,7 +47,7 @@
       </div>
       <div class="box-body">
         <div style="max-width: 100%; overflow-x: auto;">
-          <?php $kodejdwl = $_GET[idjr]; ?> 
+          <?php $kodejdwl = $_GET['idjr']; ?> 
 
           <table style="width: 100%; border-collapse: collapse;" id="myTable">
             <thead>

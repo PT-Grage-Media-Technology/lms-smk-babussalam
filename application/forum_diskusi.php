@@ -1,12 +1,12 @@
 <?php
-if ($_GET[act] == '') {
+if ($_GET['act'] == '') {
   cek_session_admin();
   ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">
-          <?php if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+          <?php if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
             echo "Jadwal Pelajaran";
           } else {
             echo "Jadwal Pelajaran Pada Tahun " . date('Y');
@@ -19,7 +19,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET[tahun] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -32,7 +32,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET[kelas] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k[kode_kelas]) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -63,7 +63,7 @@ if ($_GET[act] == '') {
             </thead>
             <tbody>
               <?php
-              if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+              if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
                 $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                               JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                                 JOIN rb_guru c ON a.nip=c.nip 
@@ -98,7 +98,7 @@ if ($_GET[act] == '') {
         </div>
       </div><!-- /.box-body -->
       <?php
-      if ($_GET[kelas] == '' and $_GET[tahun] == '') {
+      if ($_GET['kelas'] == '' and $_GET['tahun'] == '') {
         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
       }
       ?>
@@ -107,7 +107,7 @@ if ($_GET[act] == '') {
 
 
 <?php
-} elseif ($_GET[act] == 'list') {
+} elseif ($_GET['act'] == 'list') {
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas WHERE kode_kelas='$_GET[id]'"));
   $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran WHERE kode_pelajaran='$_GET[kd]'"));
   echo "<div class='col-md-12'>
@@ -169,7 +169,7 @@ if ($_GET[act] == '') {
   if (isset($_GET['hapus'])) {
     mysql_query("DELETE FROM rb_quiz_ujian WHERE id_quiz_ujian='$_GET[hapus]'");
     $id_jawaban = $_GET['id_jawaban'];
-    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET[jdwl] . "&idtopic=" . $_GET[idtopic]."&id_jawaban=".$id_jawaban."';</script>";
+    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET['jdwl'] . "&idtopic=" . $_GET['idtopic']."&id_jawaban=".$id_jawaban."';</script>";
   }
 
   echo "</tbody>
@@ -179,12 +179,12 @@ if ($_GET[act] == '') {
               </form>
             </div>";
 }
- elseif ($_GET[act] == 'tambah') {
+ elseif ($_GET['act'] == 'tambah') {
   cek_session_guru();
-  if (isset($_POST[tambah])) {
+  if (isset($_POST['tambah'])) {
     $waktu = date("Y-m-d H:i:s");
     mysql_query("INSERT INTO rb_forum_topic VALUES ('','$_GET[jdwl]','$_POST[a]','$_POST[b]','$waktu')");
-    echo "<script>document.location='index.php?view=forum&act=list&jdwl=" . $_GET[jdwl] . "&id=" . $_GET[id] . "&kd=" . $_GET[kd] . "';</script>";
+    echo "<script>document.location='index.php?view=forum&act=list&jdwl=" . $_GET['jdwl'] . "&id=" . $_GET['id'] . "&kd=" . $_GET['kd'] . "';</script>";
   }
 
   echo "<div class='col-md-12'>
@@ -212,22 +212,22 @@ if ($_GET[act] == '') {
               </form>
             </div>";
 
-} elseif ($_GET[act] == 'detailtopic') {
+} elseif ($_GET['act'] == 'detailtopic') {
   // cek_session_siswa();
   $topic = mysql_fetch_array(mysql_query("SELECT * FROM rb_forum_topic a 
               JOIN rb_jadwal_pelajaran b ON a.kodejdwl=b.kodejdwl
                 JOIN rb_guru c ON b.nip=c.nip where a.id_forum_topic='$_GET[idtopic]'"));
 
-  if (isset($_GET[deletetopic])) {
+  if (isset($_GET['deletetopic'])) {
     mysql_query("DELETE FROM rb_forum_topic where id_forum_topic='$_GET[idtopic]'");
     $id_jawaban = $_GET['id_jawaban'];
-    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET[jdwl] . "&idtopic=" . $_GET[idtopic]."&id_jawaban=".$id_jawaban."';</script>";
+    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET['jdwl'] . "&idtopic=" . $_GET['idtopic']."&id_jawaban=".$id_jawaban."';</script>";
   }
 
-  if (isset($_GET[deletekomentar])) {
+  if (isset($_GET['deletekomentar'])) {
     mysql_query("DELETE FROM rb_forum_komentar where id_forum_komentar='$_GET[deletekomentar]' AND id_forum_topic='$_GET[idtopic]'");
     $id_jawaban = $_GET['id_jawaban'];
-    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET[jdwl] . "&idtopic=" . $_GET[idtopic]."&id_jawaban=".$id_jawaban."';</script>";
+    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET['jdwl'] . "&idtopic=" . $_GET['idtopic']."&id_jawaban=".$id_jawaban."';</script>";
   }
   
   // buat hapus forum diskusi 
@@ -367,13 +367,13 @@ echo "      </tbody>
       </div>";
 
 
-  if (isset($_POST[komentar])) {
+  if (isset($_POST['komentar'])) {
     $waktu = date("Y-m-d H:i:s");
     mysql_query("INSERT INTO rb_forum_komentar VALUES(NULL,'$_GET[idtopic]','$_SESSION[id]','$_POST[a]','$waktu')");
     $id_jawaban = $_GET['id_jawaban'];
-    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET[jdwl] . "&idtopic=" . $_GET[idtopic]."&id_jawaban=".$id_jawaban."';</script>";
+    echo "<script>document.location='index.php?view=forum&act=detailtopic&jdwl=" . $_GET['jdwl'] . "&idtopic=" . $_GET['idtopic']."&id_jawaban=".$id_jawaban."';</script>";
   }
-} elseif ($_GET[act] == 'detailguru') {
+} elseif ($_GET['act'] == 'detailguru') {
   cek_session_guru();
   ?>
   <div class="col-xs-12">
@@ -477,7 +477,7 @@ echo "      </tbody>
 
 
   <?php
-} elseif ($_GET[act] == 'detailsiswa') {
+} elseif ($_GET['act'] == 'detailsiswa') {
   cek_session_siswa();
   ?>
   <div class="col-xs-12">

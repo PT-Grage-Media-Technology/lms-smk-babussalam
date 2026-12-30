@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-12">
     <div class="box">
 
@@ -23,7 +23,7 @@
         ?>
 
         <h3 class="box-title">
-          <?php if (isset($_GET[tahun])) {
+          <?php if (isset($_GET['tahun'])) {
             echo "Jadwal Pelajaran";
           } else {
             echo "Jadwal Pelajaran hari ini " . date('Y');
@@ -166,7 +166,7 @@
 
 
 <?php
-} elseif ($_GET[act] == 'detailtujuan') {
+} elseif ($_GET['act'] == 'detailtujuan') {
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_jadwal_pelajaran a JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran JOIN rb_kelas c ON a.kode_kelas=c.kode_kelas where a.kodejdwl='$_GET[kodejdwl]'"));
   echo "<div class='col-12'>  
             <div class='box'>

@@ -1,8 +1,8 @@
 
 <?php 
-if ($_GET[act]==''){ 
-    if (isset($_POST[simpan])){
-            if ($_POST[status]=='Update'){
+if ($_GET['act']==''){ 
+    if (isset($_POST['simpan'])){
+            if ($_POST['status']=='Update'){
               mysql_query("UPDATE rb_nilai_prestasi SET jenis_kegiatan='$_POST[a]', keterangan='$_POST[b]' where id_nilai_prestasi='$_POST[id]'");
             }else{
               mysql_query("INSERT INTO rb_nilai_prestasi VALUES(NULL,'$_GET[tahun]','$_POST[nisn]','$_GET[kelas]','$_POST[a]','$_POST[b]','$_SESSION[id]','".date('Y-m-d H:i:s')."')");
@@ -10,7 +10,7 @@ if ($_GET[act]==''){
         echo "<script>document.location='index.php?view=prestasi&tahun=$_GET[tahun]&kelas=$_GET[kelas]#$_POST[nisn]';</script>";
     }
 
-    if (isset($_GET[delete])){
+    if (isset($_GET['delete'])){
         mysql_query("DELETE FROM rb_nilai_prestasi where id_nilai_prestasi='$_GET[delete]'");
         echo "<script>document.location='index.php?view=prestasi&tahun=$_GET[tahun]&kelas=$_GET[kelas]#$_POST[nisn]';</script>";
     }
@@ -170,7 +170,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -183,7 +183,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Filter Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET[kelas]==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k[kode_kelas]){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -208,7 +208,7 @@ if ($_GET[act]==''){
                     </thead>
                     <tbody>";
 
-                  if ($_GET[kelas] != '' AND $_GET[tahun] != ''){
+                  if ($_GET['kelas'] != '' AND $_GET['tahun'] != ''){
                     $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan
@@ -218,14 +218,14 @@ if ($_GET[act]==''){
                   }
                     $no = 1;
                     while($r=mysql_fetch_array($tampil)){
-                      if (isset($_GET[edit])){
+                      if (isset($_GET['edit'])){
                           $e = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_prestasi where id_nilai_prestasi='$_GET[edit]'"));
                           $name = 'Update';
                       }else{
                           $name = 'Simpan';
                       }
 
-                  if ($_GET[nisn]==$r[nisn]){   
+                  if ($_GET['nisn']==$r[nisn]){   
                     echo "<form action='index.php?view=prestasi&tahun=$_GET[tahun]&kelas=$_GET[kelas]' method='POST'>
                             <tr class='pr-student-row'><td class='pr-no'>$no</td>
                               <td class='pr-nisn'>$r[nisn]</td>
@@ -260,8 +260,8 @@ if ($_GET[act]==''){
                                         <td class='pr-empty'></td>
                                         <td data-label='Kegiatan'>$n[jenis_kegiatan]</td>
                                         <td data-label='Keterangan'>$n[keterangan]</td>
-                                        <td class='pr-item-action' width='90px' align=center><a href='index.php?view=prestasi&tahun=".$_GET[tahun]."&kelas=".$_GET[kelas]."&edit=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."#$r[nisn]' class='btn btn-xs btn-success'><span class='glyphicon glyphicon-edit'></span></a>
-                                                        <a href='index.php?view=prestasi&tahun=".$_GET[tahun]."&kelas=".$_GET[kelas]."&delete=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."' class='btn btn-xs btn-danger' onclick=\"return confirm('Apa anda yakin untuk hapus Data ini?')\"><span class='glyphicon glyphicon-remove'></span></a></td>
+                                        <td class='pr-item-action' width='90px' align=center><a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&edit=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."#$r[nisn]' class='btn btn-xs btn-success'><span class='glyphicon glyphicon-edit'></span></a>
+                                                        <a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&delete=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."' class='btn btn-xs btn-danger' onclick=\"return confirm('Apa anda yakin untuk hapus Data ini?')\"><span class='glyphicon glyphicon-remove'></span></a></td>
                                       </tr>";
                             }
                       $no++;
@@ -271,7 +271,7 @@ if ($_GET[act]==''){
                   </table>
                 </div><!-- /.box-body -->
                 <?php 
-                    if ($_GET[kelas] == '' AND $_GET[tahun] == ''){
+                    if ($_GET['kelas'] == '' AND $_GET['tahun'] == ''){
                         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
                     }
                 ?>

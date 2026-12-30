@@ -405,7 +405,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
   $s = mysql_fetch_array(mysql_query("SELECT a.*, b.*, c.nama_guru as walikelas, c.nip FROM rb_siswa a 
                                       JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                         LEFT JOIN rb_guru c ON b.nip=c.nip where a.nisn='$_GET[id]'"));
-  if (substr($_GET[tahun], 4, 5) == '1') {
+  if (substr($_GET['tahun'], 4, 5) == '1') {
     $semester = 'Ganjil';
   } else {
     $semester = 'Genap';
@@ -590,7 +590,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
                                         LEFT JOIN rb_guru c ON b.nip=c.nip where a.nisn='$_GET[id]'"));
   $kepsek = mysql_fetch_array(mysql_query("SELECT * FROM rb_users where level!='superuser' AND jabatan='Kepala Sekolah' ORDER BY id_user DESC"));
   $identitas = mysql_fetch_array(mysql_query("SELECT * FROM rb_identitas_sekolah"));
-  if (substr($_GET[tahun], 4, 5) == '1') {
+  if (substr($_GET['tahun'], 4, 5) == '1') {
     $semester = 'Ganjil';
   } else {
     $semester = 'Genap';

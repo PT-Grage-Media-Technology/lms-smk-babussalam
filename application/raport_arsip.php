@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') {
+<?php if ($_GET['act'] == '') {
   $k = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
   $t = mysql_fetch_array(mysql_query("SELECT * FROM rb_tahun_akademik where id_tahun_akademik='$_GET[tahun]'"));
   // if($k['nip'] != $_SESSION['id'] && $_SESSION['level'] == 'guru' && $_SESSION['is_penjamin_mutu'] != true){
@@ -113,7 +113,7 @@
         </div>
       </div><!-- /.box-body -->
       <?php
-      if ($_GET[kelas] == '' and $_GET[tahun] == '') {
+      if ($_GET['kelas'] == '' and $_GET['tahun'] == '') {
         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
       }
       ?>
@@ -331,7 +331,7 @@
     </div>
     <?php
   }
-} elseif ($_GET[act] == 'setting') { ?>
+} elseif ($_GET['act'] == 'setting') { ?>
   <?php
   // ambil id_identitas_sekolah langsung dari database
   $q = mysql_query("SELECT id_identitas_sekolah FROM rb_identitas_sekolah LIMIT 1");

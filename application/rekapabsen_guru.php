@@ -1,8 +1,8 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
-        <h3 class="box-title"><?php if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+        <h3 class="box-title"><?php if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
                                 echo "Rekap Absensi siswa";
                               } else {
                                 echo "Rekap Absensi Siswa Pada Tahun " . date('Y');
@@ -66,14 +66,14 @@
                 <th>Selesai</th>
                 <th>Ruangan</th>
                 <th>Semester</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th>Action</th>
                 <?php } ?>
               </tr>
             </thead>
             <tbody>
               <?php
-              if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+              if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
                 $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                               JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                                 JOIN rb_guru c ON a.nip=c.nip 
@@ -94,7 +94,7 @@
                                 <td>$r[jam_selesai]</td>
                                 <td>$r[nama_ruangan]</td>
                                 <td>$r[id_tahun_akademik]</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td style='width:70px !important'><center>
                                   <a class='btn btn-success btn-xs' title='Tampil List Absensi' href='index.php?view=rekapabsensiswa&act=tampilabsen&id=$r[kode_kelas]&kd=$r[kode_pelajaran]&jdwl=$r[kodejdwl]&tahun=$_GET[tahun]'><span class='glyphicon glyphicon-th'></span> Tampilkan</a>
                                 </center></td>";
@@ -108,14 +108,14 @@
         </div>
       </div><!-- /.box-body -->
       <?php
-      if ($_GET[kelas] == '' and $_GET[tahun] == '') {
+      if ($_GET['kelas'] == '' and $_GET['tahun'] == '') {
         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
       }
       ?>
     </div>
   </div>
 <?php
-} elseif ($_GET[act] == 'tampilabsen') {
+} elseif ($_GET['act'] == 'tampilabsen') {
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas where kode_kelas='$_GET[id]'"));
   $m = mysql_fetch_array(mysql_query("SELECT * FROM rb_mata_pelajaran where kode_pelajaran='$_GET[kd]'"));
   echo "<div class='col-md-12'>

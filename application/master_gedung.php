@@ -1,9 +1,9 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">Data Gedung</h3>
-        <?php if ($_SESSION[level] != 'kepala') { ?>
+        <?php if ($_SESSION['level'] != 'kepala') { ?>
           <a class='pull-right btn btn-primary btn-sm' href='index.php?view=gedung&act=tambah'>Tambahkan Data</a>
         <?php } ?>
       </div><!-- /.box-header -->
@@ -21,7 +21,7 @@
                 <th>Lebar</th>
                 <th>Keterangan</th>
                 <th>Aktif</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th style='width:70px'>Action</th>
                 <?php } ?>
               </tr>
@@ -40,7 +40,7 @@
                                               <td>$r[lebar] Meter</td>
                                               <td>$r[keterangan]</td>
                                               <td>$r[aktif]</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td><center>
                                                 <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=gedung&act=edit&id=$r[kode_gedung]'><span class='glyphicon glyphicon-edit'></span></a>
                                                 <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=gedung&hapus=$r[kode_gedung]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -49,7 +49,7 @@
                 echo "</tr>";
                 $no++;
               }
-              if (isset($_GET[hapus])) {
+              if (isset($_GET['hapus'])) {
                 mysql_query("DELETE FROM rb_gedung where kode_gedung='$_GET[hapus]'");
                 echo "<script>document.location='index.php?view=gedung';</script>";
               }
@@ -62,7 +62,7 @@
   </div>
 
 <?php
-} elseif ($_GET[act] == 'edit') {
+} elseif ($_GET['act'] == 'edit') {
   if (isset($_POST['update'])) {
     mysql_query("UPDATE rb_gedung SET kode_gedung = '$_POST[a]',
                                        nama_gedung = '$_POST[b]',
@@ -115,7 +115,7 @@
             </div>
             </form>
           </div>";
-} elseif ($_GET[act] == 'tambah') {
+} elseif ($_GET['act'] == 'tambah') {
   if (isset($_POST['tambah'])) {
     mysql_query("INSERT INTO rb_gedung VALUES('$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','$_POST[g]','$_POST[h]')");
     echo "<script>document.location='index.php?view=gedung';</script>";

@@ -1,13 +1,13 @@
 <?php
-if ($_GET[act] == '') {
+if ($_GET['act'] == '') {
   cek_session_admin();
-  if ($_GET[view] == 'psbsma') {
+  if ($_GET['view'] == 'psbsma') {
     $status = 'SMA';
     $filter = 'sma';
-  } elseif ($_GET[view] == 'psbsmk') {
+  } elseif ($_GET['view'] == 'psbsmk') {
     $status = 'SMK';
     $filter = 'smk';
-  } elseif ($_GET[view] == 'psbsmp') {
+  } elseif ($_GET['view'] == 'psbsmp') {
     $status = 'SMP';
     $filter = 'smp';
   }
@@ -29,7 +29,7 @@ if ($_GET[act] == '') {
                         <th>Jenis Kelamin</th>
                         <th>No Telpon</th>
                         <th>Sekolah Asal</th>";
-          if ($_SESSION[level] != 'kepala') {
+          if ($_SESSION['level'] != 'kepala') {
             echo "<th>Action</th>";
           }
           echo "</tr>
@@ -45,7 +45,7 @@ if ($_GET[act] == '') {
                               <td>$r[jenis_kelamin]</td>
                               <td>$r[no_telpon]</td>
                               <td>$r[sekolah_asal]</td>";
-            if ($_SESSION[level] != 'kepala') {
+            if ($_SESSION['level'] != 'kepala') {
               echo "<td><center>
                                   <a class='btn btn-info btn-xs' title='Lihat Detail' href='?view=psb$filter&act=detailsiswa&id=$r[id_pendaftaran]'><span class='glyphicon glyphicon-search'></span></a>
                                   <a class='btn btn-success btn-xs' target='_BLANK' title='Print Formulir 1 Siswa' href='print-psb1.php?id=$r[id_pendaftaran]&status=$status'><span class='glyphicon glyphicon-print'></span> 1</a>
@@ -56,7 +56,7 @@ if ($_GET[act] == '') {
             echo "</tr>";
             $no++;
           }
-          if (isset($_GET[hapus])) {
+          if (isset($_GET['hapus'])) {
             mysql_query("DELETE FROM rb_psb_pendaftaran where id_pendaftaran='$_GET[hapus]'");
             echo "<script>document.location='index.php?view=psb$filter';</script>";
           }
@@ -68,9 +68,9 @@ if ($_GET[act] == '') {
     </div><!-- /.box -->
   </div>
 <?php
-} elseif ($_GET[act] == 'editsiswa') {
+} elseif ($_GET['act'] == 'editsiswa') {
   cek_session_siswa();
-  if (isset($_POST[update1])) {
+  if (isset($_POST['update1'])) {
     $nipd_psb_raw = trim((string)(isset($_POST['aa']) ? $_POST['aa'] : ''));
     $nisn_psb_raw = trim((string)(isset($_POST['ab']) ? $_POST['ab'] : ''));
     $nik_psb_raw  = trim((string)(isset($_POST['ba']) ? $_POST['ba'] : ''));
@@ -87,7 +87,7 @@ if ($_GET[act] == '') {
     $nisn_psb_val = mysql_real_escape_string($nisn_psb_raw);
     $nik_psb_val  = mysql_real_escape_string($nik_psb_raw);
 
-    $rtrw = explode('/', $_POST[ai]);
+    $rtrw = explode('/', $_POST['ai']);
     $rt = $rtrw[0];
     $rw = $rtrw[1];
     $dir_gambar = 'foto_siswa/';
@@ -167,10 +167,10 @@ if ($_GET[act] == '') {
                                no_kps = '$_POST[bn]',
                                status_siswa = '$_POST[bo]' where nipd='$_POST[id]'");
     }
-    echo "<script>document.location='index.php?view=siswa&act=editsiswa&id=" . $_POST[id] . "';</script>";
+    echo "<script>document.location='index.php?view=siswa&act=editsiswa&id=" . $_POST['id'] . "';</script>";
   }
 
-  if (isset($_POST[update2])) {
+  if (isset($_POST['update2'])) {
     mysql_query("UPDATE rb_siswa SET 
                                nama_ayah        = '$_POST[ca]',
                                tahun_lahir_ayah   = '$_POST[cb]',
@@ -194,13 +194,13 @@ if ($_GET[act] == '') {
                                pekerjaan_wali       = '$_POST[cr]',
                                penghasilan_wali    = '$_POST[cs]' where nisn='$_POST[id]'");
 
-    echo "<script>document.location='index.php?view=siswa&act=editsiswa&id=" . $_POST[id] . "';</script>";
+    echo "<script>document.location='index.php?view=siswa&act=editsiswa&id=" . $_POST['id'] . "';</script>";
   }
-  if ($_SESSION[level] == 'siswa') {
-    $nisn = $_SESSION[id];
+  if ($_SESSION['level'] == 'siswa') {
+    $nisn = $_SESSION['id'];
     $close = 'readonly=on';
   } else {
-    $nisn = $_GET[id];
+    $nisn = $_GET['id'];
     $close = '';
   }
   $edit = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
@@ -216,7 +216,7 @@ if ($_GET[act] == '') {
                 </div>
                 <div class='box-body'>";
 
-  if ($_SESSION[level] == 'siswa') {
+  if ($_SESSION['level'] == 'siswa') {
     echo "<div class='alert alert-warning alert-dismissible fade in' role='alert'> 
                           <button type='button' class='close' data-dismiss='alert' aria-label='Close'>
                           <span aria-hidden='true'>×</span></button> <strong>Perhatian!</strong> - Semua Data-data yang ada dibawah ini akan digunakan untuk keperluan pihak sekolah, jadi tolong di isi dengan data sebenarnya dan jika kedapatan data yang diisikan tidak seuai dengan yang sebenarnya, maka pihak sekolah akan memberikan sanksi tegas !!!
@@ -251,7 +251,7 @@ if ($_GET[act] == '') {
                                                                           <option value='0' selected>- Pilih Kelas -</option>";
   $kelas = mysql_query("SELECT * FROM rb_kelas");
   while ($a = mysql_fetch_array($kelas)) {
-    if ($_SESSION[level] == 'siswa') {
+    if ($_SESSION['level'] == 'siswa') {
       if ($a[kode_kelas] == $s[kode_kelas]) {
         echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
       }
@@ -269,7 +269,7 @@ if ($_GET[act] == '') {
                                                                           <option value='0' selected>- Pilih Jurusan -</option>";
   $jurusan = mysql_query("SELECT * FROM rb_jurusan");
   while ($a = mysql_fetch_array($jurusan)) {
-    if ($_SESSION[level] == 'siswa') {
+    if ($_SESSION['level'] == 'siswa') {
       if ($a[kode_jurusan] == $s[kode_jurusan]) {
         echo "<option value='$a[kode_jurusan]' selected>$a[nama_jurusan]</option>";
       }
@@ -405,7 +405,7 @@ if ($_GET[act] == '') {
 
                 </div>
             </div>";
-} elseif ($_GET[act] == 'detailsiswa') {
+} elseif ($_GET['act'] == 'detailsiswa') {
   cek_session_siswa();
   $detail = mysql_query("SELECT a.*, b.*, c.nama_agama, d.nama_agama as nama_agama_ayah, e.nama_agama as nama_agama_ibu 
                             FROM rb_psb_pendaftaran a JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin
@@ -414,13 +414,13 @@ if ($_GET[act] == '') {
                                   JOIN rb_agama e ON a.agama_ibu=e.id_agama 
                                     where a.id_pendaftaran='$_GET[id]'");
   $s = mysql_fetch_array($detail);
-  if ($_GET[view] == 'psbsma') {
+  if ($_GET['view'] == 'psbsma') {
     $status = 'SMA';
     $filter = 'sma';
-  } elseif ($_GET[view] == 'psbsmk') {
+  } elseif ($_GET['view'] == 'psbsmk') {
     $status = 'SMK';
     $filter = 'smk';
-  } elseif ($_GET[view] == 'psbsmp') {
+  } elseif ($_GET['view'] == 'psbsmp') {
     $status = 'SMP';
     $filter = 'smp';
   }

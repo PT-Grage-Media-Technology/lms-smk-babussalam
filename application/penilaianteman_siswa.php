@@ -1,5 +1,5 @@
 <?php 
-if ($_GET[act]==''){ 
+if ($_GET['act']==''){ 
 ?>
             <div class="col-xs-12">
   <div class="box">
@@ -53,7 +53,7 @@ if ($_GET[act]==''){
 
 
 <?php 
-}elseif ($_GET[act]=='pertanyaan'){
+}elseif ($_GET['act']=='pertanyaan'){
     if (isset($_POST['submit'])){
        $jml = mysql_fetch_array(mysql_query("SELECT count(*) as jmlp FROM `rb_pertanyaan_penilaian` where status='teman'"));
        $n = $jml[jmlp];
@@ -72,7 +72,7 @@ if ($_GET[act]==''){
          }
        }
        echo "<script>window.alert('Sukses Simpan Jawaban Penilaian Teman...');
-                window.location='index.php?view=penilaiantemansiswa&act=pertanyaan&nisn=".$_POST[nisnteman]."'</script>";
+                window.location='index.php?view=penilaiantemansiswa&act=pertanyaan&nisn=".$_POST['nisnteman']."'</script>";
     }
 ?> 
             <div class="col-xs-12">  

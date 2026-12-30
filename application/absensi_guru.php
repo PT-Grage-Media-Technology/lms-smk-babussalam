@@ -1,11 +1,11 @@
 <?php 
-if ($_GET[act]==''){ 
-    if (isset($_GET[gettanggal])){
-      $filtertgl = $_GET[gettanggal];
+if ($_GET['act']==''){ 
+    if (isset($_GET['gettanggal'])){
+      $filtertgl = $_GET['gettanggal'];
     }else{
-      if (isset($_POST[tgl])){ $tgl = $_POST[tgl]; }else{ $tgl = date("d"); }
-      if (isset($_POST[bln])){ $bln = $_POST[bln]; }else{ $bln = date("m"); }
-      if (isset($_POST[thn])){ $thn = $_POST[thn]; }else{ $thn = date("Y"); }
+      if (isset($_POST['tgl'])){ $tgl = $_POST['tgl']; }else{ $tgl = date("d"); }
+      if (isset($_POST['bln'])){ $bln = $_POST['bln']; }else{ $bln = date("m"); }
+      if (isset($_POST['thn'])){ $thn = $_POST['thn']; }else{ $thn = date("Y"); }
       $lebartgl=strlen($tgl);
       $lebarbln=strlen($bln);
 
@@ -38,7 +38,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -51,7 +51,7 @@ if ($_GET[act]==''){
                             echo "<option value=''>- Pilih Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET[kelas]==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k[kode_kelas]){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -116,7 +116,7 @@ if ($_GET[act]==''){
                       </thead>
                       <tbody>
                   <?php
-                    if (isset($_GET[kelas]) AND isset($_GET[tahun])){
+                    if (isset($_GET['kelas']) AND isset($_GET['tahun'])){
                       $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                             JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
@@ -129,10 +129,10 @@ if ($_GET[act]==''){
                     }
                     $no = 1;
                     while($r=mysql_fetch_array($tampil)){
-                      if (isset($_GET[gettanggal])){
-                        $sekarangabsen = $_GET[gettanggal];
+                      if (isset($_GET['gettanggal'])){
+                        $sekarangabsen = $_GET['gettanggal'];
                       }else{
-                        if (isset($_POST[lihat])){
+                        if (isset($_POST['lihat'])){
                           $sekarangabsen = $thn."-".$blnc."-".$tglc;
                         }else{
                           $sekarangabsen = date("Y-m-d");
@@ -171,7 +171,7 @@ if ($_GET[act]==''){
                   </div>
                 </div><!-- /.box-body -->
                 <?php 
-                    if ($_GET[kelas] == '' AND $_GET[tahun] == ''){
+                    if ($_GET['kelas'] == '' AND $_GET['tahun'] == ''){
                         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
                     }
                 ?>
@@ -186,15 +186,15 @@ if ($_GET[act]==''){
               </div><!-- /.box -->
             </div>
 <?php 
-    if (isset($_POST[simpan])){
-      $jml_data = count($_POST[nip]);
-      $nip = $_SESSION[id];
-      $kode_pelajaran = $_POST[kode_pelajaran];
-      $kode_kelas = $_POST[kode_kelas];
-      $jdwl = $_POST[jdwl];
-      $a = $_POST[a];
+    if (isset($_POST['simpan'])){
+      $jml_data = count($_POST['nip']);
+      $nip = $_SESSION['id'];
+      $kode_pelajaran = $_POST['kode_pelajaran'];
+      $kode_kelas = $_POST['kode_kelas'];
+      $jdwl = $_POST['jdwl'];
+      $a = $_POST['a'];
       
-      $tglabsen = $_POST[filtertgl];
+      $tglabsen = $_POST['filtertgl'];
       for ($i=1; $i <= $jml_data; $i++){
         $cek = mysql_query("SELECT * FROM rb_absensi_guru where kodejdwl='".$jdwl[$i]."' AND nip='".$nip[$i]."' AND tanggal='$tglabsen'");
         $total = mysql_num_rows($cek);
@@ -227,7 +227,7 @@ if ($_GET[act]==''){
              // === END AUTO INSERT POIN ===
         }
       }
-        echo "<script>document.location='index.php?view=absenguru&tahun=".$_GET[tahun]."&kelas=".$_GET[kelas]."';</script>";
+        echo "<script>document.location='index.php?view=absenguru&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."';</script>";
             
     }
 }

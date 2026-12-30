@@ -819,7 +819,7 @@ function average($arr)
 
 function cek_session_admin()
 {
-	$level = $_SESSION[level];
+	$level = $_SESSION['level'];
 	if ($level != 'superuser' and $level != 'kepala' and $_SESSION['is_penjamin_mutu'] != true) {
 		echo "<script>document.location='index.php';</script>";
 	}

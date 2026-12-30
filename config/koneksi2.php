@@ -19,7 +19,7 @@ function average($arr){
 }
 
 function cek_session_admin(){
-        $level = $_SESSION[level];
+        $level = $_SESSION['level'];
         if ($level != 'superuser' AND $level != 'kepala' AND $_SESSION['is_penjamin_mutu'] != true){
                 echo "<script>document.location='index.php';</script>";
         }
@@ -73,14 +73,14 @@ function cek_session_adminkhusus(){
 
 
 function cek_session_guru(){
-        $level = $_SESSION[level];
+        $level = $_SESSION['level'];
         if ($level != 'guru' AND $level != 'superuser' AND $level != 'kepala'){
                 echo "<script>document.location='index.php';</script>";
         }
 }
 
 function cek_session_siswa(){
-        $level = $_SESSION[level];
+        $level = $_SESSION['level'];
         if ($level != 'siswa'){
                 echo "<script>document.location='index.php';</script>";
         }

@@ -3,12 +3,12 @@
 class Paging{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[halaman])){
+if(empty($_GET['halaman'])){
 	$posisi=0;
-	$_GET[halaman]=1;
+	$_GET['halaman']=1;
 }
 else{
-	$posisi = ($_GET[halaman]-1) * $batas;
+	$posisi = ($_GET['halaman']-1) * $batas;
 }
 return $posisi;
 }
@@ -42,12 +42,12 @@ return $link_halaman;
 class Paging2{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[halberita])){
+if(empty($_GET['halberita'])){
 	$posisi=0;
-	$_GET[halberita]=1;
+	$_GET['halberita']=1;
 }
 else{
-	$posisi = ($_GET[halberita]-1) * $batas;
+	$posisi = ($_GET['halberita']-1) * $batas;
 }
 return $posisi;
 }
@@ -81,12 +81,12 @@ return $link_halaman;
 class Paging3{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[halkategori])){
+if(empty($_GET['halkategori'])){
 	$posisi=0;
-	$_GET[halkategori]=1;
+	$_GET['halkategori']=1;
 }
 else{
-	$posisi = ($_GET[halkategori]-1) * $batas;
+	$posisi = ($_GET['halkategori']-1) * $batas;
 }
 return $posisi;
 }
@@ -120,12 +120,12 @@ return $link_halaman;
 class Paging6{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[halgaleri])){
+if(empty($_GET['halgaleri'])){
 	$posisi=0;
-	$_GET[halgaleri]=1;
+	$_GET['halgaleri']=1;
 }
 else{
-	$posisi = ($_GET[halgaleri]-1) * $batas;
+	$posisi = ($_GET['halgaleri']-1) * $batas;
 }
 return $posisi;
 }
@@ -159,12 +159,12 @@ return $link_halaman;
 class Paging4{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[halagenda])){
+if(empty($_GET['halagenda'])){
 	$posisi=0;
-	$_GET[halagenda]=1;
+	$_GET['halagenda']=1;
 }
 else{
-	$posisi = ($_GET[halagenda]-1) * $batas;
+	$posisi = ($_GET['halagenda']-1) * $batas;
 }
 return $posisi;
 }
@@ -198,12 +198,12 @@ return $link_halaman;
 class Paging5{
 // Fungsi untuk mencek halaman dan posisi data
 function cariPosisi($batas){
-if(empty($_GET[haldownload])){
+if(empty($_GET['haldownload'])){
 	$posisi=0;
-	$_GET[haldownload]=1;
+	$_GET['haldownload']=1;
 }
 else{
-	$posisi = ($_GET[haldownload]-1) * $batas;
+	$posisi = ($_GET['haldownload']-1) * $batas;
 }
 return $posisi;
 }

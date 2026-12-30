@@ -1,5 +1,5 @@
 <?php
-if ($_GET[act] == '') {
+if ($_GET['act'] == '') {
 ?>
   <div class="col-xs-12">
     <div class="box">
@@ -25,7 +25,7 @@ if ($_GET[act] == '') {
             echo "<option value=''>- Filter Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET[kelas] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k[kode_kelas]) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -50,7 +50,7 @@ if ($_GET[act] == '') {
                     </thead>
                     <tbody>";
 
-        if ($_GET[kelas] != '' and $_GET[angkatan] != '') {
+        if ($_GET['kelas'] != '' and $_GET['angkatan'] != '') {
           $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan 
@@ -113,7 +113,7 @@ if ($_GET[act] == '') {
         </table>
       </div><!-- /.box-body -->
       <?php
-      if ($_GET[kelas] == '' and $_GET[angkatan] == '') {
+      if ($_GET['kelas'] == '' and $_GET['angkatan'] == '') {
         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
       }
       ?>

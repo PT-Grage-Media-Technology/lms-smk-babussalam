@@ -88,7 +88,7 @@ if ($_GET['act'] == '') {
 
 
 <?php
-} elseif ($_GET[act] == 'tambahguru') {
+} elseif ($_GET['act'] == 'tambahguru') {
   if (isset($_POST['tambah'])) {
     $_POST['ab'] = str_replace(' ', '', $_POST['ab']);
     $rtrw = explode('/', $_POST['al']);
@@ -280,7 +280,7 @@ if ($_GET['act'] == '') {
               </div>
             </form>
             </div>";
-} elseif ($_GET[act] == 'editguru') {
+} elseif ($_GET['act'] == 'editguru') {
 
 
   if ($_SESSION['level'] != 'superuser') {
@@ -656,7 +656,7 @@ if ($_GET['act'] == '') {
                 <div style='clear:both'></div>
                         <div class='box-footer'>
                           <button type='submit' name='update1' class='btn btn-info'>Update</button>";
-  if ($_SESSION != 'superuser' && $_SESSION[is_penjamin_mutu] == false) {
+  if ($_SESSION != 'superuser' && $_SESSION['is_penjamin_mutu'] == false) {
     echo "<a href='index.php'><button type='button' class='btn btn-default pull-right'>Cancel</button></a>";
   } else {
     echo "<a href='index.php?view=guru'><button type='button' class='btn btn-default pull-right'>Cancel</button></a>";
@@ -665,7 +665,7 @@ if ($_GET['act'] == '') {
               </div>
             </form>
             </div>";
-} elseif ($_GET[act] == 'detailguru') {
+} elseif ($_GET['act'] == 'detailguru') {
   $detail = mysql_query("SELECT a.*, b.jenis_kelamin, c.status_kepegawaian, d.jenis_ptk, e.nama_agama, f.nama_status_keaktifan, g.nama_golongan, h.status_pernikahan 
                                 FROM rb_guru a LEFT JOIN rb_jenis_kelamin b ON a.id_jenis_kelamin=b.id_jenis_kelamin 
                                   LEFT JOIN rb_status_kepegawaian c ON a.id_status_kepegawaian=c.id_status_kepegawaian 
@@ -684,7 +684,7 @@ if ($_GET['act'] == '') {
                     
                     <div class='box-body'>
                       <div style='display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;'>";
-  if ($_SESSION[level] != 'kepala' && $_SESSION[level] != 'superuser' && $_SESSION[is_kurikulum] == false && $_SESSION[is_kesiswaan] == false && $_SESSION[is_penjamin_mutu] == false) {
+  if ($_SESSION['level'] != 'kepala' && $_SESSION['level'] != 'superuser' && $_SESSION['is_kurikulum'] == false && $_SESSION['is_kesiswaan'] == false && $_SESSION['is_penjamin_mutu'] == false) {
     echo "<a href='index.php?view=guru&act=izin' class='btn btn-primary btn-sm' style='flex:1; min-width:120px;'><i class='fa fa-calendar-minus-o'></i> Izin</a>";
   }
   echo "<a href='index.php?view=guru&act=editguru&id=$_GET[id]' class='btn btn-success btn-sm' style='flex:1; min-width:120px;'><i class='fa fa-pencil'></i> Edit Profile</a>
@@ -737,7 +737,7 @@ if ($_GET['act'] == '') {
 
               <div class='col-md-5 col-sm-12'>
                 <div class='table-responsive'>";
-  if ($_SESSION[level] != 'kepala' && $_SESSION[level] != 'superuser' && $_SESSION[is_kurikulum] == false && $_SESSION[is_kesiswaan] == false && $_SESSION[is_penjamin_mutu] == false) {
+  if ($_SESSION['level'] != 'kepala' && $_SESSION['level'] != 'superuser' && $_SESSION['is_kurikulum'] == false && $_SESSION['is_kesiswaan'] == false && $_SESSION['is_penjamin_mutu'] == false) {
     echo "
                 <!-- Modal -->
                 <div class='modal fade' id='myModal' tabindex='-1' role='dialog' aria-labelledby='myModalLabel'>
@@ -877,7 +877,7 @@ WHERE nip = '$nip' AND status = 1") or die("Query Error: " . mysql_error());
         </div>
       </div>
     </div>";
-} elseif ($_GET[act] == 'izin') {
+} elseif ($_GET['act'] == 'izin') {
   echo "<div class='col-md-12'>
   <div class='box box-info'>
     <div class='box-header with-border'>

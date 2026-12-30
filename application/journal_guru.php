@@ -89,7 +89,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">
-          <?php if (isset($_GET[tahun])) {
+          <?php if (isset($_GET['tahun'])) {
             echo "Tujuan Belajar Mengajar anda ";
           } else {
             echo "Tujuan Belajar Mengajar anda pada " . date('Y');
@@ -102,7 +102,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET[tahun] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -136,7 +136,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
             </thead>
             <tbody>
               <?php
-              if (isset($_GET[tahun])) {
+              if (isset($_GET['tahun'])) {
                 $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                               JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                                 JOIN rb_guru c ON a.nip=c.nip 
@@ -1964,7 +1964,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
           });
         })();
         </script>";
-} elseif ($_GET[act] == 'tambah') {
+} elseif ($_GET['act'] == 'tambah') {
   if (isset($_POST['tambah'])) {
     if (empty($_POST['d']) || trim($_POST['d']) == '') {
       show_sweetalert_error('Peringatan!', 'Tanggal agenda wajib dipilih!');
@@ -2081,7 +2081,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
               </form>
             </div>";
 
-} elseif ($_GET[act] == 'edit') {
+} elseif ($_GET['act'] == 'edit') {
   // if (isset($_POST[update])) {
   //   $d = tgl_simpan($_POST[d]);
   //   mysql_query("UPDATE rb_journal_list SET hari = '$_POST[c]',

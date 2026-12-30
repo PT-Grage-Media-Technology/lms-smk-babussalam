@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
@@ -15,7 +15,7 @@
                 <th style='width:40px'>No</th>
                 <th>Status Kepegawaian</th>
                 <th>Keterangan</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th style='width:70px'>Action</th>
                 <?php } ?>
               </tr>
@@ -28,7 +28,7 @@
                 echo "<tr><td>$no</td>
                               <td>$r[status_kepegawaian]</td>
                               <td>$r[keterangan]</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td><center>
                                 <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=statuspegawai&act=edit&id=$r[id_status_kepegawaian]'><span class='glyphicon glyphicon-edit'></span></a>
                                 <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=statuspegawai&hapus=$r[id_status_kepegawaian]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -37,7 +37,7 @@
                 echo "</tr>";
                 $no++;
               }
-              if (isset($_GET[hapus])) {
+              if (isset($_GET['hapus'])) {
                 mysql_query("DELETE FROM rb_status_kepegawaian where id_status_kepegawaian='$_GET[hapus]'");
                 echo "<script>document.location='index.php?view=statuspegawai';</script>";
               }
@@ -50,8 +50,8 @@
     </div><!-- /.box -->
   </div>
 <?php
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[update])) {
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['update'])) {
     mysql_query("UPDATE rb_status_kepegawaian SET status_kepegawaian = '$_POST[a]',
                                                       keterangan = '$_POST[b]' where id_status_kepegawaian='$_POST[id]'");
     echo "<script>document.location='index.php?view=statuspegawai';</script>";
@@ -82,8 +82,8 @@
                   </div>
               </form>
             </div>";
-} elseif ($_GET[act] == 'tambah') {
-  if (isset($_POST[tambah])) {
+} elseif ($_GET['act'] == 'tambah') {
+  if (isset($_POST['tambah'])) {
     mysql_query("INSERT INTO rb_status_kepegawaian VALUES(NULL,'$_POST[a]','$_POST[b]')");
     echo "<script>document.location='index.php?view=statuspegawai';</script>";
   }

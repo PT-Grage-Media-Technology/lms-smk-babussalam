@@ -1,9 +1,9 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
                   <h3 class="box-title">Data Jenis PTK </h3>
-                  <?php if($_SESSION[level]!='kepala'){ ?>
+                  <?php if($_SESSION['level']!='kepala'){ ?>
                   <a class='pull-right btn btn-primary btn-sm' href='index.php?view=ptk&act=tambah'>Tambahkan Data</a>
                   <?php } ?>
                 </div><!-- /.box-header -->
@@ -14,7 +14,7 @@
                         <th style='width:40px'>No</th>
                         <th>Nama PTK</th>
                         <th>Keterangan</th>
-                        <?php if($_SESSION[level]!='kepala'){ ?>
+                        <?php if($_SESSION['level']!='kepala'){ ?>
                         <th style='width:70px'>Action</th>
                         <?php } ?>
                       </tr>
@@ -27,7 +27,7 @@
                     echo "<tr><td>$no</td>
                               <td>$r[jenis_ptk]</td>
                               <td>$r[keterangan]</td>";
-                              if($_SESSION[level]!='kepala'){
+                              if($_SESSION['level']!='kepala'){
                         echo "<td><center>
                                 <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=ptk&act=edit&id=$r[id_jenis_ptk]'><span class='glyphicon glyphicon-edit'></span></a>
                                 </center></td>";
@@ -36,7 +36,7 @@
                             echo "</tr>";
                       $no++;
                       }
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                           mysql_query("DELETE FROM rb_jenis_ptk where id_jenis_ptk='$_GET[hapus]'");
                           echo "<script>document.location='index.php?view=ptk';</script>";
                       }
@@ -48,8 +48,8 @@
               </div><!-- /.box -->
             </div>
 <?php 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
         mysql_query("UPDATE rb_jenis_ptk SET jenis_ptk = '$_POST[a]',
                                          keterangan = '$_POST[b]' where id_jenis_ptk='$_POST[id]'");
       echo "<script>document.location='index.php?view=ptk';</script>";
@@ -80,8 +80,8 @@
                   </div>
               </form>
             </div>";
-}elseif($_GET[act]=='tambah'){
-    if (isset($_POST[tambah])){
+}elseif($_GET['act']=='tambah'){
+    if (isset($_POST['tambah'])){
         mysql_query("INSERT INTO rb_jenis_ptk VALUES(NULL,'$_POST[a]','$_POST[b]')");
         echo "<script>document.location='index.php?view=ptk';</script>";
     }

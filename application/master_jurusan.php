@@ -1,4 +1,4 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
         <div class="col-xs-12">  
         <div class="box">
           <div class="box-header">
@@ -58,7 +58,7 @@
         </div>
 
 <?php 
-}elseif($_GET[act] == 'detail'){
+}elseif($_GET['act'] == 'detail'){
   $edit = mysql_query("SELECT * FROM rb_jurusan where kode_jurusan='$_GET[id]'");
   $s = mysql_fetch_array($edit);
   echo "<div class='col-md-12'>
@@ -89,7 +89,7 @@
             </div>
             </form>
           </div>";
-}elseif($_GET[act] == 'edit'){
+}elseif($_GET['act'] == 'edit'){
   if (isset($_POST['update'])){
       mysql_query("UPDATE rb_jurusan SET kode_jurusan = '$_POST[a]',
                                        nama_jurusan = '$_POST[b]',
@@ -142,7 +142,7 @@
             </div>
             </form>
           </div>";
-}elseif($_GET[act] == 'tambah'){
+}elseif($_GET['act'] == 'tambah'){
   if (isset($_POST['tambah'])){
       mysql_query("INSERT INTO rb_jurusan VALUES('$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','$_POST[g]','$_POST[h]','$_POST[i]','$_POST[j]')");
       echo "<script>document.location='index.php?view=jurusan';</script>";

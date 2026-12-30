@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <?php
   // Tambahkan kode ini untuk mengarahkan ke URL dengan id_tahun_akademik dan kode_kelas
   if (empty($_GET['tahun']) && empty($_GET['kelas'])) {
@@ -198,7 +198,7 @@
 
 
   <?php
-} elseif ($_GET[act] == 'tambah') {
+} elseif ($_GET['act'] == 'tambah') {
 
   if (isset($_POST['tambah'])) {
     // untuk mengecek agar hari dan ruangan tidak boleh kosong
@@ -398,8 +398,8 @@
                   </div>
               </form>
             </div>";
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[update])) {
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['update'])) {
     $hariKosong = true;
     if (isset($_POST['hari']) && is_array($_POST['hari'])) {
       foreach ($_POST['hari'] as $h) {

@@ -1,7 +1,7 @@
 <?php 
 session_start();
 $_SESSION['akses_agenda'] = true;
-if ($_GET[act]==''){
+if ($_GET['act']==''){
 // cek_session_admin();
 cek_session_guru();
 
@@ -9,7 +9,7 @@ cek_session_guru();
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
-                  <h3 class="box-title"><?php if (isset($_GET[kelas]) AND isset($_GET[tahun])){ echo "Jadwal Pelajaran"; }else{ echo "Jadwal Pelajaran Pada Tahun ".date('Y'); } ?></h3>
+                  <h3 class="box-title"><?php if (isset($_GET['kelas']) AND isset($_GET['tahun'])){ echo "Jadwal Pelajaran"; }else{ echo "Jadwal Pelajaran Pada Tahun ".date('Y'); } ?></h3>
                   <form style='margin-right:5px; margin-top:0px' class='pull-right' action='' method='GET'>
                     <input type="hidden" name='view' value='raportuts'>
                     <select name='tahun' style='padding:4px'>
@@ -17,7 +17,7 @@ cek_session_guru();
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -30,7 +30,7 @@ cek_session_guru();
                             echo "<option value=''>- Pilih Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET[kelas]==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k[kode_kelas]){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -57,8 +57,8 @@ cek_session_guru();
                         <th>Ruangan</th>
                         <th>Aktif</th>
                         <?php
-                        if (isset($_GET[tahun]) AND isset($_GET[tahun])){ 
-                          if($_SESSION[level]!='kepala'){ 
+                        if (isset($_GET['tahun']) AND isset($_GET['tahun'])){ 
+                          if($_SESSION['level']!='kepala'){ 
                             echo "<th>Action</th>";
                           }
                         }  
@@ -67,7 +67,7 @@ cek_session_guru();
                     </thead>
                     <tbody>
                   <?php
-                    if (isset($_GET[kelas]) AND isset($_GET[tahun])){
+                    if (isset($_GET['kelas']) AND isset($_GET['tahun'])){
                       $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, b.kode_kurikulum, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                             JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
@@ -89,8 +89,8 @@ cek_session_guru();
                               <td>$r[jam_selesai]</td>
                               <td>$r[nama_ruangan]</td>
                               <td>$r[aktif]</td>";
-                              if (isset($_GET[tahun]) AND isset($_GET[kelas])){
-                                if($_SESSION[level]!='kepala'){
+                              if (isset($_GET['tahun']) AND isset($_GET['kelas'])){
+                                if($_SESSION['level']!='kepala'){
                                   echo "<td style='width:70px !important'><center>
                                           <a class='btn btn-success btn-xs' title='Lihat Siswa' href='index.php?view=raportuts&act=listsiswa&jdwl=$r[kodejdwl]&kd=$r[kode_pelajaran]&id=$r[kode_kelas]&tahun=$_GET[tahun]'><span class='glyphicon glyphicon-th-list'></span> Input Nilai</a>
                                         </center></td>";
@@ -105,18 +105,18 @@ cek_session_guru();
                   </div>
                 </div><!-- /.box-body -->
                 <?php 
-                    if ($_GET[kelas] == '' AND $_GET[tahun] == ''){
+                    if ($_GET['kelas'] == '' AND $_GET['tahun'] == ''){
                         echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
                     }
                 ?>
                 </div>
             </div>                               
 <?php
-}elseif($_GET[act]=='detailguru'){
+}elseif($_GET['act']=='detailguru'){
 cek_session_guru();
     include "raport/raport_uts_halaman_guru.php";
 
-}elseif($_GET[act]=='listsiswa'){
+}elseif($_GET['act']=='listsiswa'){
 cek_session_guru();
     $jdwl_get = isset($_GET['jdwl']) ? mysql_real_escape_string($_GET['jdwl']) : '';
     $kd_get = isset($_GET['kd']) ? mysql_real_escape_string($_GET['kd']) : '';
@@ -317,7 +317,7 @@ cek_session_guru();
 
       </div>";
 
-}elseif($_GET[act]=='detailsiswa'){
+}elseif($_GET['act']=='detailsiswa'){
 cek_session_siswa();
     include "raport/raport_uts_halaman_siswa.php";
 }

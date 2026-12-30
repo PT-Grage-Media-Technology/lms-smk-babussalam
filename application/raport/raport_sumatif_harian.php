@@ -22,7 +22,7 @@
       ?>
 
       <h3 class="box-title">
-        <?php if (isset($_GET[tahun])) {
+        <?php if (isset($_GET['tahun'])) {
           echo "Mata Pelajaran";
         } else {
           echo "Mata Pelajaran " . date('Y');
@@ -62,7 +62,7 @@
             <?php
             $tahun_paling_baru = mysql_fetch_array(mysql_query("SELECT * FROM rb_tahun_akademik WHERE aktif = 'Ya' ORDER BY id_tahun_akademik DESC"));
 
-            if (isset($_GET[tahun])) {
+            if (isset($_GET['tahun'])) {
               $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, 
             c.nama_guru, t.nama_tahun  
             FROM rb_jadwal_pelajaran a 

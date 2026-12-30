@@ -7,10 +7,10 @@
                 </div>
               <div class='box-body'>";
 
-                if (isset($_POST[kirim])){
-                    if ($_POST[aa]=='1'){
+                if (isset($_POST['kirim'])){
+                    if ($_POST['aa']=='1'){
                         $kolom = 'hp';
-                    }elseif ($_POST[aa]=='2'){
+                    }elseif ($_POST['aa']=='2'){
                         $kolom = 'no_telpon_ayah';
                     }else{
                         $kolom = 'no_telpon_ibu';
@@ -20,9 +20,9 @@
                   $totalsiswa = mysql_num_rows(mysql_query("SELECT * FROM rb_siswa where kode_kelas='$_POST[a]'"));
                   $total = mysql_num_rows($querysms);
                   while ($s = mysql_fetch_array($querysms)){
-                    if ($_POST[aa]=='1'){
+                    if ($_POST['aa']=='1'){
                         $target = $s[hp];
-                    }elseif ($_POST[aa]=='2'){
+                    }elseif ($_POST['aa']=='2'){
                         $target = $s[no_telpon_ayah];
                     }else{
                         $target = $s[no_telpon_ibu];
@@ -30,7 +30,7 @@
                       mysql_query("INSERT INTO rb_sms VALUES(NULL,'$target','$_POST[b]')");
                   }
 
-                    if ($_POST[aa]=='2'){ $ket = 'Orang Tua (Ayah)'; }elseif($_POST[aa]=='3'){ $ket = 'Orang Tua (Ibu)'; }else{}
+                    if ($_POST['aa']=='2'){ $ket = 'Orang Tua (Ayah)'; }elseif($_POST['aa']=='3'){ $ket = 'Orang Tua (Ibu)'; }else{}
                     echo "<div class='alert alert-success alert-dismissible fade in' role='alert'> 
                         <button type='button' class='close' data-dismiss='alert' aria-label='Close'>
                         <span aria-hidden='true'>×</span></button> <strong>Success!</strong> - Pesan SMS ke $ket siswa kelas $_POST[a] Sebanyak $total dari $totalsiswa Orang siswa Telah dikirim,...

@@ -1,4 +1,4 @@
-<?php if ($_GET[act]==''){ ?>
+<?php if ($_GET['act']==''){ ?>
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
@@ -10,7 +10,7 @@
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -23,7 +23,7 @@
                             echo "<option value=''>- Pilih Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET[kelas]==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k[kode_kelas]){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -53,7 +53,7 @@
                     </thead>
                     <tbody>
                   <?php
-                    if (isset($_GET[kelas]) AND isset($_GET[tahun])){
+                    if (isset($_GET['kelas']) AND isset($_GET['tahun'])){
                       $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_kurikulum, b.kode_pelajaran, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                             JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
@@ -85,7 +85,7 @@
                   </div>
                 </div><!-- /.box-body -->
                 <?php 
-                    if ($_GET[kelas] == '' AND $_GET[tahun] == ''){
+                    if ($_GET['kelas'] == '' AND $_GET['tahun'] == ''){
                         echo "<center style='padding:60px; color:red'>Silahkan Memilih Kelas dan Tahun akademik Terlebih dahulu...</center>";
                     }
                 ?>
@@ -93,14 +93,14 @@
             </div>
 
 <?php 
-}elseif($_GET[act]=='lihat'){
+}elseif($_GET['act']=='lihat'){
     $d = mysql_fetch_array(mysql_query("SELECT a.kode_kelas, b.nama_kelas, c.namamatapelajaran, d.nama_guru FROM `rb_jadwal_pelajaran` a JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas JOIN rb_mata_pelajaran c ON a.kode_pelajaran=c.kode_pelajaran JOIN rb_guru d ON a.nip=d.nip where a.kodejdwl='$_GET[id]'"));
             echo "<div class='col-xs-12'>  
               <div class='box'>
                 <div class='box-header'>
                   <h3 class='box-title'>Journal Kegiatan Belajar Mengajar</h3>
                       <a style='margin-left:5px;display:none;' class='pull-right btn btn-success btn-sm' href='index.php?view=kompetensidasar&act=lihat&id=$_GET[id]'>Lihat Kompetensi Dasar</a>";
-                  if($_SESSION[level]!='kepala'){
+                  if($_SESSION['level']!='kepala'){
                       echo "<a class='pull-right btn btn-primary btn-sm' href='index.php?view=journalkbm&act=tambah&jdwl=$_GET[id]'>Tambahkan Journal</a>";
                   }
                 echo "</div>
@@ -124,7 +124,7 @@
                         <th style='width:70px'>Jam Ke</th>
                         <th style='width:220px'>Materi</th>
                         <th>Keterangan</th>";
-                        if($_SESSION[level]!='kepala'){
+                        if($_SESSION['level']!='kepala'){
                             echo "<th>Action</th>";
                         }
                       echo "</tr>
@@ -139,7 +139,7 @@
                               <td align=center>$r[jam_ke]</td>
                               <td>$r[materi]</td>
                               <td>$r[keterangan]</td>";
-                              if($_SESSION[level]!='kepala'){
+                              if($_SESSION['level']!='kepala'){
                                 echo "<td style='width:80px !important'><center>
                                         <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=journalkbm&act=edit&id=$r[id_journal]&jdwl=$_GET[id]'><span class='glyphicon glyphicon-edit'></span></a>
                                         <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=journalkbm&hapus=$r[id_journal]&jdwl=$_GET[id]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -149,7 +149,7 @@
                       $no++;
                       }
 
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                         mysql_query("DELETE FROM rb_journal_list where id_journal='$_GET[hapus]'");
                         echo "<script>document.location='index.php?view=journalkbm&act=lihat&id=$_GET[jdwl]';</script>";
                       }
@@ -160,9 +160,9 @@
                 </div>
             </div>";
 
-}elseif($_GET[act]=='tambah'){
-    if (isset($_POST[tambah])){
-        $d = tgl_simpan($_POST[d]);
+}elseif($_GET['act']=='tambah'){
+    if (isset($_POST['tambah'])){
+        $d = tgl_simpan($_POST['d']);
         $jdwl = mysql_real_escape_string($_POST['jdwl']);
         $hari = mysql_real_escape_string($_POST['c']);
         $tgl_d = mysql_real_escape_string($d);
@@ -223,9 +223,9 @@
               </form>
             </div>";
 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
-        $d = tgl_simpan($_POST[d]);
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
+        $d = tgl_simpan($_POST['d']);
         $id_j = mysql_real_escape_string($_POST['id']);
         $jdwl = mysql_real_escape_string($_POST['jdwl']);
         $hari = mysql_real_escape_string($_POST['c']);

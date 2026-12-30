@@ -32,7 +32,7 @@ $skp = mysql_fetch_array(mysql_query("SELECT * FROM rb_nilai_sikap_semester wher
                                         LEFT JOIN rb_guru c ON b.nip=c.nip where a.nisn='$_GET[id]'"));
   $kepsek = mysql_fetch_array(mysql_query("SELECT * FROM rb_users where level!='superuser' AND jabatan='Kepala Sekolah' ORDER BY id_user DESC"));
   $identitas = mysql_fetch_array(mysql_query("SELECT * FROM rb_identitas_sekolah"));
-  if (substr($_GET[tahun], 4, 5) == '1') {
+  if (substr($_GET['tahun'], 4, 5) == '1') {
     $semester = 'Ganjil';
   } else {
     $semester = 'Genap';

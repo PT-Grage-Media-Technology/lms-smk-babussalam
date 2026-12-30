@@ -1,9 +1,9 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">Data Tahun Akademik </h3>
-        <?php if ($_SESSION[level] != 'kepala') { ?>
+        <?php if ($_SESSION['level'] != 'kepala') { ?>
           <a class='pull-right btn btn-primary btn-sm' href='index.php?view=tahunakademik&act=tambah'>Tambahkan Data</a>
         <?php } ?>
       </div><!-- /.box-header -->
@@ -17,7 +17,7 @@
                 <th>Nama Tahun</th>
                 <th>Keterangan</th>
                 <th>Aktif</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th style='width:70px'>Action</th>
                 <?php } ?>
               </tr>
@@ -33,7 +33,7 @@
                           <td>$r[nama_tahun]</td>
                           <td>$r[keterangan]</td>
                           <td>$r[aktif]</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td><center>
                           <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=tahunakademik&act=edit&id=$r[id_tahun_akademik]'><span class='glyphicon glyphicon-edit'></span></a>
                           <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=tahunakademik&hapus=$r[id_tahun_akademik]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -42,7 +42,7 @@
                 echo "</tr>";
                 $no++;
               }
-              if (isset($_GET[hapus])) {
+              if (isset($_GET['hapus'])) {
                 mysql_query("DELETE FROM rb_tahun_akademik where id_tahun_akademik='$_GET[hapus]'");
                 echo "<script>document.location='index.php?view=tahunakademik';</script>";
               }
@@ -55,8 +55,8 @@
   </div>
 
 <?php
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[update])) {
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['update'])) {
     mysql_query("UPDATE rb_tahun_akademik SET id_tahun_akademik = '$_POST[a]',
                                        nama_tahun = '$_POST[b]',
                                        keterangan = '$_POST[c]',
@@ -100,8 +100,8 @@
             </div>
             </form>
           </div>";
-} elseif ($_GET[act] == 'tambah') {
-  if (isset($_POST[tambah])) {
+} elseif ($_GET['act'] == 'tambah') {
+  if (isset($_POST['tambah'])) {
     mysql_query("INSERT INTO rb_tahun_akademik VALUES('$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]')");
     echo "<script>document.location='index.php?view=tahunakademik';</script>";
   }

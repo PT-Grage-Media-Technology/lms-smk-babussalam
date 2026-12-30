@@ -19,7 +19,7 @@
                       <textarea name='message' placeholder="Message" style="width: 100%; height: 232px; font-size: 14px; line-height: 18px; border: 1px solid #dddddd; padding: 10px;"></textarea>
                     </div>
                       <?php 
-                        if (isset($_POST[kirim])){
+                        if (isset($_POST['kirim'])){
                           $name='sisteminformasi-sekolah.co';
                           $email=$_POST['emailto'];
                           $subject=$_POST['subject'];

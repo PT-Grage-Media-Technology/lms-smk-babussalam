@@ -1,9 +1,9 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">Data menu PSB </h3>
-        <?php if ($_SESSION[level] != 'kepala') { ?>
+        <?php if ($_SESSION['level'] != 'kepala') { ?>
           <a class='pull-right btn btn-primary btn-sm' href='index.php?view=psbmenu&act=tambah'>Tambahkan Data</a>
         <?php } ?>
       </div><!-- /.box-header -->
@@ -19,7 +19,7 @@
                 <th>Url menu</th>
                 <th>Aktif</th>
                 <th>Urutan</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th style='width:70px'>Action</th>
                 <?php } ?>
               </tr>
@@ -43,7 +43,7 @@
                               <td>$r[link]</td>
                               <td>$r[aktif]</td>
                               <td>$r[urutan]</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td><center>
                                 <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=psbmenu&act=edit&id=$r[id_menu]'><span class='glyphicon glyphicon-edit'></span></a>
                                 <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=psbmenu&hapus=$r[id_menu]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -52,7 +52,7 @@
                 echo "</tr>";
                 $no++;
               }
-              if (isset($_GET[hapus])) {
+              if (isset($_GET['hapus'])) {
                 mysql_query("DELETE FROM rb_menu where id_menu='$_GET[hapus]'");
                 echo "<script>document.location='index.php?view=psbmenu';</script>";
               }
@@ -65,8 +65,8 @@
     </div><!-- /.box -->
   </div>
 <?php
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[update])) {
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['update'])) {
     mysql_query("UPDATE rb_menu SET id_parent = '$_POST[a]',
                                         nama_menu = '$_POST[b]',
                                         icon = '$_POST[c]',
@@ -124,8 +124,8 @@
                   </div>
               </form>
             </div>";
-} elseif ($_GET[act] == 'tambah') {
-  if (isset($_POST[tambah])) {
+} elseif ($_GET['act'] == 'tambah') {
+  if (isset($_POST['tambah'])) {
     mysql_query("INSERT INTO rb_menu VALUES(NULL,'$_POST[a]','$_POST[b]','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','psb')");
     echo "<script>document.location='index.php?view=psbmenu';</script>";
   }

@@ -6,7 +6,7 @@ include "config/fungsi_indotgl.php";
 $frt = mysql_fetch_array(mysql_query("SELECT * FROM rb_header_print ORDER BY id_header_print DESC LIMIT 1")); 
 ?>
 <head>
-<title>Data Siswa Kelas <?php echo $_GET[kelas]; ?></title>
+<title>Data Siswa Kelas <?php echo $_GET['kelas']; ?></title>
 <link rel="stylesheet" href="bootstrap/css/printer.css">
 </head>
 <body onload="window.print()">
@@ -24,17 +24,17 @@ $frt = mysql_fetch_array(mysql_query("SELECT * FROM rb_header_print ORDER BY id_
                     </thead>
                     <tbody>";
 
-                  if ($_GET[kelas] != '' AND $_GET[angkatan] != ''){
+                  if ($_GET['kelas'] != '' AND $_GET['angkatan'] != ''){
                     $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan 
                                                   where a.kode_kelas='$_GET[kelas]' AND a.angkatan='$_GET[angkatan]' AND status_siswa='Aktif' ORDER BY a.id_siswa");
-                  }elseif ($_GET[kelas] != '' AND $_GET[angkatan] == ''){
+                  }elseif ($_GET['kelas'] != '' AND $_GET['angkatan'] == ''){
                     $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan 
                                                   where a.kode_kelas='$_GET[kelas]' AND status_siswa='Aktif' ORDER BY a.id_siswa");
-                  }elseif ($_GET[kelas] == '' AND $_GET[angkatan] != ''){
+                  }elseif ($_GET['kelas'] == '' AND $_GET['angkatan'] != ''){
                     $tampil = mysql_query("SELECT * FROM rb_siswa a LEFT JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas 
                                               LEFT JOIN rb_jenis_kelamin c ON a.id_jenis_kelamin=c.id_jenis_kelamin 
                                                 LEFT JOIN rb_jurusan d ON b.kode_jurusan=d.kode_jurusan 

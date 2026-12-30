@@ -1,4 +1,4 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
@@ -30,7 +30,7 @@
                           </tr>";
                       $no++;
                       }
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                           mysql_query("DELETE FROM rb_sms_inbox where id='$_GET[hapus]'");
                           echo "<script>document.location='index.php?view=smstoweb';</script>";
                       }

@@ -16,7 +16,7 @@
       <?php echo $level; ?>
     </li>
     <?php
-    if ($_SESSION[level] == 'guru') {
+    if ($_SESSION['level'] == 'guru') {
       echo "<li><a href='index.php'><i class='fa fa-dashboard'></i> <span>Dashboard</span></a></li>";
     }
     ?> 

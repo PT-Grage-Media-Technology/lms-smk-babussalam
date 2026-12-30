@@ -1,15 +1,15 @@
-<?php if ($_GET[act]==''){ ?>
+<?php if ($_GET['act']==''){ ?>
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
-                  <h3 class="box-title"><?php if (isset($_GET[tahun])){ echo "Data Kompetensi Dasar"; }else{ echo "Data Kompetensi Dasar pada ".date('Y'); } ?></h3>
+                  <h3 class="box-title"><?php if (isset($_GET['tahun'])){ echo "Data Kompetensi Dasar"; }else{ echo "Data Kompetensi Dasar pada ".date('Y'); } ?></h3>
                   <form style='margin-right:5px; margin-top:0px' class='pull-right' action='' method='GET'>
                     <select name='tahun' style='padding:4px'>
                         <?php 
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET[tahun]==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k[id_tahun_akademik]){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -40,7 +40,7 @@
                     </thead>
                     <tbody>
                   <?php
-                    if (isset($_GET[tahun])){
+                    if (isset($_GET['tahun'])){
                       $tampil = mysql_query("SELECT a.*, e.nama_kelas, b.namamatapelajaran, b.kode_pelajaran, c.nama_guru, d.nama_ruangan FROM rb_jadwal_pelajaran a 
                                             JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran
                                               JOIN rb_guru c ON a.nip=c.nip 
@@ -82,13 +82,13 @@
             </div>
 
 <?php 
-}elseif($_GET[act]=='lihat'){
+}elseif($_GET['act']=='lihat'){
     $d = mysql_fetch_array(mysql_query("SELECT a.kode_kelas, b.nama_kelas, c.namamatapelajaran, d.nama_guru FROM `rb_jadwal_pelajaran` a JOIN rb_kelas b ON a.kode_kelas=b.kode_kelas JOIN rb_mata_pelajaran c ON a.kode_pelajaran=c.kode_pelajaran JOIN rb_guru d ON a.nip=d.nip where a.kodejdwl='$_GET[id]'"));
             echo "<div class='col-xs-12'>  
               <div class='box'>
                 <div class='box-header'>
                   <h3 class='box-title'>Kompetensi Dasar</h3>";
-                  if($_SESSION[level]!='kepala'){
+                  if($_SESSION['level']!='kepala'){
                       echo "<a class='pull-right btn btn-primary btn-sm' href='index.php?view=kompetensiguru&act=tambah&jdwl=$_GET[id]'>Tambahkan Kompetensi Dasar</a>";
                   }
                 echo "</div>
@@ -109,7 +109,7 @@
                         <th style='width:20px'>No</th>
                         <th>Ranah</th>
                         <th>Indikator</th>";
-                        if($_SESSION[level]!='kepala'){
+                        if($_SESSION['level']!='kepala'){
                             echo "<th>Action</th>";
                         }
                       echo "</tr>
@@ -121,7 +121,7 @@
                     echo "<tr><td>$no</td>
                               <td>$r[ranah]</td>
                               <td>$r[kompetensi_dasar]</td>";
-                              if($_SESSION[level]!='kepala'){
+                              if($_SESSION['level']!='kepala'){
                                 echo "<td style='width:80px !important'><center>
                                         <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=kompetensiguru&act=edit&id=$r[id_kompetensi_dasar]&jdwl=$_GET[id]'><span class='glyphicon glyphicon-edit'></span></a>
                                         <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=kompetensiguru&hapus=$r[id_kompetensi_dasar]&jdwl=$_GET[id]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -131,7 +131,7 @@
                       $no++;
                       }
 
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                         mysql_query("DELETE FROM rb_kompetensi_dasar where id_kompetensi_dasar='$_GET[hapus]'");
                         echo "<script>document.location='index.php?view=kompetensiguru&act=lihat&id=$_GET[jdwl]';</script>";
                       }
@@ -142,8 +142,8 @@
                 </div>
             </div>";
 
-}elseif($_GET[act]=='tambah'){
-    if (isset($_POST[tambah])){
+}elseif($_GET['act']=='tambah'){
+    if (isset($_POST['tambah'])){
         mysql_query("INSERT INTO rb_kompetensi_dasar VALUES(NULL,'$_POST[jdwl]','$_POST[e]','$_POST[f]','".date('Y-m-d H:i:s')."')");
         echo "<script>document.location='index.php?view=kompetensiguru&act=lihat&id=$_POST[jdwl]';</script>";
     }
@@ -202,8 +202,8 @@
               </form>
             </div>";
 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
         mysql_query("UPDATE rb_kompetensi_dasar SET ranah = '$_POST[e]',
                                                     kompetensi_dasar = '$_POST[f]' where id_kompetensi_dasar='$_POST[id]'");
         echo "<script>document.location='index.php?view=kompetensiguru&act=lihat&id=$_POST[jdwl]';</script>";

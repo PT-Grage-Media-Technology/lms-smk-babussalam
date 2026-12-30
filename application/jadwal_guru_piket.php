@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
@@ -77,7 +77,7 @@
                 <th>Hari</th>
                 <th>Guru</th>
                 <?php
-        if($_SESSION[level] != 'kepala'){ ?>
+        if($_SESSION['level'] != 'kepala'){ ?>
                 <th>Action</th>
                 <?php } ?>
               </tr>
@@ -94,7 +94,7 @@
                                 <td>$r[nip]</td>
                                 <td>$r[hari]</td>
                                 <td>$r[nama_guru]</td>";
-                                if($_SESSION[level] != 'kepala'){
+                                if($_SESSION['level'] != 'kepala'){
 
                                   echo "<td style='width:80px !important'><center>
                                                     <a class='btn btn-success btn-xs' title='Lihat Journal' href='index.php?view=jadwalgurupiket&act=edit&nip=$r[nip]'><span class='glyphicon glyphicon-pencil'></span> Edit</a>
@@ -116,8 +116,8 @@
     </div>
   </div>
   <?php
-} elseif ($_GET[act] == 'tambah') {
-  if (isset($_POST[tambah])) {
+} elseif ($_GET['act'] == 'tambah') {
+  if (isset($_POST['tambah'])) {
     $tanggalInput = date('Y-m-d H:i:s'); // Format sesuai dengan format yang diinginkan di database
     mysql_query("INSERT INTO rb_jadwal_guru_piket VALUES(NULL,'$_POST[nip]','$_POST[hari]','$tanggalInput')");
     echo "<script>document.location='index.php?view=jadwalgurupiket';</script>";
@@ -171,8 +171,8 @@
                   </div>
               </form>
             </div>";
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[edit])) { // Mengubah 'tambah' menjadi 'edit'
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['edit'])) { // Mengubah 'tambah' menjadi 'edit'
     // $tanggal = tgl_simpan($_POST[tanggal]);
     $tanggalInput = date('Y-m-d H:i:s'); // Format sesuai dengan format yang diinginkan di database
     mysql_query("UPDATE rb_jadwal_guru_piket SET nip='$_POST[nip]', hari='$_POST[hari]', waktu_input='$tanggalInput' WHERE id='$_POST[id]'"); // Mengubah query untuk update
@@ -230,7 +230,7 @@
                     </div>
                 </form>
               </div>";
-} elseif ($_GET[act] == 'delete') { // Menambahkan logika untuk menghapus
+} elseif ($_GET['act'] == 'delete') { // Menambahkan logika untuk menghapus
   $nip = $_GET['nip']; // Mengambil nip dari GET
   mysql_query("DELETE FROM rb_jadwal_guru_piket WHERE nip='$nip'"); // Menghapus data berdasarkan nip
   echo "<script>document.location='index.php?view=jadwalgurupiket';</script>"; // Redirect setelah penghapusan

@@ -1,11 +1,11 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
   <div class="col-xs-12">
     <div class="box">
       <div class="box-header">
         <h3 class="box-title">Data Aktivasi Pendaftaran </h3>
-        <?php if ($_SESSION[level] != 'kepala') { ?>
+        <?php if ($_SESSION['level'] != 'kepala') { ?>
           <form style='margin-right:5px; margin-top:0px' class='pull-right' action='' method='POST'>
-            <input type="text" name='nama' style='padding:3px; width:250px' placeholder='Nama Calon Siswa' value='<?php echo $_GET[angkatan]; ?>'>
+            <input type="text" name='nama' style='padding:3px; width:250px' placeholder='Nama Calon Siswa' value='<?php echo $_GET['angkatan']; ?>'>
             <select name='status' style='padding:4px'>
               <option value='' selected>- Pilih Status -</option>
               <option value='sma'>SMA</option>
@@ -27,7 +27,7 @@
                 <th>Status</th>
                 <th>Proses</th>
                 <th>Waktu Input</th>
-                <?php if ($_SESSION[level] != 'kepala') { ?>
+                <?php if ($_SESSION['level'] != 'kepala') { ?>
                   <th style='width:95px'>Action</th>
                 <?php } ?>
               </tr>
@@ -49,7 +49,7 @@
                               <td>$r[status]</td>
                               <td>$proses</td>
                               <td>" . tgl_indo($ex[0]) . ", " . $ex[1] . "</td>";
-                if ($_SESSION[level] != 'kepala') {
+                if ($_SESSION['level'] != 'kepala') {
                   echo "<td><center>
                                 <a target='_BLANK' class='btn btn-success btn-xs' title='Print Kartu' href='print-psb3.php?id=$r[id_aktivasi]'><span class='glyphicon glyphicon-print'></span> Print</a>
                                 <a class='btn btn-info btn-xs' title='Edit Data' href='?view=psbaktivasi&act=edit&id=$r[id_aktivasi]'><span class='glyphicon glyphicon-edit'></span></a>
@@ -59,15 +59,15 @@
                 echo "</tr>";
                 $no++;
               }
-              if (isset($_GET[hapus])) {
+              if (isset($_GET['hapus'])) {
                 mysql_query("DELETE FROM rb_psb_aktivasi where id_aktivasi='$_GET[hapus]'");
                 echo "<script>document.location='index.php?view=psbaktivasi';</script>";
               }
 
-              if (isset($_POST[tambahkan])) {
-                if ($_POST[status] == 'sma') {
+              if (isset($_POST['tambahkan'])) {
+                if ($_POST['status'] == 'sma') {
                   $kode = "SMA-" . date('YmdHis');
-                } elseif ($_POST[status] == 'smk') {
+                } elseif ($_POST['status'] == 'smk') {
                   $kode = "SMK-" . date('YmdHis');
                 } else {
                   $kode = "SMP-" . date('YmdHis');
@@ -84,15 +84,15 @@
     </div><!-- /.box -->
   </div>
 <?php
-} elseif ($_GET[act] == 'edit') {
-  if (isset($_POST[update])) {
+} elseif ($_GET['act'] == 'edit') {
+  if (isset($_POST['update'])) {
     $cek = mysql_fetch_array(mysql_query("SELECT * FROM rb_psb_aktivasi where id_aktivasi='$_POST[id]'"));
-    if ($cek[status] == $_POST[b]) {
-      $kodea = $_POST[kode];
+    if ($cek[status] == $_POST['b']) {
+      $kodea = $_POST['kode'];
     } else {
-      if ($_POST[b] == 'sma') {
+      if ($_POST['b'] == 'sma') {
         $kodea = "SMA-" . date('YmdHis');
-      } elseif ($_POST[b] == 'smk') {
+      } elseif ($_POST['b'] == 'smk') {
         $kodea = "SMK-" . date('YmdHis');
       } else {
         $kodea = "SMP-" . date('YmdHis');

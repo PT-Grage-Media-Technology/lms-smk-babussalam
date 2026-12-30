@@ -1,4 +1,4 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
@@ -48,11 +48,11 @@
               </div><!-- /.box -->
             </div>
 <?php 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
-      $data = md5($_POST[b]);
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
+      $data = md5($_POST['b']);
       $passs=hash("sha512",$data);
-      if (trim($_POST[b])==''){
+      if (trim($_POST['b'])==''){
         mysql_query("UPDATE rb_users SET username = '$_POST[a]',
                                          nama_lengkap = '$_POST[c]',
                                          email = '$_POST[d]',

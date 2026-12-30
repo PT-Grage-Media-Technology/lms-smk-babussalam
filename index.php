@@ -513,10 +513,10 @@ if (isset($_SESSION['id'])) {
 
         <section class="content">
           <?php
-          if ($_GET[view] == 'home' or $_GET[view] == '') {
-            if ($_SESSION[level] == 'siswa') {
+          if ($_GET['view'] == 'home' or $_GET['view'] == '') {
+            if ($_SESSION['level'] == 'siswa') {
               include "application/home_siswa.php";
-            } elseif ($_SESSION[level] == 'guru') {
+            } elseif ($_SESSION['level'] == 'guru') {
               $_GET['id'] = $_SESSION['id'];
               $_GET['act'] = 'detailguru';
               echo "<div class='row'>";
@@ -530,151 +530,151 @@ if (isset($_SESSION['id'])) {
               include "application/home_admin_row2.php";
               echo "</div>";
             }
-          } elseif ($_GET[view] == 'master_kelompok_pkl') {
+          } elseif ($_GET['view'] == 'master_kelompok_pkl') {
             $_SESSION['is_kurikulum'];
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/pkl/kelompok_pkl.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_mapel_pkl') {
+          } elseif ($_GET['view'] == 'master_mapel_pkl') {
             $_SESSION['is_kurikulum'];
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/pkl/master_mata_pelajaran_pkl.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'hari_libur_nasional') {
+          } elseif ($_GET['view'] == 'hari_libur_nasional') {
             $_SESSION['is_kurikulum'];
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/pkl/hari_libur_nasional.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'agenda_kegiatan_guru') {
+          } elseif ($_GET['view'] == 'agenda_kegiatan_guru') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/agenda_kegiatan_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absen_manual_kegiatan_guru') {
+          } elseif ($_GET['view'] == 'absen_manual_kegiatan_guru') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/absen_manual_kegiatan_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absensi_kegiatan_siswa') {
+          } elseif ($_GET['view'] == 'absensi_kegiatan_siswa') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_kegiatan_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absensi_kehadiran_guru') {
+          } elseif ($_GET['view'] == 'absensi_kehadiran_guru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_kehadiran_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbmenu') {
+          } elseif ($_GET['view'] == 'psbmenu') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_menu.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbhalaman') {
+          } elseif ($_GET['view'] == 'psbhalaman') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_halaman.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbsma') {
+          } elseif ($_GET['view'] == 'psbsma') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_pendaftaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbsmk') {
+          } elseif ($_GET['view'] == 'psbsmk') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_pendaftaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbsmp') {
+          } elseif ($_GET['view'] == 'psbsmp') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_pendaftaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'psbaktivasi') {
+          } elseif ($_GET['view'] == 'psbaktivasi') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/psb_aktivasi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'jadwalgurupiket') {
+          } elseif ($_GET['view'] == 'jadwalgurupiket') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/jadwal_guru_piket.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'journalkbm') {
+          } elseif ($_GET['view'] == 'journalkbm') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/journal_semua.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'journalguru') {
+          } elseif ($_GET['view'] == 'journalguru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/journal_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kerangkapembelajaran') {
+          } elseif ($_GET['view'] == 'kerangkapembelajaran') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/kerangka_pembelajaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kompetensiguru') {
+          } elseif ($_GET['view'] == 'kompetensiguru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/kompetensidasar_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'siswa') {
+          } elseif ($_GET['view'] == 'siswa') {
             echo "<div class='row'>";
             include "application/master_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'guru') {
+          } elseif ($_GET['view'] == 'guru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/master_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'masterpoinkinerja') {
+          } elseif ($_GET['view'] == 'masterpoinkinerja') {
             echo "<div class='row'>";
             include "application/master_poinkegiatan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'inputpoinkinerja') {
+          } elseif ($_GET['view'] == 'inputpoinkinerja') {
             echo "<div class='row'>";
             include "application/guru_inputkinerja.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekapkinerjaguru') {
+          } elseif ($_GET['view'] == 'rekapkinerjaguru') {
             echo "<div class='row'>";
             include "application/rekap_kinerja_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_kokurikuler') {
+          } elseif ($_GET['view'] == 'master_kokurikuler') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/master_kokurikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_rubrik_kokurikuler') {
+          } elseif ($_GET['view'] == 'master_rubrik_kokurikuler') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/master_rubrik_kokurikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'nilai_kokurikuler') {
+          } elseif ($_GET['view'] == 'nilai_kokurikuler') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/nilai_kokurikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absensi_kokurikuler') {
+          } elseif ($_GET['view'] == 'absensi_kokurikuler') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_kokurikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'wakilkepala') {
+          } elseif ($_GET['view'] == 'wakilkepala') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_wakilkepala.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'admin') {
+          } elseif ($_GET['view'] == 'admin') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_admin.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kelas') {
+          } elseif ($_GET['view'] == 'kelas') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_kelas.php";
@@ -689,17 +689,17 @@ if (isset($_SESSION['id'])) {
             echo "<div class='row'>";
             include "application/master-angkatan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'gedung') {
+          } elseif ($_GET['view'] == 'gedung') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_gedung.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'ruangan') {
+          } elseif ($_GET['view'] == 'ruangan') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_ruangan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'nilai') {
+          } elseif ($_GET['view'] == 'nilai') {
 
             // Periksa apakah user memiliki level 'admin' atau 'kurikulum'
             if ($_SESSION['level'] == 'admin') {
@@ -719,22 +719,22 @@ if (isset($_SESSION['id'])) {
             } else {
               echo "<script> window.location.href = 'index.php'; // Redirect ke halaman login</script>";
             }
-          } elseif ($_GET[view] == 'golongan') {
+          } elseif ($_GET['view'] == 'golongan') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_golongan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'ptk') {
+          } elseif ($_GET['view'] == 'ptk') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_ptk.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'matapelajaran') {
+          } elseif ($_GET['view'] == 'matapelajaran') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_matapelajaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'jadwalpelajaran') {
+          } elseif ($_GET['view'] == 'jadwalpelajaran') {
             if ($_SESSION['level'] === 'superuser' || $_SESSION['level'] === 'kepala' || $_SESSION['is_kurikulum'] == 'true' || $_SESSION['is_penjamin_mutu'] == 'true') {
               echo "<div class='row'>";
               include "application/master_jadwalpelajaran.php";
@@ -746,103 +746,103 @@ if (isset($_SESSION['id'])) {
             //   echo "<div class='row'>";
             //   include "application/master_jadwalpelajaran.php";
             //   echo "</div>";
-          } elseif ($_GET[view] == 'jurusan') {
+          } elseif ($_GET['view'] == 'jurusan') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_jurusan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kurikulum') {
+          } elseif ($_GET['view'] == 'kurikulum') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_kurikulum.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'predikat') {
+          } elseif ($_GET['view'] == 'predikat') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_predikat.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'statuspegawai') {
+          } elseif ($_GET['view'] == 'statuspegawai') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_statuspegawai.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'identitas') {
+          } elseif ($_GET['view'] == 'identitas') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_identitas.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'datarating') {
+          } elseif ($_GET['view'] == 'datarating') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_rating.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kelompokmapel') {
+          } elseif ($_GET['view'] == 'kelompokmapel') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_kelompokmapel.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'kompetensidasar') {
+          } elseif ($_GET['view'] == 'kompetensidasar') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_kompetensidasar.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'penilaiandiri') {
+          } elseif ($_GET['view'] == 'penilaiandiri') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_penilaiandiri.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'pertanyaanrefleksi') {
+          } elseif ($_GET['view'] == 'pertanyaanrefleksi') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_pertanyaanrefleksi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'persentasebobotrapot') {
+          } elseif ($_GET['view'] == 'persentasebobotrapot') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/persentasebobotrapot.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'penilaianteman') {
+          } elseif ($_GET['view'] == 'penilaianteman') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/master_penilaianteman.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'jadwalguru') {
+          } elseif ($_GET['view'] == 'jadwalguru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/home_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'aktivitaspembelajaran') {
+          } elseif ($_GET['view'] == 'aktivitaspembelajaran') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/aktivitas_pembelajaran.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekap_absen_pertemuan') {
+          } elseif ($_GET['view'] == 'rekap_absen_pertemuan') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/rekap_absen_guru_pertemuan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekap_absen_guru_sesi') {
+          } elseif ($_GET['view'] == 'rekap_absen_guru_sesi') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/rekap_absen_guru_sesi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'download_foto_kegiatan') {
+          } elseif ($_GET['view'] == 'download_foto_kegiatan') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/download_foto_kegiatan.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absensiswa') {
+          } elseif ($_GET['view'] == 'absensiswa') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'exportsrl') {
+          } elseif ($_GET['view'] == 'exportsrl') {
             // cek_session_guru();
             echo "<div class='row'>";
             if (file_exists("application/export_srl.php")) {
               include "application/export_srl.php";
             }
-          } elseif ($_GET[view] == 'rekapsrl') {
+          } elseif ($_GET['view'] == 'rekapsrl') {
             // cek_session_guru();
             echo "<div class='row'>";
             if (file_exists("application/rekap_srl.php")) {
@@ -851,51 +851,51 @@ if (isset($_SESSION['id'])) {
               echo "File rekap_srl.php tidak ditemukan.";
             }
             echo "</div>";
-          } elseif ($_GET[view] == 'rekapguru') {
+          } elseif ($_GET['view'] == 'rekapguru') {
             $_SESSION['is_kurikulum'];
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_siswa_detail.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'refleksiguru') {
+          } elseif ($_GET['view'] == 'refleksiguru') {
             $_SESSION['is_kurikulum'];
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/refleksi_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'refleksi_teman_sejawat') {
+          } elseif ($_GET['view'] == 'refleksi_teman_sejawat') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/refleksi_teman_sejawat.php";
-          } elseif ($_GET[view] == 'refleksimengajar') {
+          } elseif ($_GET['view'] == 'refleksimengajar') {
             echo "<div class='row'>";
             include "application/refleksi_mengajar_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'remedial') {
+          } elseif ($_GET['view'] == 'remedial') {
             echo "<div class='row'>";
             include "application/remedial.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'industrimitra') {
+          } elseif ($_GET['view'] == 'industrimitra') {
             $_SESSION['is_kurikulum'];
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/industri_mitra.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekapabsenkelas') {
+          } elseif ($_GET['view'] == 'rekapabsenkelas') {
             // if($_SESSION['is_kesiswaan'] == true){
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/rekap_absen_kelas.php";
             echo "</div>";
             // }
-          } elseif ($_GET[view] == 'rekapabsensiswa') {
+          } elseif ($_GET['view'] == 'rekapabsensiswa') {
             // if($_SESSION['is_kesiswaan'] == true){
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/absensi_siswa_rekap.php";
             echo "</div>";
             // }
-          } elseif ($_GET[view] == 'rekapabsensiswa_hari_mengajar') {
+          } elseif ($_GET['view'] == 'rekapabsensiswa_hari_mengajar') {
             // if($_SESSION['is_kesiswaan'] == true){
             // cek_session_guru();
             echo "<div class='row'>";
@@ -903,218 +903,218 @@ if (isset($_SESSION['id'])) {
 
             echo "</div>";
             // }
-          } elseif ($_GET[view] == 'rekap_absen_siswa_pertemuan') {
+          } elseif ($_GET['view'] == 'rekap_absen_siswa_pertemuan') {
             // if($_SESSION['is_kesiswaan'] == true){
             // cek_session_guru();
             echo "<div class='row'>";
             include "application/rekap_absen_siswa_pertemuan.php";
             echo "</div>";
             // }
-          } elseif ($_GET[view] == 'export_to_excel') {
+          } elseif ($_GET['view'] == 'export_to_excel') {
             echo "<div class='row'>";
             include "application/export_to_excel.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absenguru') {
+          } elseif ($_GET['view'] == 'absenguru') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/absensi_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'bahantugas') {
+          } elseif ($_GET['view'] == 'bahantugas') {
             echo "<div class='row'>";
             include "application/bahan_tugas.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'soal') {
+          } elseif ($_GET['view'] == 'soal') {
             echo "<div class='row'>";
             include "application/quiz_ujian_soal.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'forum') {
+          } elseif ($_GET['view'] == 'forum') {
             echo "<div class='row'>";
             include "application/forum_diskusi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rating') {
+          } elseif ($_GET['view'] == 'rating') {
             echo "<div class='row'>";
             include "application/rating.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'penilaiandirisiswa') {
+          } elseif ($_GET['view'] == 'penilaiandirisiswa') {
             echo "<div class='row'>";
             include "application/penilaiandiri_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'penilaiantemansiswa') {
+          } elseif ($_GET['view'] == 'penilaiantemansiswa') {
             echo "<div class='row'>";
             include "application/penilaianteman_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'sumatifharian') {
+          } elseif ($_GET['view'] == 'sumatifharian') {
             echo "<div class='row'>";
             include "application/raport/raport_sumatif_harian.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raport') {
+          } elseif ($_GET['view'] == 'raport') {
             echo "<div class='row'>";
             include "application/raport.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raportuts') {
+          } elseif ($_GET['view'] == 'raportuts') {
             echo "<div class='row'>";
             include "application/raport_uts.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raportsas') {
+          } elseif ($_GET['view'] == 'raportsas') {
             echo "<div class='row'>";
             include "application/raport_sas.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raportcetak') {
+          } elseif ($_GET['view'] == 'raportcetak') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport_cetak.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rankingsiswa') {
+          } elseif ($_GET['view'] == 'rankingsiswa') {
             echo "<div class='row'>";
             include "application/raport_ranking.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raport_arsip') {
+          } elseif ($_GET['view'] == 'raport_arsip') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport_arsip.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raportcetakuts') {
+          } elseif ($_GET['view'] == 'raportcetakuts') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport_cetak_uts.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'capaianhasilbelajar') {
+          } elseif ($_GET['view'] == 'capaianhasilbelajar') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport/raport_capaian_hasil_belajar.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'extrakulikuler') {
+          } elseif ($_GET['view'] == 'extrakulikuler') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport/raport_extrakulikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'prestasi') {
+          } elseif ($_GET['view'] == 'prestasi') {
             // cek_session_admin();
             echo "<div class='row'>";
             include "application/raport/raport_prestasi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'archive_siswa_admin') {
+          } elseif ($_GET['view'] == 'archive_siswa_admin') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/arsip/archive_siswa_admin.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'archive_siswa') {
+          } elseif ($_GET['view'] == 'archive_siswa') {
             echo "<div class='row'>";
             include "application/arsip/archive_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'archive_siswa_detail') {
+          } elseif ($_GET['view'] == 'archive_siswa_detail') {
             echo "<div class='row'>";
             include "application/arsip/archive_siswa_detail.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'arsip_walikelas') {
+          } elseif ($_GET['view'] == 'arsip_walikelas') {
             echo "<div class='row'>";
             include "application/master_arsip_walikelas.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raport_ekskul_pembina') {
+          } elseif ($_GET['view'] == 'raport_ekskul_pembina') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/raport/raport_eskul_pembina.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'proses_kenaikan') {
+          } elseif ($_GET['view'] == 'proses_kenaikan') {
             echo "<div class='row'>";
             include "application/arsip/proses_kenaikan_kelas.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'bukuinduk') {
+          } elseif ($_GET['view'] == 'bukuinduk') {
             cek_walikelas();
             echo "<div class='row'>";
             include "application/buku_induk.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'dokumentasi') {
+          } elseif ($_GET['view'] == 'dokumentasi') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/dokumentasi.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absensiguru') {
+          } elseif ($_GET['view'] == 'absensiguru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/guru_piket.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'dokumentasiguru') {
+          } elseif ($_GET['view'] == 'dokumentasiguru') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/dokumentasi_guru.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'dokumentasisiswa') {
+          } elseif ($_GET['view'] == 'dokumentasisiswa') {
             cek_session_siswa();
             echo "<div class='row'>";
             include "application/dokumentasi_siswa.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'sms') {
+          } elseif ($_GET['view'] == 'sms') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/sms/sms.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'broadcast') {
+          } elseif ($_GET['view'] == 'broadcast') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/sms/broadcast.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'autoreply') {
+          } elseif ($_GET['view'] == 'autoreply') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/sms/autoreply.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'smstoweb') {
+          } elseif ($_GET['view'] == 'smstoweb') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/sms/sms_to_web.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'outboxautoreply') {
+          } elseif ($_GET['view'] == 'outboxautoreply') {
             cek_session_admin();
             echo "<div class='row'>";
             include "application/sms/outbox_autoreply.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_pembina_ekstrakulikuler') {
+          } elseif ($_GET['view'] == 'master_pembina_ekstrakulikuler') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/pembina_ekstrakulikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_ekstrakulikuler') {
+          } elseif ($_GET['view'] == 'master_ekstrakulikuler') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/master_ekstrakulikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'jadwal_ekstrakulikuler') {
+          } elseif ($_GET['view'] == 'jadwal_ekstrakulikuler') {
             cek_session_adminkhusus();
             echo "<div class='row'>";
             include "application/jadwal_ekstrakulikuler.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'master_anggota_ekstrakulikuler') {
+          } elseif ($_GET['view'] == 'master_anggota_ekstrakulikuler') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/anggota_ekskul.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'raport_ekskul_pembina') {
+          } elseif ($_GET['view'] == 'raport_ekskul_pembina') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/raport/raport_eskul_pembina.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'jadwal_ekskul_pembina') {
+          } elseif ($_GET['view'] == 'jadwal_ekskul_pembina') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/jadwal_ekskul_pembina.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'agenda_ekskul') {
+          } elseif ($_GET['view'] == 'agenda_ekskul') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/agenda_ekskul.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'absen_ekskul') {
+          } elseif ($_GET['view'] == 'absen_ekskul') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/absen_ekskul.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekap_absen_ekskul_pembina') {
+          } elseif ($_GET['view'] == 'rekap_absen_ekskul_pembina') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/rekap_absen_ekskul_pembina.php";
             echo "</div>";
-          } elseif ($_GET[view] == 'rekap_absen_ekskul_siswa') {
+          } elseif ($_GET['view'] == 'rekap_absen_ekskul_siswa') {
             cek_session_guru();
             echo "<div class='row'>";
             include "application/rekap_absen_ekskul_siswa.php";
@@ -1204,7 +1204,7 @@ if (isset($_SESSION['id'])) {
             <h4 class="modal-title" id="myModalLabel">Berikan Siswa Nilai Essai</h4>
           </div>
           <form method='POST'
-            action='index.php?view=soal&act=semuajawabansiswa&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&id=<?php echo $_GET[id]; ?>&kd=<?php echo $_GET[kd]; ?>&noinduk=<?php echo $_GET[noinduk]; ?>'
+            action='index.php?view=soal&act=semuajawabansiswa&jdwl=<?php echo $_GET['jdwl']; ?>&idsoal=<?php echo $_GET['idsoal']; ?>&id=<?php echo $_GET['id']; ?>&kd=<?php echo $_GET['kd']; ?>&noinduk=<?php echo $_GET['noinduk']; ?>'
             class="form-horizontal">
             <div class="modal-body">
               <div class="form-group">
@@ -1232,7 +1232,7 @@ if (isset($_SESSION['id'])) {
             <h4 class="modal-title" id="myModalLabel">Tambahkan Soal Essai</h4>
           </div>
           <form method='POST'
-            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&kode_kelas=<?php echo $_GET[kode_kelas]; ?>&kd=<?php echo $_GET[kd]; ?>'
+            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET['jdwl']; ?>&idsoal=<?php echo $_GET['idsoal']; ?>&kode_kelas=<?php echo $_GET['kode_kelas']; ?>&kd=<?php echo $_GET['kd']; ?>'
             class="form-horizontal">
             <div class="modal-body">
 
@@ -1262,7 +1262,7 @@ if (isset($_SESSION['id'])) {
             <h4 class="modal-title" id="myModalLabel">Tambahkan Soal Objektif</h4>
           </div>
           <form method='POST'
-            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET[jdwl]; ?>&idsoal=<?php echo $_GET[idsoal]; ?>&kode_kelas=<?php echo $_GET[kode_kelas]; ?>&kd=<?php echo $_GET[kd]; ?>'
+            action='index.php?view=soal&act=semuasoal&jdwl=<?php echo $_GET['jdwl']; ?>&idsoal=<?php echo $_GET['idsoal']; ?>&kode_kelas=<?php echo $_GET['kode_kelas']; ?>&kd=<?php echo $_GET['kd']; ?>'
             class="form-horizontal">
             <div class="modal-body">
               <div class="form-group">

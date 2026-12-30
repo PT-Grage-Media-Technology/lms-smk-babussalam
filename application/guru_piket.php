@@ -1,4 +1,4 @@
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
 <div class="col-xs-12">
     <div class="box">
         <div class="box-header">
@@ -127,7 +127,7 @@
     </div>
 </div>
 <?php
-} elseif ($_GET[act] == 'detail') {
+} elseif ($_GET['act'] == 'detail') {
     cek_session_guru();
     
     if(isset($_GET['hapus'])){
@@ -261,7 +261,7 @@
         echo "Data tidak ditemukan.";
     }
 
-}elseif ($_GET[act] == 'setujui') {
+}elseif ($_GET['act'] == 'setujui') {
     // ambil data tujuan belajar mengajar
     $tujuan_belajar = mysql_query("SELECT * FROM rb_journal_list a JOIN rb_rekap_absen_guru b ON a.users=b.nip WHERE a.users='$_GET[nip]' AND DAY(a.tanggal) = DAY(b.tanggal) AND MONTH(a.tanggal) = MONTH(b.tanggal) AND DAY(a.tanggal) = '$_GET[tanggal]' AND MONTH(a.tanggal) = '$_GET[bulan]'");
     
@@ -291,7 +291,7 @@
         echo "Query error: " . mysql_error(); // Menampilkan pesan kesalahan jika query gagal
     }
 
-}elseif ($_GET[act] == 'gantikan') {
+}elseif ($_GET['act'] == 'gantikan') {
     // ambil data tujuan belajar mengajar
     $tujuan_belajar = mysql_query("UPDATE rb_journal_list SET pengganti=$_SESSION[id] WHERE id_journal=$_GET[id]");
     
@@ -305,7 +305,7 @@
           }else{
             echo "no p"; // Menampilkan pesan jika tidak ada data
           } 
-}elseif ($_GET[act] == 'agenda') {
+}elseif ($_GET['act'] == 'agenda') {
   cek_session_guru();
 
   // Simpan Agenda Piket

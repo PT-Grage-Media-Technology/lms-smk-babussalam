@@ -12,11 +12,11 @@
     }
 </style>
 
-<?php if ($_GET[act] == '') { ?>
+<?php if ($_GET['act'] == '') { ?>
     <div class="col-xs-12">
         <div class="box">
             <div class="box-header">
-                <h3 class="box-title"><?php if (isset($_GET[kelas]) and isset($_GET[tahun])) {
+                <h3 class="box-title"><?php if (isset($_GET['kelas']) and isset($_GET['tahun'])) {
                     echo "Rekap Absensi siswa";
                 } else {
                     echo "Rekap Absensi Siswa Pada Tahun " . date('Y');
@@ -146,7 +146,7 @@
                 </div>
             </div><!-- /.box-body -->
             <?php
-            if ($_GET[kelas] == '' and $_GET[tahun] == '') {
+            if ($_GET['kelas'] == '' and $_GET['tahun'] == '') {
                 echo "<center style='padding:60px; color:red'>Silahkan Memilih Tahun akademik dan Kelas Terlebih dahulu...</center>";
             }
             ?>

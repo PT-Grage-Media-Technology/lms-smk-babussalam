@@ -1,9 +1,9 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
                   <h3 class="box-title">Data Kurikulum </h3>
-                  <?php if($_SESSION[level]!='kepala'){ ?>
+                  <?php if($_SESSION['level']!='kepala'){ ?>
                   <a class='pull-right btn btn-primary btn-sm' href='index.php?view=kurikulum&act=tambah'>Tambahkan Data</a>
                   <?php } ?>
                 </div><!-- /.box-header -->
@@ -14,7 +14,7 @@
                         <th style='width:40px'>No</th>
                         <th>Nama Kurikulum</th>
                         <th>Status Aktif</th>
-                        <?php if($_SESSION[level]!='kepala'){ ?>
+                        <?php if($_SESSION['level']!='kepala'){ ?>
                         <th style='width:70px'>Action</th>
                         <?php } ?>
                       </tr>
@@ -27,7 +27,7 @@
                     echo "<tr><td>$no</td>
                               <td>$r[nama_kurikulum]</td>
                               <td>$r[status_kurikulum]</td>";
-                              if($_SESSION[level]!='kepala'){
+                              if($_SESSION['level']!='kepala'){
                         echo "<td><center>
                                 <a class='btn btn-success btn-xs' title='Edit Data' href='index.php?view=kurikulum&act=edit&id=$r[kode_kurikulum]'><span class='glyphicon glyphicon-edit'></span></a>
                                 <a class='btn btn-danger btn-xs' title='Delete Data' href='index.php?view=kurikulum&hapus=$r[kode_kurikulum]'><span class='glyphicon glyphicon-remove'></span></a>
@@ -36,7 +36,7 @@
                             echo "</tr>";
                       $no++;
                       }
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                           mysql_query("DELETE FROM rb_kurikulum where kode_kurikulum='$_GET[hapus]'");
                           echo "<script>document.location='index.php?view=kurikulum';</script>";
                       }
@@ -48,8 +48,8 @@
               </div><!-- /.box -->
             </div>
 <?php 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
         mysql_query("UPDATE rb_kurikulum SET nama_kurikulum = '$_POST[a]',
                                          status_kurikulum = '$_POST[b]' where kode_kurikulum='$_POST[id]'");
       echo "<script>document.location='index.php?view=kurikulum';</script>";
@@ -88,8 +88,8 @@
                   </div>
               </form>
             </div>";
-}elseif($_GET[act]=='tambah'){
-    if (isset($_POST[tambah])){
+}elseif($_GET['act']=='tambah'){
+    if (isset($_POST['tambah'])){
         mysql_query("INSERT INTO rb_kurikulum VALUES(NULL,'$_POST[a]','$_POST[b]')");
         echo "<script>document.location='index.php?view=kurikulum';</script>";
     }

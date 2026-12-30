@@ -152,7 +152,7 @@ if ($_GET['act'] == '') { ?>
   <?php } ?>
 
 <?php
-} elseif ($_GET[act] == 'edit') {
+} elseif ($_GET['act'] == 'edit') {
   if (isset($_POST['update'])) {
     // var_dump($_POST);
     // Validasi input
@@ -299,7 +299,7 @@ if ($_GET['act'] == '') { ?>
                         </div>
                     </form>
                   </div>";
-} elseif ($_GET[act] == 'tambah') {
+} elseif ($_GET['act'] == 'tambah') {
   if (isset($_POST['tambah'])) {
     $nip_tambah = mysql_real_escape_string($_POST['b']);
     $tahun_tambah = mysql_real_escape_string($_POST['id_tahun_akademik']);

@@ -1,4 +1,4 @@
-<?php if ($_GET[act]==''){ ?> 
+<?php if ($_GET['act']==''){ ?> 
             <div class="col-xs-12">  
               <div class="box">
                 <div class="box-header">
@@ -39,7 +39,7 @@
                             echo "</tr>";
                       $no++;
                       }
-                      if (isset($_GET[hapus])){
+                      if (isset($_GET['hapus'])){
                           mysql_query("DELETE FROM rb_users where id_user='$_GET[hapus]'");
                           echo "<script>document.location='index.php?view=admin';</script>";
                       }
@@ -52,11 +52,11 @@
               </div><!-- /.box -->
             </div>
 <?php 
-}elseif($_GET[act]=='edit'){
-    if (isset($_POST[update])){
-      $data = md5($_POST[b]);
+}elseif($_GET['act']=='edit'){
+    if (isset($_POST['update'])){
+      $data = md5($_POST['b']);
       $passs=hash("sha512",$data);
-      if (trim($_POST[b])==''){
+      if (trim($_POST['b'])==''){
         mysql_query("UPDATE rb_users SET username = '$_POST[a]',
                                          nama_lengkap = '$_POST[c]',
                                          email = '$_POST[d]',
@@ -102,9 +102,9 @@
                   </div>
               </form>
             </div>";
-}elseif($_GET[act]=='tambah'){
-    if (isset($_POST[tambah])){
-      $data = md5($_POST[b]);
+}elseif($_GET['act']=='tambah'){
+    if (isset($_POST['tambah'])){
+      $data = md5($_POST['b']);
       $passs=hash("sha512",$data);
       mysql_query("INSERT INTO rb_users VALUES(NULL,'$_POST[a]','$passs','$_POST[c]','$_POST[d]','$_POST[e]','$_POST[f]','superuser','Y')");
       echo "<script>document.location='index.php?view=admin';</script>";

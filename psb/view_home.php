@@ -1,5 +1,5 @@
 <?php
-	if (isset($_GET[cek])){
+	if (isset($_GET['cek'])){
 		$kode = anti_injection($_POST['kode']); 
 		$cek = mysql_fetch_array(mysql_query("SELECT * FROM rb_psb_aktivasi where kode_pendaftaran='$kode'"));
 		$total = mysql_num_rows(mysql_query("SELECT * FROM rb_psb_aktivasi where kode_pendaftaran='$kode'"));
