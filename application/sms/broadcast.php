@@ -21,11 +21,11 @@
                   $total = mysql_num_rows($querysms);
                   while ($s = mysql_fetch_array($querysms)){
                     if ($_POST['aa']=='1'){
-                        $target = $s[hp];
+                        $target = $s['hp'];
                     }elseif ($_POST['aa']=='2'){
-                        $target = $s[no_telpon_ayah];
+                        $target = $s['no_telpon_ayah'];
                     }else{
-                        $target = $s[no_telpon_ibu];
+                        $target = $s['no_telpon_ibu'];
                     }
                       mysql_query("INSERT INTO rb_sms VALUES(NULL,'$target','$_POST[b]')");
                   }

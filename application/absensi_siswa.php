@@ -16,7 +16,7 @@
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -29,7 +29,7 @@
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET['kelas'] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k['kode_kelas']) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -2382,7 +2382,7 @@ function alertBelumSimpanAbsen() {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";

@@ -2149,7 +2149,7 @@ if ($_GET['act'] == '') {
                           <table class='table table-condensed table-bordered'>
                           <tbody>
                             <tr><th style='background-color:#E7EAEC' width='160px' rowspan='17'>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/$s[foto]'>";
@@ -2166,11 +2166,11 @@ if ($_GET['act'] == '') {
   $kelas = mysql_query("SELECT * FROM rb_kelas");
   while ($a = mysql_fetch_array($kelas)) {
     if ($_SESSION['level'] == 'siswa') {
-      if ($a[kode_kelas] == $s[kode_kelas]) {
+      if ($a['kode_kelas'] == $s['kode_kelas']) {
         echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
       }
     } else {
-      if ($a[kode_kelas] == $s[kode_kelas]) {
+      if ($a['kode_kelas'] == $s['kode_kelas']) {
         echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
       } else {
         echo "<option value='$a[kode_kelas]'>$a[nama_kelas]</option>";
@@ -2213,11 +2213,11 @@ if ($_GET['act'] == '') {
   $jurusan = mysql_query("SELECT * FROM rb_jurusan");
   while ($a = mysql_fetch_array($jurusan)) {
     if ($_SESSION['level'] == 'siswa') {
-      if ($a[kode_jurusan] == $s[kode_jurusan]) {
+      if ($a['kode_jurusan'] == $s['kode_jurusan']) {
         echo "<option value='$a[kode_jurusan]' selected>$a[nama_jurusan]</option>";
       }
     } else {
-      if ($a[kode_jurusan] == $s[kode_jurusan]) {
+      if ($a['kode_jurusan'] == $s['kode_jurusan']) {
         echo "<option value='$a[kode_jurusan]' selected>$a[nama_jurusan]</option>";
       } else {
         echo "<option value='$a[kode_jurusan]'>$a[nama_jurusan]</option>";
@@ -2253,7 +2253,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Jenis Kelamin -</option>";
   $jk = mysql_query("SELECT * FROM rb_jenis_kelamin");
   while ($a = mysql_fetch_array($jk)) {
-    if ($a[id_jenis_kelamin] == $s[id_jenis_kelamin]) {
+    if ($a['id_jenis_kelamin'] == $s['id_jenis_kelamin']) {
       echo "<option value='$a[id_jenis_kelamin]' selected>$a[jenis_kelamin]</option>";
     } else {
       echo "<option value='$a[id_jenis_kelamin]'>$a[jenis_kelamin]</option>";
@@ -2264,7 +2264,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Agama -</option>";
   $agama = mysql_query("SELECT * FROM rb_agama");
   while ($a = mysql_fetch_array($agama)) {
-    if ($a[id_agama] == $s[id_agama]) {
+    if ($a['id_agama'] == $s['id_agama']) {
       echo "<option value='$a[id_agama]' selected>$a[nama_agama]</option>";
     } else {
       echo "<option value='$a[id_agama]'>$a[nama_agama]</option>";
@@ -2280,7 +2280,7 @@ if ($_GET['act'] == '') {
                             <tr><th scope='row'>Penerima KPS</th> <td><input type='text' class='form-control' value='$s[penerima_kps]' name='bm'></td></tr>
                             <tr><th scope='row'>No KPS</th> <td><input type='text' class='form-control' value='$s[no_kps]' name='bn'></td></tr>
                             <tr><th scope='row'>Status Siswa $lock_status_siswa</th> <td>";
-  if ($s[status_siswa] == 'Aktif') {
+  if ($s['status_siswa'] == 'Aktif') {
     echo "<input type='radio' name='bo' value='Aktif' checked $disabled_siswa> Aktif
                                                                               <input type='radio' name='bo' value='Tidak Aktif' $disabled_siswa> Tidak Aktif";
   } else {
@@ -2556,7 +2556,7 @@ if ($_GET['act'] == '') {
                           <table class='table table-condensed table-bordered'>
                           <tbody>
                             <tr><th style='background-color:#E7EAEC' width='160px' rowspan='22'>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/$s[foto]'>";
@@ -2634,7 +2634,7 @@ if ($_GET['act'] == '') {
                           <table class='table table-condensed table-bordered'>
                           <tbody>
                             <tr><th style='background-color:#E7EAEC' width='160px' rowspan='17'>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/$s[foto]'>";
@@ -2667,7 +2667,7 @@ if ($_GET['act'] == '') {
                           <tbody>
                             <tr><th width='120px' scope='row'>NIK</th> <td>$s[nik]</td></tr>
                             <tr><th scope='row'>Tempat Lahir</th> <td>$s[tempat_lahir]</td></tr>
-                            <tr><th scope='row'>Tanggal Lahir</th> <td>" . tgl_indo($s[tanggal_lahir]) . "</td></tr>
+                            <tr><th scope='row'>Tanggal Lahir</th> <td>" . tgl_indo($s['tanggal_lahir']) . "</td></tr>
                             <tr><th scope='row'>Jenis Kelamin</th> <td>$s[jenis_kelamin]</td></tr>
                             <tr><th scope='row'>Agama</th> <td>$s[nama_agama]</td></tr>
                             <tr><th scope='row'>Keb. Khusus</th> <td>$s[kebutuhan_khusus]</td></tr>
@@ -2690,7 +2690,7 @@ if ($_GET['act'] == '') {
                           <table class='table table-condensed table-bordered'>
                           <tbody>
                             <tr><th style='background-color:#E7EAEC' width='160px' rowspan='20'>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail' style='width:155px' src='foto_siswa/$s[foto]'>";
@@ -2759,7 +2759,7 @@ if ($_GET['act'] == '') {
   $no = 1;
   while ($r = mysql_fetch_array($tampil)) {
     $jwb = mysql_fetch_array(mysql_query("SELECT * FROM rb_pertanyaan_penilaian_jawab where nisn='$_GET[id]' AND id_pertanyaan_penilaian='$r[id_pertanyaan_penilaian]' AND status='diri' AND kode_kelas='$t[kode_kelas]'"));
-    if (trim($jwb[jawaban]) == '') {
+    if (trim($jwb['jawaban']) == '') {
       $jawab = "<i style='color:red'>Belum Ada Jawaban...</i>";
     } else {
       $jawab = "<i>$jwb[jawaban]</i>";
@@ -2859,7 +2859,7 @@ if ($_GET['act'] == '') {
               $no = 1;
               while ($r = mysql_fetch_array($tampil)) {
                 $jwb = mysql_fetch_array(mysql_query("SELECT * FROM rb_pertanyaan_penilaian_jawab where nisn='$_GET[id]' AND nisn_teman='$_GET[nisn]' AND id_pertanyaan_penilaian='$r[id_pertanyaan_penilaian]' AND status='teman' AND kode_kelas='$tt[kode_kelas]'"));
-                if (trim($jwb[jawaban]) == '') {
+                if (trim($jwb['jawaban']) == '') {
                   $jawab = "<i style='color:red'>Belum Ada Jawaban...</i>";
                 } else {
                   $jawab = "<i>$jwb[jawaban]</i>";

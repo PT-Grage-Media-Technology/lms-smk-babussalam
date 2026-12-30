@@ -56,7 +56,7 @@ if ($_GET['act']==''){
 }elseif ($_GET['act']=='pertanyaan'){
     if (isset($_POST['submit'])){
        $jml = mysql_fetch_array(mysql_query("SELECT count(*) as jmlp FROM `rb_pertanyaan_penilaian` where status='teman'"));
-       $n = $jml[jmlp];
+       $n = $jml['jmlp'];
        for ($i=1; $i<=$n; $i++){
          if (isset($_POST['jawab'.$i])){
            $jawab = $_POST['jawab'.$i];
@@ -64,7 +64,7 @@ if ($_GET['act']==''){
            $nisn = $_POST['nisn'.$i];
            $kelas = $_POST['kelas'.$i];
             $cek = mysql_fetch_array(mysql_query("SELECT count(*) as tot FROM rb_pertanyaan_penilaian_jawab where nisn='$_SESSION[id]' AND id_pertanyaan_penilaian='$pertanyaan' AND nisn_teman='$nisn' AND status='teman' AND kode_kelas='$kelas'"));
-            if ($cek[tot] >= 1){
+            if ($cek['tot'] >= 1){
               mysql_query("UPDATE rb_pertanyaan_penilaian_jawab SET jawaban='$jawab' where id_pertanyaan_penilaian='$pertanyaan' AND nisn='$_SESSION[id]' AND kode_kelas='$kelas'");
             }else{
               mysql_query("INSERT INTO rb_pertanyaan_penilaian_jawab VALUES(NULL,'$pertanyaan','$_SESSION[id]','$nisn','$jawab','teman','$kelas','".date('Y-m-d H:i:s')."')");

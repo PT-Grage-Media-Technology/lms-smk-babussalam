@@ -17,7 +17,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -30,7 +30,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET['kelas'] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k['kode_kelas']) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -436,7 +436,7 @@ if ($_GET['act'] == '') {
                              <option value='0' selected>- Pilih Kategori Tugas -</option>";
   $kategori = mysql_query("SELECT * FROM rb_kategori_elearning");
   while ($a = mysql_fetch_array($kategori)) {
-    if ($s[id_kategori_elearning] == $a[id_kategori_elearning]) {
+    if ($s['id_kategori_elearning'] == $a['id_kategori_elearning']) {
       echo "<option value='$a[id_kategori_elearning]' selected>$a[nama_kategori_elearning]</option>";
     } else {
       echo "<option value='$a[id_kategori_elearning]'>$a[nama_kategori_elearning]</option>";
@@ -565,7 +565,7 @@ if ($_GET['act'] == '') {
                              <option value='0' selected>- Pilih Kategori Tugas -</option>";
   $kategori = mysql_query("SELECT * FROM rb_kategori_elearning");
   while ($a = mysql_fetch_array($kategori)) {
-    if ($s[id_kategori_elearning] == $a[id_kategori_elearning]) {
+    if ($s['id_kategori_elearning'] == $a['id_kategori_elearning']) {
       echo "<option value='$a[id_kategori_elearning]' selected>$a[nama_kategori_elearning]</option>";
     } else {
       echo "<option value='$a[id_kategori_elearning]'>$a[nama_kategori_elearning]</option>";
@@ -626,7 +626,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -811,7 +811,7 @@ if ($_GET['act'] == '') {
   cek_session_siswa();
   $cek = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_elearning_jawab where id_elearning='$_GET[ide]' AND nisn='$iden[nisn]'"));
   // var_dump($iden['nisn']);
-  if ($cek[total] >= 1) {
+  if ($cek['total'] >= 1) {
     show_sweetalert_warning('Peringatan!', 'Maaf, Anda Sudah Mengirimkan Tugas ini Sebelumnya.', "index.php?view=bahantugas&act=bahantugassiswa&jdwl=" . $_GET['jdwl'] . "&id=" . $_GET['id'] . "&kd=" . $_GET['kd']);
   } else {
     if (isset($_POST['kirimkan'])) {

@@ -153,8 +153,8 @@ $jenis_raport = isset($_GET['jenis_raport']) ? $_GET['jenis_raport'] : 'Umum';
     </td>
 
     <td align="left" valign="top"><br /><br /><br /><br /><br />
-      <b><?php echo $s[walikelas]; ?><br />
-      NIP : <?php echo $s[nip]; ?></b>
+      <b><?php echo $s['walikelas']; ?><br />
+      NIP : <?php echo $s['nip']; ?></b>
     </td>
   </tr>
 </table>  -->

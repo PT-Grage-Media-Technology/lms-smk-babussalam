@@ -215,7 +215,7 @@ $logo_path = !empty($identitas['logo']) ? "../images/logo/" . $identitas['logo']
       <td>3.</td>
       <td width='190px'>Tempat,Tanggal Lahir</td>
       <td width='10px'> : </td>
-      <td> <?php echo "$s[tempat_lahir], " . tgl_raport($s[tanggal_lahir]); ?></td>
+      <td> <?php echo "$s[tempat_lahir], " . tgl_raport($s['tanggal_lahir']); ?></td>
     </tr>
     <tr>
       <td>4.</td>

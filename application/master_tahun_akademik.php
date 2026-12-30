@@ -81,7 +81,7 @@
                     <tr><th scope='row'>Nama Tahun</th>           <td><input type='text' class='form-control' name='b' value='$s[nama_tahun]'></td></tr>
                     <tr><th scope='row'>Keterangan</th>           <td><input type='text' class='form-control' name='c' value='$s[keterangan]'></td></tr>
                     <tr><th scope='row'>Aktif</th>                <td>";
-  if ($s[aktif] == 'Ya') {
+  if ($s['aktif'] == 'Ya') {
     echo "<input type='radio' name='d' value='Ya' checked> Ya
                                                                              <input type='radio' name='d' value='Tidak'> Tidak";
   } else {

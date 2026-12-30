@@ -2,14 +2,14 @@
 if ($_GET['act']==''){ 
     if (isset($_POST['submit'])){
        $jml = mysql_fetch_array(mysql_query("SELECT count(*) as jmlp FROM `rb_pertanyaan_penilaian` where status='diri'"));
-       $n = $jml[jmlp];
+       $n = $jml['jmlp'];
        for ($i=0; $i<=$n; $i++){
          if (isset($_POST['jawab'.$i])){
            $jawab = $_POST['jawab'.$i];
            $pertanyaan = $_POST['id'.$i];
            $kelas = $_POST['kelas'.$i];
             $cek = mysql_fetch_array(mysql_query("SELECT count(*) as tot FROM rb_pertanyaan_penilaian_jawab where nisn='$_SESSION[id]' AND id_pertanyaan_penilaian='$pertanyaan' AND status='diri' AND kode_kelas='$kelas'"));
-            if ($cek[tot] >= 1){
+            if ($cek['tot'] >= 1){
               mysql_query("UPDATE rb_pertanyaan_penilaian_jawab SET jawaban='$jawab' where id_pertanyaan_penilaian='$pertanyaan' AND nisn='$_SESSION[id]' AND kode_kelas='$kelas'");
             }else{
               mysql_query("INSERT INTO rb_pertanyaan_penilaian_jawab VALUES(NULL,'$pertanyaan','$_SESSION[id]','','$jawab','diri','$kelas','".date('Y-m-d H:i:s')."')");

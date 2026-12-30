@@ -73,8 +73,8 @@ $frt = mysql_fetch_array(mysql_query("SELECT * FROM rb_header_print ORDER BY id_
     </td>
 
     <td align="left" valign="top"><br /><br /><br /><br /><br />
-      <b><?php echo $s[walikelas]; ?><br />
-      NIP : <?php echo $s[nip]; ?></b>
+      <b><?php echo $s['walikelas']; ?><br />
+      NIP : <?php echo $s['nip']; ?></b>
     </td>
   </tr>
 </table> 

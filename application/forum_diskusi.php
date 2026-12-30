@@ -19,7 +19,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -32,7 +32,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET['kelas'] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k['kode_kelas']) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -241,7 +241,7 @@ if ($_GET['act'] == '') {
                 </div>
                 <div class='box-body chat' id='chat-box'>
                   <div class='item'>";
-  if (trim($topic[foto]) == '') {
+  if (trim($topic['foto']) == '') {
     echo "<img src='foto_siswa/no-image.jpg' alt='user image' class='online'>";
   } else {
     echo "<img src='foto_pegawai/$topic[foto]' alt='user image' class='online'>";
@@ -264,9 +264,9 @@ if ($_GET['act'] == '') {
                                 where a.id_forum_topic='$_GET[idtopic]' 
                                   ORDER BY a.id_forum_komentar ASC");
   while ($k = mysql_fetch_array($komentar)) {
-    if ($k[nama] == '') {
+    if ($k['nama'] == '') {
       echo "<div class='item'>";
-      if (trim($topic[foto]) == '') {
+      if (trim($topic['foto']) == '') {
         echo "<img src='foto_siswa/no-image.jpg' alt='user image' class='online'>";
       } else {
         echo "<img src='foto_pegawai/$topic[foto]' alt='user image' class='online'>";
@@ -277,7 +277,7 @@ if ($_GET['act'] == '') {
                         </div>";
     } else {
       echo "<div class='item'>";
-      if (trim($k[foto]) == '') {
+      if (trim($k['foto']) == '') {
         echo "<img src='foto_siswa/no-image.jpg' alt='user image' class='offline'>";
       } else {
         echo "<img src='foto_siswa/$k[foto]' alt='user image' class='offline'>";

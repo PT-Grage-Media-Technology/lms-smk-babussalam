@@ -9,7 +9,7 @@
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET['tahun']==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k['id_tahun_akademik']){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -164,7 +164,7 @@
                     <tr><th width='140px' scope='row'>Kelas</th>   <td><select class='form-control' name='b'>"; 
                                                 $kelas = mysql_query("SELECT * FROM rb_kelas");
                                                 while($a = mysql_fetch_array($kelas)){
-                                                  if ($e[kode_kelas]==$a[kode_kelas]){
+                                                  if ($e['kode_kelas']==$a['kode_kelas']){
                                                     echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
                                                   }
                                                 }
@@ -173,7 +173,7 @@
                     <tr><th scope='row'>Mata Pelajaran</th>   <td><select class='form-control' name='c'>"; 
                                                 $mapel = mysql_query("SELECT * FROM rb_mata_pelajaran");
                                                 while($a = mysql_fetch_array($mapel)){
-                                                  if ($e[kode_pelajaran]==$a[kode_pelajaran]){
+                                                  if ($e['kode_pelajaran']==$a['kode_pelajaran']){
                                                     echo "<option value='$a[kode_pelajaran]' selected>$a[namamatapelajaran]</option>";
                                                   }
                                                 }
@@ -209,7 +209,7 @@
         echo "<script>document.location='index.php?view=kompetensiguru&act=lihat&id=$_POST[jdwl]';</script>";
     }
     $e = mysql_fetch_array(mysql_query("SELECT a.*, b.kode_pelajaran, b.kode_kelas FROM rb_kompetensi_dasar a JOIN rb_jadwal_pelajaran b ON a.kodejdwl=b.kodejdwl where a.id_kompetensi_dasar='$_GET[id]'"));
-    if ($e[semester]=='1'){ $status = 'Ganjil'; }else{ $status = 'Genap'; }
+    if ($e['semester']=='1'){ $status = 'Ganjil'; }else{ $status = 'Genap'; }
     echo "<div class='col-md-12'>
               <div class='box box-info'>
                 <div class='box-header with-border'>
@@ -225,7 +225,7 @@
                     <tr><th width='140px' scope='row'>Kelas</th>   <td><select class='form-control' name='b'>"; 
                                                 $kelas = mysql_query("SELECT * FROM rb_kelas");
                                                 while($a = mysql_fetch_array($kelas)){
-                                                  if ($e[kode_kelas]==$a[kode_kelas]){
+                                                  if ($e['kode_kelas']==$a['kode_kelas']){
                                                     echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
                                                   }
                                                 }
@@ -234,7 +234,7 @@
                     <tr><th scope='row'>Mata Pelajaran</th>   <td><select class='form-control' name='c'>"; 
                                                 $mapel = mysql_query("SELECT * FROM rb_mata_pelajaran");
                                                 while($a = mysql_fetch_array($mapel)){
-                                                  if ($e[kode_pelajaran]==$a[kode_pelajaran]){
+                                                  if ($e['kode_pelajaran']==$a['kode_pelajaran']){
                                                     echo "<option value='$a[kode_pelajaran]' selected>$a[namamatapelajaran]</option>";
                                                   }
                                                 }

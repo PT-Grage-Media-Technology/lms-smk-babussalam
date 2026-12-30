@@ -24,7 +24,7 @@ include "config/fungsi_indotgl.php";
             echo "<h3><center>FORMULIR PENDAFTARAN <br>DATA SISWA</center></h3>
                   <table width='100%'>
                       <tr><td width='160px'>Nama Siswa</td>         <td>:</td> <td>$s[nama]</td></tr>
-                      <tr><td>Tempat / Tgl Lahir</td> <td>:</td> <td>$s[tempat_lahir], ".tgl_indo($s[tanggal_lahir])."</td></tr>
+                      <tr><td>Tempat / Tgl Lahir</td> <td>:</td> <td>$s[tempat_lahir], ".tgl_indo($s['tanggal_lahir'])."</td></tr>
                       <tr><td>Jenis Kelamin</td>      <td>:</td> <td>$s[jenis_kelamin]</td></tr>
                       <tr><td>Agama</td>              <td>:</td> <td>$s[nama_agama]</td></tr>
                       <tr><td>Status Anak</td>        <td>:</td> <td>$s[status_dalam_keluarga]</td></tr>
@@ -50,8 +50,8 @@ include "config/fungsi_indotgl.php";
                   </tr>
                   <tr>
                     <td>Tempat / Tgl Lahir</td>
-                    <td>$s[tempat_lahir_ayah], ".tgl_indo($s[tanggal_lahir_ayah])."</td>
-                    <td>$s[tempat_lahir_ibu], ".tgl_indo($s[tanggal_lahir_ibu])."</td>
+                    <td>$s[tempat_lahir_ayah], ".tgl_indo($s['tanggal_lahir_ayah'])."</td>
+                    <td>$s[tempat_lahir_ibu], ".tgl_indo($s['tanggal_lahir_ibu'])."</td>
                   </tr>
                   <tr>
                     <td>Pekerjaan</td>

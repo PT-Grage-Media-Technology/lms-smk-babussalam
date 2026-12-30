@@ -55,7 +55,7 @@
     <?php 
         $grafik = mysql_query("SELECT * FROM rb_users_aktivitas GROUP BY tanggal ORDER BY tanggal ASC LIMIT 5");
         while ($r = mysql_fetch_array($grafik)){
-            $ale = tgl_grafik($r[tanggal]);
+            $ale = tgl_grafik($r['tanggal']);
             $siswa = mysql_num_rows(mysql_query("SELECT * FROM rb_users_aktivitas where status='siswa' AND tanggal='$r[tanggal]'"));
             $guru = mysql_num_rows(mysql_query("SELECT * FROM rb_users_aktivitas where status='guru' AND tanggal='$r[tanggal]'"));
             echo "<tr>

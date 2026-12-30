@@ -69,7 +69,7 @@
                     <input type='hidden' name='id' value='$s[kode_kurikulum]'>
                     <tr><th width='120px' scope='row'>Nama Kurikulum</th> <td><input type='text' class='form-control' name='a' value='$s[nama_kurikulum]'> </td></tr>
                     <tr><th scope='row'>Status Aktif</th>     <td>";
-                                                                  if ($s[status_kurikulum]=='Ya'){
+                                                                  if ($s['status_kurikulum']=='Ya'){
                                                                       echo "<input type='radio' name='b' value='Ya' checked> Ya
                                                                              <input type='radio' name='b' value='Tidak'> Tidak";
                                                                   }else{

@@ -19,7 +19,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -32,7 +32,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Kelas -</option>";
             $kelas = mysql_query("SELECT * FROM rb_kelas");
             while ($k = mysql_fetch_array($kelas)) {
-              if ($_GET['kelas'] == $k[kode_kelas]) {
+              if ($_GET['kelas'] == $k['kode_kelas']) {
                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
               } else {
                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -687,7 +687,7 @@ if ($_GET['act'] == '') {
   if (isset($_POST['nilaiessai'])) {
 
     $ce = mysql_fetch_array(mysql_query("SELECT count(*) as cek FROM rb_nilai_pertanyaan_essai where id_quiz_ujian='$_GET[idsoal]' AND nisn='$_GET[noinduk]'"));
-    if ($ce[cek] >= 1) {
+    if ($ce['cek'] >= 1) {
       mysql_query("UPDATE rb_nilai_pertanyaan_essai SET nilai_essai='$_POST[a]' where id_quiz_ujian='$_GET[idsoal]' AND nisn='$_GET[noinduk]'");
       echo "<script>document.location='index.php?view=soal&act=semuajawabansiswa&jdwl=$_GET[jdwl]&idsoal=$_GET[idsoal]&kode_kelas=$_GET[kode_kelas]&kd=$_GET[kd]&noinduk=$_GET[noinduk]';</script>";
     } else {
@@ -900,7 +900,7 @@ if ($_GET['act'] == '') {
   $noo = 1;
   while ($ko = mysql_fetch_array($objektif)) {
     $jo = mysql_fetch_array(mysql_query("SELECT * FROM rb_jawaban_objektif where id_pertanyaan_objektif='$ko[id_pertanyaan_objektif]' AND nisn='$_GET[noinduk]'"));
-    if ($ko[kunci_jawaban] == $jo[jawaban]) {
+    if ($ko['kunci_jawaban'] == $jo['jawaban']) {
       $jawab = "<span class='glyphicon glyphicon-ok pull-right'></span>";
       $color = 'success';
       $jawaban = 'checked';
@@ -913,22 +913,22 @@ if ($_GET['act'] == '') {
     echo "<tr>
                             <td>$noo</td>
                             <td>$ko[pertanyaan_objektif] <br>";
-    if (trim($ko[jawab_a]) != '') {
+    if (trim($ko['jawab_a']) != '') {
       echo "<input type='radio' name='$noo'> a. $ko[jawab_a] <br>";
     }
-    if (trim($ko[jawab_b]) != '') {
+    if (trim($ko['jawab_b']) != '') {
       echo "<input type='radio' name='$noo'> b. $ko[jawab_b] <br>";
     }
-    if (trim($ko[jawab_c]) != '') {
+    if (trim($ko['jawab_c']) != '') {
       echo "<input type='radio' name='$noo'> c. $ko[jawab_c] <br>";
     }
-    if (trim($ko[jawab_d]) != '') {
+    if (trim($ko['jawab_d']) != '') {
       echo "<input type='radio' name='$noo'> d. $ko[jawab_d] <br>";
     }
-    if (trim($ko[jawab_e]) != '') {
+    if (trim($ko['jawab_e']) != '') {
       echo "<input type='radio' name='$noo'> e. $ko[jawab_e]";
     }
-    if ($jo[jawaban] != '') {
+    if ($jo['jawaban'] != '') {
       echo "<div class='btn btn-$color btn-xs btn-block'>Jawaban Siswa '$jo[jawaban]' $status $jawab</div>";
     }
     echo "</td>
@@ -1062,7 +1062,7 @@ if ($_GET['act'] == '') {
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -1278,7 +1278,7 @@ if ($_GET['act'] == '') {
   cek_session_siswa();
   $jml = mysql_fetch_array(mysql_query("SELECT count(*) as jmlp FROM `rb_pertanyaan_objektif` where id_quiz_ujian='$_GET[idsoal]'"));
   if (isset($_POST['simpanobjektif'])) {
-    $n = $jml[jmlp];
+    $n = $jml['jmlp'];
     for ($i = 0; $i <= $n; $i++) {
       if (isset($_POST['a' . $i])) {
         $jawab = $_POST['a' . $i];
@@ -1286,7 +1286,7 @@ if ($_GET['act'] == '') {
         $cek = mysql_fetch_array(mysql_query("SELECT count(*) as tot FROM rb_jawaban_objektif where nisn='$iden[nisn]' AND id_pertanyaan_objektif='$pertanyaan'"));
         // var_dump($cek);
         // exit;
-        if ($cek[tot] > 0) {
+        if ($cek['tot'] > 0) {
           if (!isset($alertShown)) {
             echo "<script>alert('Jawaban sudah ada')</script>";
             $alertShown = true; // Set flag untuk memastikan alert hanya muncul sekali
@@ -1376,52 +1376,52 @@ if ($_GET['act'] == '') {
             <td>$noo</td>
             <td>$ko[pertanyaan_objektif] <br>
                 <input type='hidden' value='$ko[id_pertanyaan_objektif]' name='b" . $noo . "'>";
-    if ($ce[jawaban] == 'a') {
-      if (trim($ko[jawab_a]) != '') {
+    if ($ce['jawaban'] == 'a') {
+      if (trim($ko['jawab_a']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='a' checked> a. $ko[jawab_a] <br>";
       }
     } else {
-      if (trim($ko[jawab_a]) != '') {
+      if (trim($ko['jawab_a']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='a'> a. $ko[jawab_a] <br>";
       }
     }
 
-    if ($ce[jawaban] == 'b') {
-      if (trim($ko[jawab_b]) != '') {
+    if ($ce['jawaban'] == 'b') {
+      if (trim($ko['jawab_b']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='b' checked> b. $ko[jawab_b] <br>";
       }
     } else {
-      if (trim($ko[jawab_b]) != '') {
+      if (trim($ko['jawab_b']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='b'> b. $ko[jawab_b] <br>";
       }
     }
 
-    if ($ce[jawaban] == 'c') {
-      if (trim($ko[jawab_c]) != '') {
+    if ($ce['jawaban'] == 'c') {
+      if (trim($ko['jawab_c']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='c' checked> c. $ko[jawab_c] <br>";
       }
     } else {
-      if (trim($ko[jawab_c]) != '') {
+      if (trim($ko['jawab_c']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='c'> c. $ko[jawab_c] <br>";
       }
     }
 
-    if ($ce[jawaban] == 'd') {
-      if (trim($ko[jawab_d]) != '') {
+    if ($ce['jawaban'] == 'd') {
+      if (trim($ko['jawab_d']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='d' checked> d. $ko[jawab_d] <br>";
       }
     } else {
-      if (trim($ko[jawab_d]) != '') {
+      if (trim($ko['jawab_d']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='d'> d. $ko[jawab_d] <br>";
       }
     }
 
-    if ($ce[jawaban] == 'e') {
-      if (trim($ko[jawab_e]) != '') {
+    if ($ce['jawaban'] == 'e') {
+      if (trim($ko['jawab_e']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='e' checked> e. $ko[jawab_e]";
       }
     } else {
-      if (trim($ko[jawab_e]) != '') {
+      if (trim($ko['jawab_e']) != '') {
         echo "<input type='radio' name='a" . $noo . "' value='e'> e. $ko[jawab_e]";
       }
     }
@@ -1633,7 +1633,7 @@ HTML;
   cek_session_siswa();
   if (isset($_POST['simpan'])) {
     $cek = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_jawaban_essai where nisn='$iden[nisn]' AND id_pertanyaan_essai='$_GET[idp]'"));
-    if ($cek[total] >= 1) {
+    if ($cek['total'] >= 1) {
       mysql_query("UPDATE rb_jawaban_essai SET jawaban_essai = '$_POST[a]' where nisn='$iden[nisn]' AND id_pertanyaan_essai='$_GET[idp]'");
     } else {
       $waktujawab = date("Y-m-d H:i:s");

@@ -5,7 +5,7 @@
                 <div class="info-box-content">
                 <?php $siswa = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_siswa")); ?>
                   <span class="info-box-text">Siswa</span>
-                  <span class="info-box-number"><?php echo $siswa[total]; ?></span>
+                  <span class="info-box-number"><?php echo $siswa['total']; ?></span>
                 </div><!-- /.info-box-content -->
               </div><!-- /.info-box -->
             </div><!-- /.col -->
@@ -18,7 +18,7 @@
                 <div class="info-box-content">
                 <?php $guru = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_guru")); ?>
                   <span class="info-box-text">Guru</span>
-                  <span class="info-box-number"><?php echo $guru[total]; ?></span>
+                  <span class="info-box-number"><?php echo $guru['total']; ?></span>
                 </div><!-- /.info-box-content -->
               </div><!-- /.info-box -->
             </div><!-- /.col -->
@@ -31,7 +31,7 @@
                 <div class="info-box-content">
                 <?php $upload = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_elearning")); ?>
                   <span class="info-box-text">Uploads</span>
-                  <span class="info-box-number"><?php echo $upload[total]; ?></span>
+                  <span class="info-box-number"><?php echo $upload['total']; ?></span>
                 </div><!-- /.info-box-content -->
               </div><!-- /.info-box -->
             </div><!-- /.col -->
@@ -44,7 +44,7 @@
                 <div class="info-box-content">
                 <?php $forum = mysql_fetch_array(mysql_query("SELECT count(*) as total FROM rb_forum_topic")); ?>
                   <span class="info-box-text">Forum</span>
-                  <span class="info-box-number"><?php echo $forum[total]; ?></span>
+                  <span class="info-box-number"><?php echo $forum['total']; ?></span>
                 </div><!-- /.info-box-content -->
               </div><!-- /.info-box -->
             </div><!-- /.col -->

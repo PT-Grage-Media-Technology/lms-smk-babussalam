@@ -102,7 +102,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
             echo "<option value=''>- Pilih Tahun Akademik -</option>";
             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
             while ($k = mysql_fetch_array($tahun)) {
-              if ($_GET['tahun'] == $k[id_tahun_akademik]) {
+              if ($_GET['tahun'] == $k['id_tahun_akademik']) {
                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
               } else {
                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -879,7 +879,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                       <tr hidden><th width='140px' scope='row' hidden>Kelas </th>   <td hidden><select class='form-control' name='a' hidden>";
   $kelas = mysql_query("SELECT * FROM rb_kelas");
   while ($a = mysql_fetch_array($kelas)) {
-    if ($e[kode_kelas] == $a[kode_kelas]) {
+    if ($e['kode_kelas'] == $a['kode_kelas']) {
       echo "<option value='$a[kode_kelas]' selected hidden>$a[nama_kelas]</option>";
     }
   }
@@ -888,7 +888,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                                           <tr hidden><th scope='row' hidden>Mata Pelajaran</th>  <td hidden><select class='form-control' name='b' hidden>";
   $mapel = mysql_query("SELECT * FROM rb_mata_pelajaran");
   while ($a = mysql_fetch_array($mapel)) {
-    if ($e[kode_pelajaran] == $a[kode_pelajaran]) {
+    if ($e['kode_pelajaran'] == $a['kode_pelajaran']) {
       echo "<option value='$a[kode_pelajaran]' selected hidden>$a[namamatapelajaran]</option>";
     }
   }
@@ -2001,7 +2001,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                     <tr hidden><th width='140px' scope='row' hidden>Kelas</th>   <td hidden><select class='form-control' name='a' hidden>";
   $kelas = mysql_query("SELECT * FROM rb_kelas");
   while ($a = mysql_fetch_array($kelas)) {
-    if ($e[kode_kelas] == $a[kode_kelas]) {
+    if ($e['kode_kelas'] == $a['kode_kelas']) {
       echo "<option value='$a[kode_kelas]' selected hidden>$a[nama_kelas]</option>";
     }
   }
@@ -2010,7 +2010,7 @@ $act_val = isset($_GET['act']) ? $_GET['act'] : '';
                     <tr hidden><th scope='row' hidden>Mata Pelajaran</th>  <td hidden><select class='form-control' name='b' hidden>";
   $mapel = mysql_query("SELECT * FROM rb_mata_pelajaran");
   while ($a = mysql_fetch_array($mapel)) {
-    if ($e[kode_pelajaran] == $a[kode_pelajaran]) {
+    if ($e['kode_pelajaran'] == $a['kode_pelajaran']) {
       echo "<option value='$a[kode_pelajaran]' selected hidden>$a[namamatapelajaran]</option>";
     }
   }

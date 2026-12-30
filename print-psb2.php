@@ -25,7 +25,7 @@ include "config/fungsi_indotgl.php";
 
                       <tr><td>2. No Induk</td>           <td>:</td> <td>$s[no_induk]</td></tr>
                       <tr><td>3. Jenis Kelamin</td>      <td>:</td> <td>$s[jenis_kelamin]</td></tr>
-                      <tr><td>4. Tempat / Tgl Lahir</td> <td>:</td> <td>$s[tempat_lahir], ".tgl_indo($s[tanggal_lahir])."</td></tr>
+                      <tr><td>4. Tempat / Tgl Lahir</td> <td>:</td> <td>$s[tempat_lahir], ".tgl_indo($s['tanggal_lahir'])."</td></tr>
                       
                       <tr><td>5. Agama</td>              <td>:</td> <td>$s[nama_agama]</td></tr>
                       <tr><td>6. Anak Ke</td>            <td>:</td> <td>$s[anak_ke]</td></tr>
@@ -42,7 +42,7 @@ include "config/fungsi_indotgl.php";
 
                       <tr><td colspan='3'>11. Diterima Di Sekolah Ini</td></tr>
                       <tr><td style='padding-left:23px'>a. Di Kelas</td>            <td>:</td> <td>$s[diterima_dikelas]</td></tr>
-                      <tr><td style='padding-left:23px'>b. Pada tanggal / Tahun</td>            <td>:</td> <td>".tgl_indo($s[diterima_tanggal])."</td></tr>
+                      <tr><td style='padding-left:23px'>b. Pada tanggal / Tahun</td>            <td>:</td> <td>".tgl_indo($s['diterima_tanggal'])."</td></tr>
 
                       <tr><td colspan='3'>12. Sekolah Asal</td></tr>
                       <tr><td style='padding-left:23px'>a. Nama Sekolah</td>            <td>:</td> <td>$s[sekolah_asal]</td></tr>
@@ -52,7 +52,7 @@ include "config/fungsi_indotgl.php";
                       <tr><td colspan='3'><br><u>Keterangan Orang Tua Wali Murid</u></td></tr>
                       <tr><td colspan='3'>13. Ayah</td></tr>
                       <tr><td style='padding-left:23px'>a. Nama Ayah</td>            <td>:</td> <td>$s[nama_ayah]</td></tr>
-                      <tr><td style='padding-left:23px'>b. Tempat / Tanggal Lahir</td>            <td>:</td> <td>$s[tempat_lahir_ayah], ".tgl_indo($s[tanggal_lahir_ayah])."</td></tr>
+                      <tr><td style='padding-left:23px'>b. Tempat / Tanggal Lahir</td>            <td>:</td> <td>$s[tempat_lahir_ayah], ".tgl_indo($s['tanggal_lahir_ayah'])."</td></tr>
                       <tr><td style='padding-left:23px'>c. Agama</td>            <td>:</td> <td>$s[nama_agama_ayah]</td></tr>
                       <tr><td style='padding-left:23px'>d. Pendidikan Tertinggi</td>            <td>:</td> <td>$s[pendidikan_ayah]</td></tr>
                       <tr><td style='padding-left:23px'>e. Pekerjaan</td>            <td>:</td> <td>$s[pekerjaan_ayah]</td></tr>
@@ -61,7 +61,7 @@ include "config/fungsi_indotgl.php";
 
                       <tr><td colspan='3'>14. Ibu</td></tr>
                       <tr><td style='padding-left:23px'>a. Nama Ibu</td>            <td>:</td> <td>$s[nama_ibu]</td></tr>
-                      <tr><td style='padding-left:23px'>b. Tempat / Tanggal Lahir</td>            <td>:</td> <td>$s[tempat_lahir_ibu], ".tgl_indo($s[tanggal_lahir_ibu])."</td></tr>
+                      <tr><td style='padding-left:23px'>b. Tempat / Tanggal Lahir</td>            <td>:</td> <td>$s[tempat_lahir_ibu], ".tgl_indo($s['tanggal_lahir_ibu'])."</td></tr>
                       <tr><td style='padding-left:23px'>c. Agama</td>            <td>:</td> <td>$s[nama_agama_ibu]</td></tr>
                       <tr><td style='padding-left:23px'>d. Pendidikan Tertinggi</td>            <td>:</td> <td>$s[pendidikan_ibu]</td></tr>
                       <tr><td style='padding-left:23px'>e. Pekerjaan</td>            <td>:</td> <td>$s[pekerjaan_ibu]</td></tr>

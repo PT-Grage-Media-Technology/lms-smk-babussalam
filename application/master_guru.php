@@ -480,7 +480,7 @@ if ($_GET['act'] == '') {
                       <tr class='d-md-none'> <!-- Hanya tampil di perangkat mobile -->
                               <th style='background-color:#E7EAEC; text-align: center;' colspan='2'>
                                 <center>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail img-fluid w-100' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail img-fluid w-100' src='foto_pegawai/$s[foto]'>";
@@ -514,7 +514,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Jenis Kelamin -</option>";
   $jk = mysql_query("SELECT * FROM rb_jenis_kelamin");
   while ($a = mysql_fetch_array($jk)) {
-    if ($a[id_jenis_kelamin] == $s[id_jenis_kelamin]) {
+    if ($a['id_jenis_kelamin'] == $s['id_jenis_kelamin']) {
       echo "<option value='$a[id_jenis_kelamin]' selected>$a[jenis_kelamin]</option>";
     } else {
       echo "<option value='$a[id_jenis_kelamin]'>$a[jenis_kelamin]</option>";
@@ -525,7 +525,7 @@ if ($_GET['act'] == '') {
                                                                                         <option value='0' selected>- Pilih Agama -</option>";
   $agama = mysql_query("SELECT * FROM rb_agama");
   while ($a = mysql_fetch_array($agama)) {
-    if ($a[id_agama] == $s[id_agama]) {
+    if ($a['id_agama'] == $s['id_agama']) {
       echo "<option value='$a[id_agama]' selected>$a[nama_agama]</option>";
     } else {
       echo "<option value='$a[id_agama]'>$a[nama_agama]</option>";
@@ -570,7 +570,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Status Kepegawaian -</option>";
   $status_kepegawaian = mysql_query("SELECT * FROM rb_status_kepegawaian");
   while ($a = mysql_fetch_array($status_kepegawaian)) {
-    if ($a[id_status_kepegawaian] == $s[id_status_kepegawaian]) {
+    if ($a['id_status_kepegawaian'] == $s['id_status_kepegawaian']) {
       echo "<option value='$a[id_status_kepegawaian]' selected>$a[status_kepegawaian]</option>";
     } else {
       echo "<option value='$a[id_status_kepegawaian]'>$a[status_kepegawaian]</option>";
@@ -581,7 +581,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Status Keaktifan -</option>";
   $status_keaktifan = mysql_query("SELECT * FROM rb_status_keaktifan");
   while ($a = mysql_fetch_array($status_keaktifan)) {
-    if ($a[id_status_keaktifan] == $s[id_status_keaktifan]) {
+    if ($a['id_status_keaktifan'] == $s['id_status_keaktifan']) {
       echo "<option value='$a[id_status_keaktifan]' selected>$a[nama_status_keaktifan]</option>";
     } else {
       echo "<option value='$a[id_status_keaktifan]'>$a[nama_status_keaktifan]</option>";
@@ -592,7 +592,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Status Pernikahan -</option>";
   $status_pernikahan = mysql_query("SELECT * FROM rb_status_pernikahan");
   while ($a = mysql_fetch_array($status_pernikahan)) {
-    if ($a[id_status_pernikahan] == $s[id_status_pernikahan]) {
+    if ($a['id_status_pernikahan'] == $s['id_status_pernikahan']) {
       echo "<option value='$a[id_status_pernikahan]' selected>$a[status_pernikahan]</option>";
     } else {
       echo "<option value='$a[id_status_pernikahan]'>$a[status_pernikahan]</option>";
@@ -625,7 +625,7 @@ if ($_GET['act'] == '') {
                                                                           <option value='0' selected>- Pilih Golongan -</option>";
   $golongan = mysql_query("SELECT * FROM rb_golongan");
   while ($a = mysql_fetch_array($golongan)) {
-    if ($a[id_golongan] == $s[id_golongan]) {
+    if ($a['id_golongan'] == $s['id_golongan']) {
       echo "<option value='$a[id_golongan]' selected>$a[nama_golongan]</option>";
     } else {
       echo "<option value='$a[id_golongan]'>$a[nama_golongan]</option>";
@@ -699,7 +699,7 @@ if ($_GET['act'] == '') {
                                   <input type='hidden' name='id' value='$s[nip]'>
                                   <tr>
                                     <th style='background-color:#E7EAEC; text-align:center;' colspan='2'>";
-  if (trim($s[foto]) == '') {
+  if (trim($s['foto']) == '') {
     echo "<img class='img-thumbnail' style='max-width:140px; max-height:160px; object-fit:cover; border-radius:6px;' src='foto_siswa/no-image.jpg'>";
   } else {
     echo "<img class='img-thumbnail' style='max-width:140px; max-height:160px; object-fit:cover; border-radius:6px;' src='foto_pegawai/$s[foto]'>";

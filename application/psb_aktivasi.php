@@ -37,12 +37,12 @@
               $tampil = mysql_query("SELECT * FROM rb_psb_aktivasi ORDER BY id_aktivasi DESC");
               $no = 1;
               while ($r = mysql_fetch_array($tampil)) {
-                if ($r[proses] == 1) {
+                if ($r['proses'] == 1) {
                   $proses = '<i style="color:green">Terdaftar</i>';
                 } else {
                   $proses = '<i style="color:red">Pending</i>';
                 }
-                $ex = explode(' ', $r[waktu_input]);
+                $ex = explode(' ', $r['waktu_input']);
                 echo "<tr><td>$no</td>
                               <td>$r[kode_pendaftaran]</td>
                               <td>$r[nama_lengkap]</td>
@@ -87,7 +87,7 @@
 } elseif ($_GET['act'] == 'edit') {
   if (isset($_POST['update'])) {
     $cek = mysql_fetch_array(mysql_query("SELECT * FROM rb_psb_aktivasi where id_aktivasi='$_POST[id]'"));
-    if ($cek[status] == $_POST['b']) {
+    if ($cek['status'] == $_POST['b']) {
       $kodea = $_POST['kode'];
     } else {
       if ($_POST['b'] == 'sma') {
@@ -105,9 +105,9 @@
   }
   $edit = mysql_query("SELECT * FROM rb_psb_aktivasi where id_aktivasi='$_GET[id]'");
   $s = mysql_fetch_array($edit);
-  if ($s[status] == 'sma') {
+  if ($s['status'] == 'sma') {
     $kode = "SMA";
-  } elseif ($s[status] == 'smk') {
+  } elseif ($s['status'] == 'smk') {
     $kode = "SMK";
   } else {
     $kode = "SMP";

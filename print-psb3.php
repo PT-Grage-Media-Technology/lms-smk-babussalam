@@ -20,7 +20,7 @@ $r = mysql_fetch_array(mysql_query("SELECT * FROM rb_psb_aktivasi where id_aktiv
 </table>
 
 <?php 
-$ex = explode(' ', $r[waktu_input]);
+$ex = explode(' ', $r['waktu_input']);
 echo "<table width='100%' border='1' id='tablemodul1' class='table daftar'>
    <tr><td width='90px' valign=top rowspan='5'><center><img style='width:80px; margin-top:7px' src='foto_siswa/blank.png'></center></td></tr>
 

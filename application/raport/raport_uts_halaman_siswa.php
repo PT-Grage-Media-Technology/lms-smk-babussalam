@@ -64,11 +64,11 @@ if (empty($selectedTahunId)) {
 
 $s = mysql_fetch_array(mysql_query("SELECT * FROM rb_kelas WHERE kode_kelas = '$_SESSION[kode_kelas]'"));
 // var_dump($s);
-    if ($s[fase] == 'E' && strtolower($kelompokRow['nama_kelompok_mata_pelajaran']) == 'mata pelajaran pilihan') {
+    if ($s['fase'] == 'E' && strtolower($kelompokRow['nama_kelompok_mata_pelajaran']) == 'mata pelajaran pilihan') {
       continue;
     }
 
-    if ($s[fase] == 'F' && strtolower($kelompokRow['nama_kelompok_mata_pelajaran']) == 'muatan lokal') {
+    if ($s['fase'] == 'F' && strtolower($kelompokRow['nama_kelompok_mata_pelajaran']) == 'muatan lokal') {
 
       continue;
 

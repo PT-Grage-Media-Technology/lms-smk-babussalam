@@ -56,7 +56,7 @@ if ($cek <= 0){
 			$cc = anti_injection($_POST['cc']);
 
 			$tgllahir = anti_injection(tgl_simpan($_POST['tgllahir']));
-			$status = $d[status];
+			$status = $d['status'];
 			mysql_query("UPDATE rb_psb_aktivasi SET proses='1' where kode_pendaftaran='$kode'");
 			mysql_query("INSERT INTO rb_psb_pendaftaran VALUES(NULL,'$kode','$a','$b','$c','$d','$e','$tgllahir','$f','$g','$h','$i','$j','$k','$l','$m','$n','$o','$p',
 															   '$q','$r','$s','$a1','$b1','$c1','$d1','$e1','$f1','$g1','$h1','$i1','$j1',
@@ -77,10 +77,10 @@ if ($cek <= 0){
 		}
 	}
 
-		if ($d[status] == 'sma'){
+		if ($d['status'] == 'sma'){
 			$sekolah = 'SMA';
 			$alert = "info";
-		}elseif ($d[status] == 'smk'){
+		}elseif ($d['status'] == 'smk'){
 			$sekolah = 'SMK';
 			$alert = "success";
 		}else{
@@ -97,7 +97,7 @@ if ($cek <= 0){
 		<label for="inputEmail3" class="col-sm-2 control-label">Nama Lengkap</label>
 		<div style="background:#fff;" class="input-group col-lg-6">
 			<span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
-			<input type="text" class="required form-control" value='<?php echo $d[nama_lengkap]; ?>' name="a">
+			<input type="text" class="required form-control" value='<?php echo $d['nama_lengkap']; ?>' name="a">
 		</div>
 	</div>
 	<div class="form-group">

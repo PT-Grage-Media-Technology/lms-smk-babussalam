@@ -170,7 +170,7 @@ if ($_GET['act']==''){
                             echo "<option value=''>- Pilih Tahun Akademik -</option>";
                             $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
                             while ($k = mysql_fetch_array($tahun)){
-                              if ($_GET['tahun']==$k[id_tahun_akademik]){
+                              if ($_GET['tahun']==$k['id_tahun_akademik']){
                                 echo "<option value='$k[id_tahun_akademik]' selected>$k[nama_tahun]</option>";
                               }else{
                                 echo "<option value='$k[id_tahun_akademik]'>$k[nama_tahun]</option>";
@@ -183,7 +183,7 @@ if ($_GET['act']==''){
                             echo "<option value=''>- Filter Kelas -</option>";
                             $kelas = mysql_query("SELECT * FROM rb_kelas");
                             while ($k = mysql_fetch_array($kelas)){
-                              if ($_GET['kelas']==$k[kode_kelas]){
+                              if ($_GET['kelas']==$k['kode_kelas']){
                                 echo "<option value='$k[kode_kelas]' selected>$k[kode_kelas] - $k[nama_kelas]</option>";
                               }else{
                                 echo "<option value='$k[kode_kelas]'>$k[kode_kelas] - $k[nama_kelas]</option>";
@@ -225,7 +225,7 @@ if ($_GET['act']==''){
                           $name = 'Simpan';
                       }
 
-                  if ($_GET['nisn']==$r[nisn]){   
+                  if ($_GET['nisn']==$r['nisn']){   
                     echo "<form action='index.php?view=prestasi&tahun=$_GET[tahun]&kelas=$_GET[kelas]' method='POST'>
                             <tr class='pr-student-row'><td class='pr-no'>$no</td>
                               <td class='pr-nisn'>$r[nisn]</td>
@@ -260,8 +260,8 @@ if ($_GET['act']==''){
                                         <td class='pr-empty'></td>
                                         <td data-label='Kegiatan'>$n[jenis_kegiatan]</td>
                                         <td data-label='Keterangan'>$n[keterangan]</td>
-                                        <td class='pr-item-action' width='90px' align=center><a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&edit=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."#$r[nisn]' class='btn btn-xs btn-success'><span class='glyphicon glyphicon-edit'></span></a>
-                                                        <a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&delete=".$n[id_nilai_prestasi]."&nisn=".$r[nisn]."' class='btn btn-xs btn-danger' onclick=\"return confirm('Apa anda yakin untuk hapus Data ini?')\"><span class='glyphicon glyphicon-remove'></span></a></td>
+                                        <td class='pr-item-action' width='90px' align=center><a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&edit=".$n['id_nilai_prestasi']."&nisn=".$r['nisn']."#$r[nisn]' class='btn btn-xs btn-success'><span class='glyphicon glyphicon-edit'></span></a>
+                                                        <a href='index.php?view=prestasi&tahun=".$_GET['tahun']."&kelas=".$_GET['kelas']."&delete=".$n['id_nilai_prestasi']."&nisn=".$r['nisn']."' class='btn btn-xs btn-danger' onclick=\"return confirm('Apa anda yakin untuk hapus Data ini?')\"><span class='glyphicon glyphicon-remove'></span></a></td>
                                       </tr>";
                             }
                       $no++;

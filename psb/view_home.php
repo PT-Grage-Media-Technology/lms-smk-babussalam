@@ -3,7 +3,7 @@
 		$kode = anti_injection($_POST['kode']); 
 		$cek = mysql_fetch_array(mysql_query("SELECT * FROM rb_psb_aktivasi where kode_pendaftaran='$kode'"));
 		$total = mysql_num_rows(mysql_query("SELECT * FROM rb_psb_aktivasi where kode_pendaftaran='$kode'"));
-		if ($cek[proses] == 1){
+		if ($cek['proses'] == 1){
 			echo "<script>window.alert('Maaf, Kode Aktivasi yang anda masukkan sudah terdaftar,..');
 	                                  window.location=('index.mu')</script>";
 		}elseif ($total < 1){

@@ -496,7 +496,7 @@ echo "<script>window.location='index.php?view=jadwalpelajaran&act=edit&id=" . $_
                                                 <option value='' selected>- Pilih Tahun Akademik -</option>";
   $tahun = mysql_query("SELECT * FROM rb_tahun_akademik");
   while ($a = mysql_fetch_array($tahun)) {
-    if ($e[id_tahun_akademik] == $a[id_tahun_akademik]) {
+    if ($e['id_tahun_akademik'] == $a['id_tahun_akademik']) {
       echo "<option value='$a[id_tahun_akademik]' selected>$a[nama_tahun]</option>";
     } else {
       echo "<option value='$a[id_tahun_akademik]'>$a[nama_tahun]</option>";
@@ -508,7 +508,7 @@ echo "<script>window.location='index.php?view=jadwalpelajaran&act=edit&id=" . $_
                                                 <option value='' selected>- Pilih Kelas -</option>";
   $kelas = mysql_query("SELECT * FROM rb_kelas");
   while ($a = mysql_fetch_array($kelas)) {
-    if ($e[kode_kelas] == $a[kode_kelas]) {
+    if ($e['kode_kelas'] == $a['kode_kelas']) {
       echo "<option value='$a[kode_kelas]' selected>$a[nama_kelas]</option>";
     } else {
       echo "<option value='$a[kode_kelas]'>$a[nama_kelas]</option>";
@@ -541,7 +541,7 @@ echo "<script>window.location='index.php?view=jadwalpelajaran&act=edit&id=" . $_
                                                 <option value='' selected>- Pilih Guru -</option>";
   $guru = mysql_query("SELECT * FROM rb_guru gr LEFT JOIN rb_jenis_ptk jp ON gr.id_jenis_ptk = jp.id_jenis_ptk WHERE jp.id_jenis_ptk = 2 AND gr.id_status_keaktifan = '1' GROUP BY gr.nip ORDER BY nama_guru ASC");
   while ($a = mysql_fetch_array($guru)) {
-    if ($e[nip] == $a[nip]) {
+    if ($e['nip'] == $a['nip']) {
       echo "<option value='$a[nip]' selected>$a[nama_guru] - $a[jenis_ptk]</option>";
     } else {
       echo "<option value='$a[nip]'>$a[nama_guru] - $a[jenis_ptk]</option>";
@@ -621,7 +621,7 @@ echo "<script>window.location='index.php?view=jadwalpelajaran&act=edit&id=" . $_
                   <br><br>
 
                     <tr><th scope='row'>Aktif</th>                <td>";
-  if ($e[aktif] == 'Ya') {
+  if ($e['aktif'] == 'Ya') {
     echo "<input type='radio' name='k' value='Ya' checked> Ya
                                                                              <input type='radio' name='k' value='Tidak'> Tidak";
   } else {

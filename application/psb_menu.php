@@ -30,8 +30,8 @@
               $no = 1;
               while ($r = mysql_fetch_array($tampil)) {
                 $sub = mysql_fetch_array(mysql_query("SELECT * FROM rb_menu where id_menu='$r[id_parent]'"));
-                if ($sub[nama_menu] != '') {
-                  $subkategori = $sub[nama_menu];
+                if ($sub['nama_menu'] != '') {
+                  $subkategori = $sub['nama_menu'];
                 } else {
                   $subkategori = 'Menu Utama';
                 }
@@ -93,7 +93,7 @@
                               <option value='0'>Menu Utama</option>";
   $sub = mysql_query("SELECT * FROM rb_menu where id_parent='0' AND status='psb'");
   while ($su = mysql_fetch_array($sub)) {
-    if ($s[id_parent] == $su[id_menu]) {
+    if ($s['id_parent'] == $su['id_menu']) {
       echo "<option value='$su[id_menu]' selected>$su[nama_menu]</option>";
     } else {
       echo "<option value='$su[id_menu]'>$su[nama_menu]</option>";
@@ -104,7 +104,7 @@
                     <tr><th width='120px' scope='row'>Icon</th> <td><input type='text' class='form-control' name='c' value='$s[icon]'> </td></tr>
                     <tr><th width='120px' scope='row'>Url</th> <td><input type='text' class='form-control' name='d' value='$s[link]'> </td></tr>
                     <tr><th scope='row'>Aktif</th>                <td>";
-  if ($s[aktif] == 'Ya') {
+  if ($s['aktif'] == 'Ya') {
     echo "<input type='radio' name='e' value='Ya' checked> Ya
                                                                              <input type='radio' name='e' value='Tidak'> Tidak";
   } else {

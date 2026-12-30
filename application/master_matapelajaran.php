@@ -105,7 +105,7 @@
                              <option value='0' selected>- Pilih Kurikulum -</option>"; 
                               $kurikulum = mysql_query("SELECT * FROM rb_kurikulum");
                                   while($a = mysql_fetch_array($kurikulum)){
-                                    if ($s[kode_kurikulum]==$a[kode_kurikulum]){
+                                    if ($s['kode_kurikulum']==$a['kode_kurikulum']){
                                        echo "<option value='$a[kode_kurikulum]' selected>$a[nama_kurikulum]</option>";
                                     }else{
                                        echo "<option value='$a[kode_kurikulum]'>$a[nama_kurikulum]</option>";
@@ -120,7 +120,7 @@
                              <option value='0' selected>- Pilih Jurusan -</option>"; 
                               $jurusan = mysql_query("SELECT * FROM rb_jurusan");
                                   while($a = mysql_fetch_array($jurusan)){
-                                    if ($s[kode_jurusan]==$a[kode_jurusan]){
+                                    if ($s['kode_jurusan']==$a['kode_jurusan']){
                                        echo "<option value='$a[kode_jurusan]' selected>$a[nama_jurusan]</option>";
                                     }else{
                                        echo "<option value='$a[kode_jurusan]'>$a[nama_jurusan]</option>";
@@ -132,7 +132,7 @@
                              <option value='0' selected>- Pilih Guru Pengampu -</option>"; 
                               $guru = mysql_query("SELECT * FROM rb_guru WHERE id_jenis_ptk = '2' AND id_status_keaktifan = '1' GROUP BY nip ORDER BY nama_guru ASC");
                                   while($a = mysql_fetch_array($guru)){
-                                    if ($s[nip]==$a[nip]){
+                                    if ($s['nip']==$a['nip']){
                                        echo "<option value='$a[nip]' selected>$a[nama_guru]</option>";
                                     }else{
                                        echo "<option value='$a[nip]'>$a[nama_guru]</option>";
@@ -150,7 +150,7 @@
                              <option value='0' selected>- Pilih Kelompok Mata Pelajaran -</option>"; 
                               $kelompok = mysql_query("SELECT * FROM rb_kelompok_mata_pelajaran");
                                   while($a = mysql_fetch_array($kelompok)){
-                                    if ($s[id_kelompok_mata_pelajaran]==$a[id_kelompok_mata_pelajaran]){
+                                    if ($s['id_kelompok_mata_pelajaran']==$a['id_kelompok_mata_pelajaran']){
                                        echo "<option value='$a[id_kelompok_mata_pelajaran]' selected>$a[nama_kelompok_mata_pelajaran]</option>";
                                     }else{
                                        echo "<option value='$a[id_kelompok_mata_pelajaran]'>$a[nama_kelompok_mata_pelajaran]</option>";
@@ -159,7 +159,7 @@
                              echo "</select>
                     </td></tr>
                     <tr><th scope='row'>Aktif</th>                <td>";
-                                                                  if ($s[aktif]=='Ya'){
+                                                                  if ($s['aktif']=='Ya'){
                                                                       echo "<input type='radio' name='m' value='Ya' checked> Ya
                                                                              <input type='radio' name='m' value='Tidak'> Tidak";
                                                                   }else{
@@ -168,7 +168,7 @@
                                                                   }
                   echo "</td></tr>
                     <tr><th scope='row'>AGAMA</th>         <td>";
-                                                                  if ($s[is_agama_khusus]=='Ya'){
+                                                                  if ($s['is_agama_khusus']=='Ya'){
                                                                       echo "<input type='radio' name='o' value='Ya' checked> Ya
                                                                              <input type='radio' name='o' value='Tidak'> Tidak";
                                                                   }else{
