@@ -579,18 +579,21 @@ cek_session_admin();
     updateSelectedCount();
   });
 
-  document.getElementById('ipk-btn-apply').addEventListener('click', function () {
-    var checks = document.querySelectorAll('.ipk-row-check:checked');
-    if (checks.length === 0) return;
-    if (!confirm('Yakin ingin memindahkan ' + checks.length + ' siswa terpilih ke kelas tujuan sesuai Excel?')) return;
-
-    var ids = [];
-    for (var i = 0; i < checks.length; i++) ids.push(parseInt(checks[i].value, 10));
-
-    var btn = this;
+  function runApplyMove(ids, btn) {
     var orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Memindahkan...';
+
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'Memindahkan Siswa...',
+        text: 'Mohon tunggu sebentar',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: function() { Swal.showLoading(); }
+      });
+    }
 
     var fd = new FormData();
     fd.append('action', 'apply');
@@ -604,9 +607,15 @@ cek_session_admin();
       btn.innerHTML = orig;
       var box = document.getElementById('ipk-apply-result');
       if (!resp || !resp.ok) {
+        var errMsg = resp && resp.message ? resp.message : 'Gagal memindahkan siswa.';
         box.className = 'alert alert-danger';
         box.style.display = 'block';
-        box.innerHTML = '<i class="fa fa-times-circle"></i> ' + esc(resp ? resp.message : 'Gagal memindahkan siswa.');
+        box.innerHTML = '<i class="fa fa-times-circle"></i> ' + esc(errMsg);
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({ icon: 'error', title: 'Perpindahan Gagal', html: esc(errMsg) });
+        } else {
+          alert(errMsg);
+        }
         return;
       }
       var msg = '<i class="fa fa-check-circle"></i> Berhasil memindahkan <strong>' + resp.moved + ' siswa</strong>';
@@ -616,9 +625,53 @@ cek_session_admin();
       box.className = resp.failed > 0 ? 'alert alert-warning' : 'alert alert-success';
       box.style.display = 'block';
       box.innerHTML = msg;
-      // Re-run preview to refresh tables while keeping result banner visible
-      runPreview(true);
+
+      if (typeof Swal !== 'undefined') {
+        var swalBody = 'Berhasil memindahkan <b>' + resp.moved + ' siswa</b> ke kelas tujuan sesuai Excel.';
+        if (resp.archived > 0) swalBody += '<br>Diarsipkan: <b>' + resp.archived + ' siswa</b>.';
+        if (resp.failed > 0) swalBody += '<br>Gagal: <b>' + resp.failed + ' siswa</b>.';
+        Swal.fire({
+          icon: resp.failed > 0 ? 'warning' : 'success',
+          title: 'Perpindahan Selesai!',
+          html: swalBody,
+          confirmButtonColor: '#3c8dbc',
+          confirmButtonText: 'OK & Refresh Preview'
+        }).then(function() {
+          runPreview(true);
+        });
+      } else {
+        runPreview(true);
+      }
     });
+  }
+
+  document.getElementById('ipk-btn-apply').addEventListener('click', function () {
+    var checks = document.querySelectorAll('.ipk-row-check:checked');
+    if (checks.length === 0) return;
+
+    var ids = [];
+    for (var i = 0; i < checks.length; i++) ids.push(parseInt(checks[i].value, 10));
+
+    var btn = this;
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'question',
+        title: 'Konfirmasi Perpindahan Kelas',
+        html: 'Anda akan memindahkan <b>' + ids.length + ' siswa terpilih</b> ke kelas tujuan sesuai file Excel.<br><br><small>Riwayat kelas sebelumnya akan otomatis diarsipkan sesuai sistem.</small>',
+        showCancelButton: true,
+        confirmButtonColor: '#3c8dbc',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: '<i class="fa fa-check"></i> Ya, Pindahkan Sekarang',
+        cancelButtonText: 'Batal',
+        reverseButtons: true
+      }).then(function(r) {
+        if (r.isConfirmed) {
+          runApplyMove(ids, btn);
+        }
+      });
+    } else if (confirm('Yakin ingin memindahkan ' + ids.length + ' siswa terpilih ke kelas tujuan sesuai Excel?')) {
+      runApplyMove(ids, btn);
+    }
   });
 })();
 </script>
