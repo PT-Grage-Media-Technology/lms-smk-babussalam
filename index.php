@@ -1353,6 +1353,8 @@ if (isset($_SESSION['id'])) {
         // 1. LOADING saat FORM SUBMIT (semua form POST)
         // -------------------------------------------------------
         document.addEventListener('submit', function(e) {
+          // Jangan tampilkan loading jika submit dibatalkan oleh validasi / dialog konfirmasi JS
+          if (e.defaultPrevented) return;
           var form = e.target;
           // Hindari form yang pakai AJAX sendiri atau sudah punya handler khusus
           if (form.dataset.noSweet) return;

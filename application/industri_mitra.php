@@ -15,6 +15,7 @@
                 <th style='width:30px'>No</th>
                 <th>Nama Perusahaan</th>
                 <th>Bidang Usaha</th>
+                <th>Alamat</th>
                 <th>Kontak Person</th>
                 <th>No Telp</th>
                 <th>Email</th>
@@ -33,6 +34,7 @@
             echo "<tr><td>$no</td>
                       <td>$r[nama_perusahaan]</td>
                       <td>$r[bidang_usaha]</td>
+                      <td>$r[alamat]</td>
                       <td>$r[kontak_person]</td>
                       <td>$r[no_telp]</td>
                       <td>$r[email]</td>

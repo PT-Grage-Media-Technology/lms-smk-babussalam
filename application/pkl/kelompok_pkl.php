@@ -52,20 +52,25 @@ if ($_GET['act'] == '') { ?>
                     exit;
                 }
 
-                // Ambil kelompok pada tahun terpilih (Parent + Child yang terkait)
+                // Ambil kelompok pada tahun terpilih (Parent + Child yang terkait) tanpa correlated subquery
                 $tampil = mysql_query("SELECT k.*,
                     j.nama_jurusan,
                     g.nama_guru,
                     c.nama_kelas,
                     im.nama_perusahaan,
                     ta.nama_tahun,
-                    (SELECT COUNT(*) FROM rb_anggota_kelompok_pkl ak WHERE ak.kelompok_id = k.id_kelompok_pkl) AS jumlah_siswa
+                    COALESCE(ak_cnt.jumlah_siswa, 0) AS jumlah_siswa
                 FROM rb_kelompok_pkl k
                 LEFT JOIN rb_jurusan j ON k.id_jurusan = j.kode_jurusan
                 LEFT JOIN industri_mitra im ON k.tempat_pkl = im.id_industri_mitra
                 LEFT JOIN rb_guru g ON k.nip_guru_pembimbing = g.nip
                 LEFT JOIN rb_kelas c ON k.kode_kelas = c.kode_kelas
                 LEFT JOIN rb_tahun_akademik ta ON k.id_tahun_akademik = ta.id_tahun_akademik
+                LEFT JOIN (
+                    SELECT kelompok_id, COUNT(*) AS jumlah_siswa
+                    FROM rb_anggota_kelompok_pkl
+                    GROUP BY kelompok_id
+                ) ak_cnt ON ak_cnt.kelompok_id = k.id_kelompok_pkl
                 WHERE k.id_tahun_akademik = '$tahun_dipilih'
                 ORDER BY k.id_kelompok_pkl DESC");
 
@@ -85,11 +90,16 @@ if ($_GET['act'] == '') { ?>
                         g.nama_guru,
                         im.nama_perusahaan,
                         ta.nama_tahun,
-                        (SELECT COUNT(*) FROM rb_anggota_kelompok_pkl ak WHERE ak.kelompok_id = k.id_kelompok_pkl) AS jumlah_siswa
+                        COALESCE(ak_cnt.jumlah_siswa, 0) AS jumlah_siswa
                     FROM rb_kelompok_pkl k
                     LEFT JOIN industri_mitra im ON k.tempat_pkl = im.id_industri_mitra
                     LEFT JOIN rb_guru g ON k.nip_guru_pembimbing = g.nip
                     LEFT JOIN rb_tahun_akademik ta ON k.id_tahun_akademik = ta.id_tahun_akademik
+                    LEFT JOIN (
+                        SELECT kelompok_id, COUNT(*) AS jumlah_siswa
+                        FROM rb_anggota_kelompok_pkl
+                        GROUP BY kelompok_id
+                    ) ak_cnt ON ak_cnt.kelompok_id = k.id_kelompok_pkl
                     WHERE k.parent_kelompok_id IN (" . $in_parents . ")
                     ORDER BY k.id_tahun_akademik ASC, k.id_kelompok_pkl ASC");
                     if ($q_ch_all) {
@@ -323,31 +333,30 @@ if ($_GET['act'] == '') { ?>
         } elseif (count($clean_nisn) === 0) {
             $lanjut_error = 'Pilih minimal 1 siswa yang melanjutkan PKL.';
         } else {
-            $q_dup = mysql_query("SELECT COUNT(*) AS jml FROM rb_kelompok_pkl WHERE parent_kelompok_id='" . $source_id . "' AND id_tahun_akademik='" . $target_tahun . "'");
-            $r_dup = mysql_fetch_array($q_dup);
-            if ((int) $r_dup['jml'] > 0) {
+            $q_dup = mysql_query("SELECT 1 FROM rb_kelompok_pkl WHERE parent_kelompok_id='" . $source_id . "' AND id_tahun_akademik='" . $target_tahun . "' LIMIT 1");
+            if ($q_dup && mysql_num_rows($q_dup) > 0) {
                 $lanjut_error = 'Kelompok ini sudah pernah dilanjutkan ke semester tujuan tersebut.';
             } else {
-                $valid_src_nisn = array();
+                $valid_src_map = array();
                 $q_src_mem = mysql_query("SELECT ak.nisn
                     FROM rb_anggota_kelompok_pkl ak
                     WHERE ak.kelompok_id='" . $source_id . "'");
                 while ($m_row = mysql_fetch_array($q_src_mem)) {
-                    $valid_src_nisn[] = $m_row['nisn'];
+                    $valid_src_map[$m_row['nisn']] = true;
                 }
-                if (count($valid_src_nisn) === 0 && !empty($src_row['tempat_pkl'])) {
+                if (count($valid_src_map) === 0 && !empty($src_row['tempat_pkl'])) {
                     $q_pt_mem = mysql_query("SELECT DISTINCT ak.nisn
                         FROM rb_anggota_kelompok_pkl ak
                         JOIN rb_kelompok_pkl kp ON ak.kelompok_id = kp.id_kelompok_pkl
                         WHERE kp.tempat_pkl='" . (int) $src_row['tempat_pkl'] . "'");
                     while ($pm_row = mysql_fetch_array($q_pt_mem)) {
-                        $valid_src_nisn[] = $pm_row['nisn'];
+                        $valid_src_map[$pm_row['nisn']] = true;
                     }
                 }
 
                 $invalid_found = false;
                 foreach ($clean_nisn as $cn) {
-                    if (!in_array($cn, $valid_src_nisn)) {
+                    if (!isset($valid_src_map[$cn])) {
                         $invalid_found = true;
                         break;
                     }
@@ -398,15 +407,13 @@ if ($_GET['act'] == '') { ?>
                             $lanjut_error = 'Gagal membuat sub semester baru: ' . mysql_error();
                         } else {
                             $new_kelompok_id = (int) mysql_insert_id();
-                            $all_members_ok = true;
+                            // Batch multi-row INSERT agar jauh lebih cepat saat menyalin banyak siswa
+                            $values_sql = array();
                             foreach ($clean_nisn as $cn) {
                                 $esc_nisn = mysql_real_escape_string($cn);
-                                $ok_m = mysql_query("INSERT INTO rb_anggota_kelompok_pkl (kelompok_id, nisn, created_at, updated_at)
-                                    VALUES ('$new_kelompok_id', '$esc_nisn', NOW(), NOW())");
-                                if (!$ok_m) {
-                                    $all_members_ok = false;
-                                }
+                                $values_sql[] = "('$new_kelompok_id', '$esc_nisn', NOW(), NOW())";
                             }
+                            $all_members_ok = mysql_query("INSERT INTO rb_anggota_kelompok_pkl (kelompok_id, nisn, created_at, updated_at) VALUES " . implode(', ', $values_sql));
 
                             if (!$all_members_ok) {
                                 $lanjut_error = 'Kelompok berhasil dibuat namun sebagian anggota gagal disalin.';
@@ -446,10 +453,15 @@ if ($_GET['act'] == '') { ?>
     $children_rows = array();
     $already_targets = array();
     $q_children = mysql_query("SELECT k.*, ta.nama_tahun, g.nama_guru,
-        (SELECT COUNT(*) FROM rb_anggota_kelompok_pkl ak WHERE ak.kelompok_id = k.id_kelompok_pkl) AS jml_siswa
+        COALESCE(ak_cnt.jml_siswa, 0) AS jml_siswa
         FROM rb_kelompok_pkl k
         LEFT JOIN rb_tahun_akademik ta ON k.id_tahun_akademik = ta.id_tahun_akademik
         LEFT JOIN rb_guru g ON k.nip_guru_pembimbing = g.nip
+        LEFT JOIN (
+            SELECT kelompok_id, COUNT(*) AS jml_siswa
+            FROM rb_anggota_kelompok_pkl
+            GROUP BY kelompok_id
+        ) ak_cnt ON ak_cnt.kelompok_id = k.id_kelompok_pkl
         WHERE k.parent_kelompok_id='" . $current_id . "'
         ORDER BY k.id_tahun_akademik ASC, k.id_kelompok_pkl ASC");
     if ($q_children) {
@@ -715,7 +727,7 @@ if ($_GET['act'] == '') { ?>
 <div class='modal fade' id='modalLanjutkanSemester' tabindex='-1' role='dialog' aria-hidden='true'>
     <div class='modal-dialog modal-lg' role='document'>
         <div class='modal-content'>
-            <form method='POST' id='formLanjutkanSemester' action=''>
+            <form method='POST' id='formLanjutkanSemester' data-no-sweet='1' action=''>
                 <input type='hidden' name='source_kelompok_id' value='<?php echo (int) $s['id_kelompok_pkl']; ?>'>
                 <div class='modal-header' style='background:#f9fafc;'>
                     <button type='button' class='close' data-dismiss='modal'>&times;</button>
@@ -1049,6 +1061,16 @@ if ($_GET['act'] == '') { ?>
                             formEl.appendChild(hiddenBtn);
                         }
                         swalConfirmed = true;
+                        Swal.fire({
+                            title: 'Memproses...',
+                            text: 'Mohon tunggu sebentar',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            showConfirmButton: false,
+                            didOpen: function () {
+                                Swal.showLoading();
+                            }
+                        });
                         formEl.submit();
                     }
                 });
