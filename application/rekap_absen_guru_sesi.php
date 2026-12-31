@@ -316,9 +316,28 @@ if (!empty($jadwalMap)) {
             }
             $isHadirFinal = ($statusType === 'hadir' || $statusType === 'kegiatan');
 
-            $jamMulai = substr($hariMap[$jid][$dayId]['jam_mulai'], 0, 5);
-            $jamSelesai = substr($hariMap[$jid][$dayId]['jam_selesai'], 0, 5);
+            $jamMulaiRaw = isset($hariMap[$jid][$dayId]['jam_mulai']) ? trim($hariMap[$jid][$dayId]['jam_mulai']) : '';
+            $jamSelesaiRaw = isset($hariMap[$jid][$dayId]['jam_selesai']) ? trim($hariMap[$jid][$dayId]['jam_selesai']) : '';
+            $jamMulai = substr($jamMulaiRaw, 0, 5);
+            $jamSelesai = substr($jamSelesaiRaw, 0, 5);
             $jamLabel = ($jamMulai !== '' && $jamSelesai !== '') ? "$jamMulai–$jamSelesai" : '-';
+
+            $waktuInputRaw = $hasAgenda ? trim((string)$journalByKey[$jKey]['waktu_input']) : '';
+            $isTelat = false;
+            $telatMenit = 0;
+            $telatTitle = '';
+
+            if ($statusType === 'hadir' && $jamSelesaiRaw !== '' && $waktuInputRaw !== '' && $waktuInputRaw !== '0000-00-00 00:00:00') {
+                $batasFull = (strlen($jamSelesaiRaw) === 5) ? ($jamSelesaiRaw . ':00') : $jamSelesaiRaw;
+                $batasTs = strtotime($dStr . ' ' . $batasFull);
+                $inputTs = strtotime($waktuInputRaw);
+                if ($batasTs !== false && $inputTs !== false && $inputTs > $batasTs) {
+                    $isTelat = true;
+                    $telatMenit = (int)ceil(($inputTs - $batasTs) / 60);
+                    $statusType = 'hadir_telat';
+                    $telatTitle = 'Telat ' . number_format($telatMenit, 0, ',', '.') . ' menit (Input: ' . date('d/m/Y H:i', $inputTs) . ', Batas: ' . $jamSelesai . ')';
+                }
+            }
 
             $guruGroups[$nipKey]['sessions'][] = array(
                 'tanggal'       => $dStr,
@@ -328,8 +347,10 @@ if (!empty($jadwalMap)) {
                 'jam_jadwal'    => $jamLabel,
                 'hadir'         => $isHadirFinal,
                 'status_type'   => $statusType,
+                'telat_menit'   => $telatMenit,
+                'telat_title'   => $telatTitle,
                 'nama_kegiatan' => $namaKegiatan,
-                'waktu_input'   => $hasAgenda ? $journalByKey[$jKey]['waktu_input'] : '-'
+                'waktu_input'   => $hasAgenda ? $waktuInputRaw : '-'
             );
 
             $totalSesi++;
@@ -609,7 +630,7 @@ $labelPeriode = ($fullTanggal !== '')
                         <button type="button" class="btn btn-success btn-sm" onclick="window.print()"><i class="fa fa-print"></i> Print</button>
                     </div>
                 </div>
-                <small class="text-muted"><i class="fa fa-info-circle"></i> Default menampilkan jadwal <b>hari ini</b>. Klik baris atau tombol <b>Detail</b> pada nama guru untuk melihat rincian sesi mengajar. Status dihitung <b>Hadir</b> dari <b>Agenda Mengajar</b> atau <b>Hadir (Kegiatan)</b> jika check-in kegiatan pada tanggal tersebut; belum ada input ditampilkan <b>-</b>.</small>
+                <small class="text-muted"><i class="fa fa-info-circle"></i> Default menampilkan jadwal <b>hari ini</b>. Klik baris atau tombol <b>Detail</b> pada nama guru untuk melihat rincian sesi mengajar. Status dihitung <b>Hadir</b> dari <b>Agenda Mengajar</b> (tampil <b>Hadir Telat</b> bila input melewati batas jam selesai jadwal, arahkan kursor untuk melihat durasi telat) atau <b>Hadir (Kegiatan)</b> jika check-in kegiatan pada tanggal tersebut; belum ada input ditampilkan <b>-</b>.</small>
             </form>
 
             <!-- Ringkasan KPI -->
@@ -685,6 +706,9 @@ $labelPeriode = ($fullTanggal !== '')
                                         if (isset($s['status_type']) && $s['status_type'] === 'kegiatan') {
                                             $tipKeg = !empty($s['nama_kegiatan']) ? " title='" . htmlspecialchars('Kegiatan: ' . $s['nama_kegiatan'], ENT_QUOTES) . "'" : '';
                                             $statusHtml = "<span class='label label-info'$tipKeg>Hadir (Kegiatan)</span>";
+                                        } elseif (isset($s['status_type']) && $s['status_type'] === 'hadir_telat') {
+                                            $tipTelat = !empty($s['telat_title']) ? " title='" . htmlspecialchars($s['telat_title'], ENT_QUOTES) . "'" : '';
+                                            $statusHtml = "<span class='label label-warning' style='cursor:help;'$tipTelat>Hadir Telat</span>";
                                         } elseif ($s['hadir']) {
                                             $statusHtml = "<span class='label label-success'>Hadir</span>";
                                         } else {
