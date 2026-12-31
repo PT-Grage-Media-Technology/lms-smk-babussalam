@@ -14,9 +14,9 @@
                   <tr>
                     <th style='width:40px'>No</th>
                     <th>Kode Jurusan</th>
-                    <th>Nama Jurusan</th>
+                    <th>Bidang Keahlian</th>
+                    <th>Program Keahlian</th>
                     <th>Konsentrasi Keahlian</th>
-                    <th>Kompetensi Umum</th>
                     <th>Kompetensi Khusus</th>
                     <?php if($_SESSION['level'] != 'kepala'){ ?>
                       <th style='width:70px'>Action</th>
@@ -30,9 +30,9 @@
                     while($r = mysql_fetch_array($tampil)){
                       echo "<tr><td>$no</td>
                               <td>$r[kode_jurusan]</td>
+                              <td>$r[kompetensi_umum]</td>
                               <td>$r[nama_jurusan]</td>
                               <td>$r[bidang_keahlian]</td>
-                              <td>$r[kompetensi_umum]</td>
                               <td>$r[kompetensi_khusus]</td>";
                       if($_SESSION['level'] != 'kepala'){
                         echo "<td><center>
@@ -73,9 +73,9 @@
                 <tbody>
                   <input type='hidden' name='id' value='$s[kode_jurusan]'>
                   <tr><th width='140px' scope='row'>Kode Jurusan</th> <td>$s[kode_jurusan]</td></tr>
-                  <tr><th scope='row'>Nama Jurusan</th>       <td>$s[nama_jurusan]</td></tr>
+                  <tr><th scope='row'>Bidang Keahlian</th>    <td>$s[kompetensi_umum]</td></tr>
+                  <tr><th scope='row'>Program Keahlian</th>       <td>$s[nama_jurusan]</td></tr>
                   <tr><th scope='row'>Konsentrasi Keahlian</th>    <td>$s[bidang_keahlian]</td></tr>
-                  <tr><th scope='row'>Kompetensi Umum</th>    <td>$s[kompetensi_umum]</td></tr>
                   <tr><th scope='row'>Pejabat</th>            <td>$s[pejabat]</td></tr>
                   <tr><th scope='row'>Jabataan</th>           <td>$s[jabatan]</td></tr>
                   <tr><th scope='row'>Keterangan</th>         <td>$s[keterangan]</td></tr>
@@ -117,9 +117,9 @@
                 <tbody>
                   <input type='hidden' name='id' value='$s[kode_jurusan]'>
                   <tr><th width='140px' scope='row'>Kode Jurusan</th> <td><input type='text' class='form-control' name='a' value='$s[kode_jurusan]'> </td></tr>
-                  <tr><th scope='row'>Nama Jurusan</th>       <td><input type='text' class='form-control' name='b' value='$s[nama_jurusan]'></td></tr>
+                  <tr><th scope='row'>Bidang Keahlian</th>    <td><input type='text' class='form-control' name='e' value='$s[kompetensi_umum]'></td></tr>
+                  <tr><th scope='row'>Program Keahlian</th>       <td><input type='text' class='form-control' name='b' value='$s[nama_jurusan]'></td></tr>
                   <tr><th scope='row'>Konsentrasi Keahlian</th>    <td><input type='text' class='form-control' name='d' value='$s[bidang_keahlian]'></td></tr>
-                  <tr><th scope='row'>Kompetensi Umum</th>    <td><input type='text' class='form-control' name='e' value='$s[kompetensi_umum]'></td></tr>
                   <tr><th scope='row'>Pejabat</th>            <td><input type='text' class='form-control' name='g' value='$s[pejabat]'></td></tr>
                   <tr><th scope='row'>Jabatan</th>           <td><input type='text' class='form-control' name='h' value='$s[jabatan]'></td></tr>
                   <tr><th scope='row'>Keterangan</th>         <td><input type='text' class='form-control' name='i' value='$s[keterangan]'></td></tr>
@@ -159,9 +159,9 @@
                 <table class='table table-condensed table-bordered'>
                 <tbody>
                   <tr><th width='140px' scope='row'>Kode Jurusan</th> <td><input type='text' class='form-control' name='a'> </td></tr>
-                  <tr><th scope='row'>Nama Jurusan</th>       <td><input type='text' class='form-control' name='b'></td></tr>
+                  <tr><th scope='row'>Bidang Keahlian</th>    <td><input type='text' class='form-control' name='e'></td></tr>
+                  <tr><th scope='row'>Program Keahlian</th>       <td><input type='text' class='form-control' name='b'></td></tr>
                   <tr><th scope='row'>Konsentrasi Keahlian</th>    <td><input type='text' class='form-control' name='d'></td></tr>
-                  <tr><th scope='row'>Kompetensi Umum</th>    <td><input type='text' class='form-control' name='e'></td></tr>
                   <tr><th scope='row'>Pejabat</th>            <td><input type='text' class='form-control' name='g'></td></tr>
                   <tr><th scope='row'>Jabatan</th>           <td><input type='text' class='form-control' name='h'></td></tr>
                   <tr><th scope='row'>Keterangan</th>         <td><input type='text' class='form-control' name='i'></td></tr>
