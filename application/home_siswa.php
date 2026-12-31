@@ -1,4 +1,4 @@
-<?php if ($_GET['act'] == '') { ?>
+<?php if ($_GET[act] == '') { ?>
   <div class="col-12">
     <div class="box">
 
@@ -23,7 +23,7 @@
         ?>
 
         <h3 class="box-title">
-          <?php if (isset($_GET['tahun'])) {
+          <?php if (isset($_GET[tahun])) {
             echo "Jadwal Pelajaran";
           } else {
             echo "Jadwal Pelajaran hari ini " . date('Y');
@@ -75,8 +75,88 @@
                                LIMIT $offset, $limit");
         ?>
 
-        <div class="table-responsive">
-          <table class="table table-bordered table-striped table-hover">
+        <style>
+          @media (max-width: 767px) {
+            .hs-mobile-wrap { border: 0 !important; overflow-x: visible !important; }
+            .hs-mobile-cards,
+            .hs-mobile-cards tbody,
+            .hs-mobile-cards tr,
+            .hs-mobile-cards td { display: block; width: 100%; }
+            .hs-mobile-cards thead { display: none; }
+            .hs-mobile-cards { border: 0 !important; background: transparent !important; margin-bottom: 0 !important; }
+            .hs-mobile-cards tbody tr.hs-row-main {
+              background: #ffffff !important;
+              border: 1px solid #d7e3ee !important;
+              border-left: 4px solid #00a65a !important;
+              border-radius: 10px 10px 0 0;
+              border-bottom: 0 !important;
+              margin-top: 12px;
+              padding: 12px 12px 8px;
+              box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+            }
+            .hs-mobile-cards tbody tr.hs-row-sub {
+              background: #f8fafc !important;
+              border: 1px solid #d7e3ee !important;
+              border-left: 4px solid #cbd5e1 !important;
+              border-top: 1px dashed #d7e3ee !important;
+              padding: 7px 12px;
+              font-size: 12.5px;
+              color: #475569;
+            }
+            .hs-mobile-cards tbody tr.hs-row-main:has(+ tr.hs-row-main),
+            .hs-mobile-cards tbody tr.hs-row-main:last-child,
+            .hs-mobile-cards tbody tr.hs-row-sub:has(+ tr.hs-row-main),
+            .hs-mobile-cards tbody tr.hs-row-sub:last-child {
+              border-radius: 0 0 10px 10px;
+              margin-bottom: 10px;
+            }
+            .hs-mobile-cards tbody td {
+              border: 0 !important;
+              padding: 3px 0 !important;
+              font-size: 13px;
+              text-align: left !important;
+              line-height: 1.45;
+              word-break: break-word;
+            }
+            .hs-mobile-cards tbody td:empty { display: none; }
+            .hs-mobile-cards tbody td[data-label]::before {
+              content: attr(data-label) ": ";
+              font-weight: 700;
+              color: #64748b;
+              font-size: 11.5px;
+            }
+            .hs-mobile-cards tbody td.hs-cell-no {
+              display: inline-block;
+              width: auto;
+              background: #dcfce7;
+              color: #166534;
+              font-weight: 700;
+              font-size: 11.5px;
+              padding: 2px 9px !important;
+              border-radius: 999px;
+              margin-bottom: 4px;
+            }
+            .hs-mobile-cards tbody td.hs-cell-mapel {
+              font-size: 15px;
+              font-weight: 700;
+              color: #0f172a;
+              padding-bottom: 5px !important;
+              border-bottom: 1px solid #f1f5f9 !important;
+              margin-bottom: 4px;
+            }
+            .hs-mobile-cards tbody td.hs-cell-aksi .btn {
+              display: block;
+              width: 100%;
+              padding: 9px 12px;
+              font-size: 13px;
+              font-weight: 600;
+              border-radius: 7px;
+              margin-top: 6px;
+            }
+          }
+        </style>
+        <div class="table-responsive hs-mobile-wrap">
+          <table class="table table-bordered table-striped table-hover hs-mobile-cards">
             <thead>
               <tr style="background-color: #f9f9f9;">
                 <th style='width:30px; text-align:center;'>No</th>
@@ -98,19 +178,19 @@
                                             JOIN rb_ruangan d ON a.kode_ruangan=d.kode_ruangan
                                             WHERE kodejdwl='$r[kodejdwl]'");
 
-                echo "<tr><td align='center'>$no</td>
-                          <td><strong>$r[namamatapelajaran]</strong></td>
-                          <td>$r[nama_kelas]</td>
-                          <td>$r[nama_guru]</td>
-                          <td>$r[nama_tahun]</td>
-                          <td align='center'><a class='btn btn-success btn-xs' title='Lihat Data' href='index.php?view=home&act=detailtujuan&kodejdwl=$r[kodejdwl]'><span class='glyphicon glyphicon-list'></span> Tujuan Pembelajaran</a></td>
+                echo "<tr class='hs-row-main'><td align='center' class='hs-cell-no'>#$no</td>
+                          <td class='hs-cell-mapel'><strong>$r[namamatapelajaran]</strong></td>
+                          <td data-label='Kelas'>$r[nama_kelas]</td>
+                          <td data-label='Guru'>$r[nama_guru]</td>
+                          <td data-label='Semester'>$r[nama_tahun]</td>
+                          <td align='center' class='hs-cell-aksi'><a class='btn btn-success btn-xs' title='Lihat Data' href='index.php?view=home&act=detailtujuan&kodejdwl=$r[kodejdwl]'><span class='glyphicon glyphicon-list'></span> Tujuan Pembelajaran</a></td>
                       </tr>";
 
                 if ($jadwal_hari) {
                   while ($j = mysql_fetch_array($jadwal_hari)) {
-                    echo "<tr style='background-color: #fbfbfb;'>
-                              <td align='center' style='color:#888;'>#</td>
-                              <td style='color:#555;'><i class='fa fa-calendar'></i> $j[hari]</td>
+                    echo "<tr class='hs-row-sub' style='background-color: #fbfbfb;'>
+                              <td align='center' style='color:#888; display:none;'>#</td>
+                              <td style='color:#555;'><i class='fa fa-calendar'></i> <b>$j[hari]</b></td>
                               <td style='color:#555;'>Mulai : <strong>$j[jam_mulai]</strong></td>
                               <td style='color:#555;'>Selesai : <strong>$j[jam_selesai]</strong></td>
                               <td style='color:#555;'>Ruangan : <strong>$j[nama_ruangan]</strong></td>
@@ -166,7 +246,7 @@
 
 
 <?php
-} elseif ($_GET['act'] == 'detailtujuan') {
+} elseif ($_GET[act] == 'detailtujuan') {
   $d = mysql_fetch_array(mysql_query("SELECT * FROM rb_jadwal_pelajaran a JOIN rb_mata_pelajaran b ON a.kode_pelajaran=b.kode_pelajaran JOIN rb_kelas c ON a.kode_kelas=c.kode_kelas where a.kodejdwl='$_GET[kodejdwl]'"));
   echo "<div class='col-12'>  
             <div class='box'>
@@ -186,8 +266,71 @@
                 </div>
 
               <div class='box-body'>
-              <div class='table-responsive'>
-                <table class='table table-bordered table-striped'>
+              <style>
+                @media (max-width: 767px) {
+                  .dt-mobile-wrap { border: 0 !important; overflow-x: visible !important; }
+                  .dt-mobile-cards,
+                  .dt-mobile-cards tbody,
+                  .dt-mobile-cards tr,
+                  .dt-mobile-cards td { display: block; width: 100%; }
+                  .dt-mobile-cards thead { display: none; }
+                  .dt-mobile-cards { border: 0 !important; background: transparent !important; }
+                  .dt-mobile-cards tbody tr {
+                    background: #ffffff !important;
+                    border: 1px solid #dbe3ec !important;
+                    border-radius: 10px;
+                    margin-bottom: 12px;
+                    padding: 10px 12px;
+                    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+                  }
+                  .dt-mobile-cards tbody td {
+                    border: 0 !important;
+                    border-bottom: 1px dashed #e5eaf0 !important;
+                    padding: 6px 0 !important;
+                    font-size: 13px;
+                    line-height: 1.45;
+                    word-break: break-word;
+                  }
+                  .dt-mobile-cards tbody td:last-child {
+                    border-bottom: 0 !important;
+                    padding-top: 10px !important;
+                    padding-bottom: 2px !important;
+                  }
+                  .dt-mobile-cards tbody td[data-label]::before {
+                    content: attr(data-label);
+                    display: block;
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: #64748b;
+                    text-transform: uppercase;
+                    letter-spacing: 0.3px;
+                    margin-bottom: 2px;
+                  }
+                  .dt-mobile-cards tbody td.dt-cell-no {
+                    display: inline-block;
+                    width: auto;
+                    border-bottom: 0 !important;
+                    background: #e0f2fe;
+                    color: #0369a1;
+                    font-weight: 700;
+                    font-size: 11.5px;
+                    padding: 2px 8px !important;
+                    border-radius: 999px;
+                    margin-bottom: 4px;
+                  }
+                  .dt-mobile-cards tbody td.dt-cell-no::before { content: \"#\"; display: inline; margin: 0; font-size: 11.5px; color: #0369a1; }
+                  .dt-mobile-cards tbody td.dt-cell-aksi .btn {
+                    display: block;
+                    width: 100%;
+                    padding: 8px 12px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    border-radius: 6px;
+                  }
+                }
+              </style>
+              <div class='table-responsive dt-mobile-wrap'>
+                <table class='table table-bordered table-striped dt-mobile-cards'>
                   <thead>
                     <tr>
                        <th style='width:20px'>No</th>
@@ -232,15 +375,15 @@
       $cp_view = !empty($r['kp_cp']) ? nl2br(htmlspecialchars($r['kp_cp'])) : '-';
       $tp_view = !empty($r['tujuan_pembelajaran']) ? nl2br(htmlspecialchars($r['tujuan_pembelajaran'])) : '-';
       $materi_view = !empty($r['materi']) ? nl2br(htmlspecialchars($r['materi'])) : '-';
-      echo "<tr><td>$no</td>
-                              <td>$r[hari]</td>
-                              <td>$r[tanggal]</td>
-                              <td>$r[jam_ke]</td>
-                              <td>$r[nama_guru]</td>
-                              <td>$cp_view</td>
-                              <td>$tp_view</td>
-                              <td>$materi_view</td>
-                              <td><a class='btn btn-success btn-xs' title='Lihat Data' href='index.php?view=home&act=detailpembelajaran&kodejdwl=$r[kodejdwl]&tanggal=$r[tanggal]&jam_ke=$r[jam_ke]&idtopic=$r[id_forum_topic]&id_journal=$r[id_journal]'><span class='glyphicon glyphicon-list'></span> Detail</a></td>
+      echo "<tr><td class='dt-cell-no'>$no</td>
+                              <td data-label='Hari'>$r[hari]</td>
+                              <td data-label='Tanggal'>$r[tanggal]</td>
+                              <td data-label='Jam Ke'>$r[jam_ke]</td>
+                              <td data-label='Guru'>$r[nama_guru]</td>
+                              <td data-label='Capaian Pembelajaran (CP)'>$cp_view</td>
+                              <td data-label='Tujuan Pembelajaran'>$tp_view</td>
+                              <td data-label='Materi'>$materi_view</td>
+                              <td class='dt-cell-aksi'><a class='btn btn-success btn-xs' title='Lihat Data' href='index.php?view=home&act=detailpembelajaran&kodejdwl=$r[kodejdwl]&tanggal=$r[tanggal]&jam_ke=$r[jam_ke]&idtopic=$r[id_forum_topic]&id_journal=$r[id_journal]'><span class='glyphicon glyphicon-list'></span> Detail</a></td>
                           </tr>";
       $no++;
     }
