@@ -866,20 +866,12 @@ if ($action === 'preview' || $action === 'apply') {
 
                 if ($oldVal !== $newVal) {
                     // Validasi khusus jika kolom NISN ikut diubah
+                    // (Bentrok dengan siswa lain dicek secara batch-aware setelah semua sheet dipindai
+                    // agar NISN yang bergeser/tertukar berantai dalam 1 batch bisa langsung diproses sekaligus)
                     if ($f === 'nisn') {
                         if ($newVal === '' || !ctype_digit($newVal)) {
                             $blockedReason = "NISN baru '$newVal' tidak valid (harus angka).";
                             continue;
-                        }
-                        if (isset($allByNisn[$newVal])) {
-                            foreach ($allByNisn[$newVal] as $otherSid) {
-                                if ($otherSid !== $sid) {
-                                    $otherName = $allStudentsById[$otherSid]['nama'];
-                                    $blockedReason = "NISN baru '$newVal' sudah dipakai siswa lain ($otherName).";
-                                    break;
-                                }
-                            }
-                            if ($blockedReason !== '') continue;
                         }
                     }
 
@@ -1080,6 +1072,90 @@ if ($action === 'preview' || $action === 'apply') {
         }
     }
 
+    // ---------------- VALIDASI BENTROK NISN SECARA BATCH-AWARE (DUKUNG GESER/TUKAR BERANTAI) ----------------
+    $nisnPlanned = array();
+    foreach ($changes as $cIdx => $ch) {
+        foreach ($ch['diffs'] as $d) {
+            if ($d['field'] === 'nisn' && $d['old_raw'] !== $d['new_raw']) {
+                $nisnPlanned[$cIdx] = array(
+                    'sid'     => (int)$ch['id_siswa'],
+                    'old'     => $d['old_raw'],
+                    'new'     => $d['new_raw'],
+                    'blocked' => ''
+                );
+                break;
+            }
+        }
+    }
+
+    if (!empty($nisnPlanned)) {
+        $targetOwners = array();
+        foreach ($nisnPlanned as $cIdx => $np) {
+            if (!isset($targetOwners[$np['new']])) $targetOwners[$np['new']] = array();
+            $targetOwners[$np['new']][] = $cIdx;
+        }
+        foreach ($targetOwners as $tgtNisn => $idxList) {
+            if (count($idxList) > 1) {
+                foreach ($idxList as $cIdx) {
+                    $nisnPlanned[$cIdx]['blocked'] = "NISN baru '$tgtNisn' bentrok dengan siswa lain di file Excel yang sama.";
+                }
+            }
+        }
+
+        do {
+            $newlyBlocked = false;
+            $releasingSids = array();
+            foreach ($nisnPlanned as $cIdx => $np) {
+                if ($np['blocked'] === '') {
+                    $releasingSids[$np['sid']] = true;
+                }
+            }
+
+            foreach ($nisnPlanned as $cIdx => $np) {
+                if ($np['blocked'] !== '') continue;
+                $tgt = $np['new'];
+                if (isset($allByNisn[$tgt])) {
+                    foreach ($allByNisn[$tgt] as $otherSid) {
+                        $otherSid = (int)$otherSid;
+                        if ($otherSid !== $np['sid'] && !isset($releasingSids[$otherSid])) {
+                            $otherName = isset($allStudentsById[$otherSid]) ? $allStudentsById[$otherSid]['nama'] : "ID $otherSid";
+                            $nisnPlanned[$cIdx]['blocked'] = "NISN baru '$tgt' sudah dipakai siswa lain ($otherName).";
+                            $newlyBlocked = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        } while ($newlyBlocked);
+
+        $filteredChanges = array();
+        foreach ($changes as $cIdx => $ch) {
+            if (isset($nisnPlanned[$cIdx]) && $nisnPlanned[$cIdx]['blocked'] !== '') {
+                $reason = $nisnPlanned[$cIdx]['blocked'];
+                $warnings[] = "Baris {$ch['excel_row']} sheet '{$ch['sheet_name']}' ({$ch['nama']}): $reason";
+
+                $remainDiffs = array();
+                foreach ($ch['diffs'] as $d) {
+                    if ($d['field'] !== 'nisn') $remainDiffs[] = $d;
+                }
+                if (!empty($remainDiffs)) {
+                    $ch['diffs'] = $remainDiffs;
+                    for ($ci = 0; $ci < count($ch['comparisons']); $ci++) {
+                        if ($ch['comparisons'][$ci]['field'] === 'nisn') {
+                            $ch['comparisons'][$ci]['changed'] = false;
+                        }
+                    }
+                    $filteredChanges[] = $ch;
+                } else {
+                    $sameCount++;
+                }
+            } else {
+                $filteredChanges[] = $ch;
+            }
+        }
+        $changes = $filteredChanges;
+    }
+
     // ---------------- RETURN PREVIEW ----------------
     if ($action === 'preview') {
         $mismatchPairCount = 0;
@@ -1189,6 +1265,53 @@ if ($action === 'preview' || $action === 'apply') {
             }
         }
 
+        // Cek apakah ada perubahan NISN yang saling tumpang-tindih (bergeser/tertukar berantai) di $applyQueue
+        $queueOldNisns = array();
+        $queueNewNisns = array();
+        foreach ($applyQueue as $qIdx => $ch) {
+            foreach ($ch['diffs'] as $d) {
+                if ($d['field'] === 'nisn' && $d['old_raw'] !== '' && $d['new_raw'] !== '' && $d['old_raw'] !== $d['new_raw']) {
+                    $queueOldNisns[$d['old_raw']] = $qIdx;
+                    $queueNewNisns[$qIdx] = array(
+                        'sid' => (int)$ch['id_siswa'],
+                        'old' => $d['old_raw'],
+                        'new' => $d['new_raw']
+                    );
+                }
+            }
+        }
+
+        $tempNisnMap = array();
+        $hasNisnOverlap = false;
+        foreach ($queueNewNisns as $qIdx => $info) {
+            if (isset($queueOldNisns[$info['new']]) && $queueOldNisns[$info['new']] !== $qIdx) {
+                $hasNisnOverlap = true;
+                break;
+            }
+        }
+
+        if ($hasNisnOverlap) {
+            foreach ($queueNewNisns as $qIdx => $info) {
+                $sid = $info['sid'];
+                $oldN = $info['old'];
+                $tempN = 'T' . $sid . 'X' . mt_rand(10, 99);
+                $tempEsc = mysql_real_escape_string($tempN);
+                $resTmp = mysql_query("UPDATE rb_siswa SET `nisn` = '$tempEsc' WHERE id_siswa = $sid LIMIT 1");
+                if ($resTmp) {
+                    $tempNisnMap[$sid] = $tempN;
+                    $oldEsc = mysql_real_escape_string($oldN);
+                    $cekDupLama = mysql_fetch_assoc(mysql_query("SELECT COUNT(*) AS jml FROM rb_siswa WHERE nisn='$oldEsc'"));
+                    if (!$cekDupLama || (int)$cekDupLama['jml'] === 0) {
+                        if (function_exists('cascade_update_nisn')) {
+                            cascade_update_nisn($oldN, $tempN);
+                        }
+                    }
+                } else {
+                    $errors[] = "Gagal tahap sementara NISN untuk ID $sid: " . mysql_error();
+                }
+            }
+        }
+
         foreach ($applyQueue as $ch) {
             $sid = (int)$ch['id_siswa'];
 
@@ -1202,7 +1325,7 @@ if ($action === 'preview' || $action === 'apply') {
                 $valEsc = mysql_real_escape_string($d['new_raw']);
                 $setParts[] = "`$col` = '$valEsc'";
                 if ($col === 'nisn') {
-                    $nisnChangedFrom = $d['old_raw'];
+                    $nisnChangedFrom = isset($tempNisnMap[$sid]) ? $tempNisnMap[$sid] : $d['old_raw'];
                     $nisnChangedTo = $d['new_raw'];
                 }
             }
@@ -1216,7 +1339,6 @@ if ($action === 'preview' || $action === 'apply') {
             $res = mysql_query($sql);
             if ($res) {
                 $updatedCount++;
-                // Jika NISN ikut diubah, sinkronkan ke SELURUH tabel terkait via cascade_update_nisn() (hanya jika NISN lama tidak duplikat)
                 if ($nisnChangedFrom !== '' && $nisnChangedTo !== '' && $nisnChangedFrom !== $nisnChangedTo) {
                     $oldEsc = mysql_real_escape_string($nisnChangedFrom);
                     $cekDupLama = mysql_fetch_assoc(mysql_query("SELECT COUNT(*) AS jml FROM rb_siswa WHERE nisn='$oldEsc'"));
